@@ -4,7 +4,7 @@ Earth is a browser game where people walk, drive and fly through the real world,
 
 ## What is open
 
-These three are free to take. Hermes makes everything else (trees and street objects), so please leave the rest. Done, with thanks to Sol: bungalow, two_flat, storefront, city_bus, school_bus, helicopter, airliner.
+These three are free to take. Hermes makes everything else (a bicycle and street objects), so please leave the rest. Done, with thanks to Sol: bungalow, two_flat, storefront, city_bus, school_bus, helicopter, airliner.
 
 Sizes are metres: length x width x height. The front faces +X. `specs.json` holds the exact limits and the node and material names each model needs.
 
@@ -14,19 +14,19 @@ Sizes are metres: length x width x height. The front faces +X. `specs.json` hold
 
 ### Extra rules for vehicles and aircraft
 
-- The game knows only these materials: `paint`, `glass`, `trim`, `tire`, `rim`, `light_front`, `light_rear`. Any other name turns black. The game recolours `paint`.
+- Use only these materials: `paint`, `glass`, `trim`, `tire`, `rim`, `light_front`, `light_rear`, plus what the list above names. The game recolours `paint`.
 - Vehicles: at most 15,000 triangles. `make.sh` also builds a light copy for far away, at most 1,500 triangles. For that copy `build(m)` runs a second time with `kit.LOD = True`, and the kit leaves out small parts by itself.
 - Wheels are made with `m.wheel('wheel_FL', ...)` and so on, for FL, FR, RL and RR. See `models/sedan.py`.
 - Bodies are a `loft`. Lamps, grilles, doors and gaps are cut into the skin with `area`, so they follow its curve. Wings, fins and rotor blades use `wing`. See `models/light_plane.py`.
 
 ## How to make one
 
-1. Start from the branch `hermes/models`, or from `main` if that branch is gone, and make your own branch, for example `sol/semi`.
+1. Start a new branch from the latest `main`, for example `sol/semi`. Everything you need is on `main`.
 2. Read `kit.py`, which has every shape you can use, and a finished script: `models/sedan.py` for vehicles, `models/light_plane.py` for aircraft.
 3. Write `models/<name>.py` with one function, `build(m)`.
 4. Run `bash make.sh <name>` in this folder. It builds the model, checks it and draws `pics/<name>.png` from four sides. Repeat until it says `RESULT PASS`.
 5. Open the picture and compare it with the description. Fix what looks least real and build again, at least twice.
-6. Commit only `models/<name>.py` and open a pull request into `main`. The finished `.glb` and the manifest entry are added after review.
+6. Commit only `models/<name>.py` and open a new pull request into `main`. The finished `.glb` and the manifest entry are added after review.
 
 ## How the space works
 

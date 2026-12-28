@@ -10,10 +10,15 @@ D = {
  'pickup': {**S(5.85, 2.4, 1.93), **V}, 'van': {**S(5.6, 2.4, 2.5), **V}, 'police': {**S(4.95, 2.15, 1.62), **V, 'mats': N + ['light_blue'], 'only': N + ['light_blue']},
  'city_bus': {**S(12.2, 2.6, 3.2), **V}, 'school_bus': {**S(11, 2.45, 3.1), **V}, 'semi': {**S(7.2, 2.5, 3.8), **V, 'nodes': six}, 'streetcar': {**S(14.1, 2.54, 3.6), 'max_tris': 15000, 'lod': 1500, 'nodes': ['body'], 'mats': ['paint', 'glass']},
  'light_plane': {**S(8.3, 11, 2.7), 'max_tris': 12000, 'nodes': ['body', 'prop'], 'mats': ['paint', 'glass']}, 'airliner': {**S(39.5, 35.8, 12.5), 'max_tris': 18000, 'nodes': ['body'], 'mats': ['paint', 'glass']}, 'helicopter': {**S(11.8, 10.2, 3.2), 'max_tris': 12000, 'nodes': ['body', 'rotor', 'tail_rotor'], 'mats': ['paint', 'glass']},
- 'traffic_signal': {**S(.6, 6.5, 6.6), **O()}, 'street_light': {**S(.4, 2.4, 9), **O()}, 'stop_sign': {**S(.1, .76, 2.9), **O()}, 'hydrant': {**S(.4, .5, .8), **O()}, 'bench': {**S(.65, 1.8, .85), **O()}, 'mailbox': {**S(.6, .55, 1.3), **O()}, 'power_pole': {**S(.5, 2.4, 11), **O()},
+ 'traffic_signal': {**S(.6, 6.5, 6.6), **O()}, 'street_light': {**S(2.9, .4, 8.85), **O(), 'mats': ['steel', 'light_front']}, 'stop_sign': {**S(.1, .76, 2.9), **O()}, 'hydrant': {**S(.4, .5, .8), **O()}, 'bench': {**S(.65, 1.8, .85), **O()}, 'mailbox': {**S(.6, .55, 1.3), **O()}, 'power_pole': {**S(.8, 2.4, 11.1), **O()},
+ 'bicycle': {**S(1.75, .6, 1.05), 'max_tris': 6000, 'nodes': ['body', 'wheel_FL', 'wheel_RL'], 'mats': ['paint', 'trim', 'tire', 'rim'], 'only': N},
  'maple': {**S(9, 9, 12), **O(9000), 'mats': ['bark', 'leaf'], 'nodes': ['body', 'leaves']}, 'maple_bare': {**S(9, 9, 12), **O(6000), 'mats': ['bark']}, 'spruce': {**S(6, 6, 14), **O(9000), 'mats': ['bark', 'leaf']},
+ 'frame_house': {**S(11.8, 7.6, 8.7), **O(10000), 'max_mats': 8},
+ 'frame_house_2': {**S(12, 8.4, 9.2), **O(10000), 'max_mats': 8}, 'school': {**S(25, 46, 16), **O(12000), 'max_mats': 8}, 'gas_station': {**S(26, 20, 5.6), **O(9000), 'max_mats': 8}, 'factory': {**S(41, 25, 15), **O(12000), 'max_mats': 8},
+ 'church': {**S(27, 12.4, 24), **O(10000), 'max_mats': 8}, 'bus_shelter': {**S(1.7, 3.8, 2.6), **O(3000), 'max_mats': 5}, 'fishing_boat': {**S(10.6, 3.6, 5.2), **O(7000), 'max_mats': 8},
+ 'garage': {**S(6.6, 4.6, 4.1), **O(5000), 'max_mats': 8}, 'tavern': {**S(17.2, 8.4, 9), **O(10000), 'max_mats': 8}, 'sailboat': {**S(8.2, 2.7, 11.5), **O(6000), 'max_mats': 8},
  'lighthouse': {**S(12, 8, 17), **O(12000), 'max_mats': 8}, 'pier_light': {**S(4, 4, 15), **O(8000), 'max_mats': 8}, 'bungalow': {**S(13, 8, 6.2), **O(10000), 'max_mats': 8}, 'two_flat': {**S(15, 7.6, 9.5), **O(10000), 'max_mats': 8}, 'storefront': {**S(18, 8, 8.5), **O(10000), 'max_mats': 8},
 }
 for n, d in D.items():
-    d['kind'] = 'vehicle' if n in 'sedan hatchback suv pickup van police city_bus school_bus semi streetcar'.split() else 'aircraft' if n in 'light_plane airliner helicopter'.split() else 'building' if n in 'lighthouse pier_light bungalow two_flat storefront'.split() else 'tree' if n in 'maple maple_bare spruce'.split() else 'street'
+    d['kind'] = 'vehicle' if n in 'sedan hatchback suv pickup van police city_bus school_bus semi streetcar bicycle'.split() else 'aircraft' if n in 'light_plane airliner helicopter'.split() else 'building' if n in 'frame_house garage tavern church frame_house_2 school gas_station factory lighthouse pier_light bungalow two_flat storefront'.split() else 'tree' if n in 'maple maple_bare spruce'.split() else 'street'
 json.dump(D, open('specs.json', 'w'), indent=1)

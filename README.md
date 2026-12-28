@@ -16,3 +16,5 @@ npm run build    # static site in dist/
 Pushing to `main` publishes the site with GitHub Pages. 3D models live in `public/models/` (format in [docs/MODELS.md](docs/MODELS.md)).
 
 Share card: `public/og-card.jpg` (1200x630). Point `og:image` and `twitter:image` (`summary_large_image`) at https://earth.kshot.tech/og-card.jpg in the app shell.
+
+Photo textures: `public/tex/`, made from CC0 textures by [Poly Haven](https://polyhaven.com) with `tools/textures/pack.py`. The Light setting does not load them.

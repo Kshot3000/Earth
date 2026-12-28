@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { loadTextures } from './render/textures.js';
+import { ScenePass } from './render/post.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { sunPosition, moonPosition, lonLatToTile } from './geo.js';
 import { World } from './world.js';
 import { U } from './render/shared.js';
-import { lit } from './render/materials.js';
+import { lit, setModelReach } from './render/materials.js';
 import { Sky } from './render/sky.js';
 import { Trees, Grass } from './render/trees.js';
 import { Precipitation } from './render/rain.js';
@@ -35,21 +36,27 @@ class Game {
     const [tx, ty] = lonLatToTile(lon, lat).map(Math.floor), city = cities.find((c) => tx >= c.tiles[0] && ty >= c.tiles[1] && tx <= c.tiles[2] && ty <= c.tiles[3]); this.placeName = params.get('name') || city?.name || `${Math.abs(lat).toFixed(3)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(3)}° ${lon < 0 ? 'W' : 'E'}`; $('loadPlace').textContent = this.placeName; document.title = `Earth: ${this.placeName}`;
     const store = JSON.parse(localStorage.getItem('earth-settings') || '{}'), coarse = matchMedia('(pointer:coarse)').matches; this.quality = params.has('q') ? +params.get('q') : store.q ?? (coarse ? 0 : 1); this.metric = store.metric ?? !/^en-(US|GB)|^my/.test(navigator.language); this.settings = store; this.wxMode = params.get('weather') || 'live'; this.timeMode = params.get('time') || 'live';
     step('Checking the weather', 8); const wxp = fetchWeather(lon, lat).catch((e) => { console.warn(e); return fallbackWeather(lon); });
-    this.setupRenderer(); step('Getting the vehicles ready', 18); this.models = await loadModels(base); this.live = this.weather = await wxp; this.applyWeather();
+    this.setupRenderer(); setModelReach([100, 140, 170][this.quality]); step('Getting the vehicles ready', 18); const texp = this.quality ? loadTextures(base, this.quality > 1 ? 1024 : 512, this.quality > 1 ? 12 : 6).catch((e) => { console.warn('textures', e); return null; }) : null; this.models = await loadModels(base); const bark = await texp; this.live = this.weather = await wxp; this.applyWeather();
     const scene = this.scene, w = (this.world = new World(this.renderer, scene, cities, this.quality)); this.net = new Network(); this.quests = new Quests(this); this.ui = new Hud(this); this.audio = new Audio(); if (store.mute) this.audio.on = false;
-    this.trees = new Trees(this.renderer, scene, this.winter > 0.5); this.fleet = new Fleet(scene, this.models); this.crowd = new Crowd(scene); this.furniture = new Furniture(scene, this.models.fixed); this.fixed = new Fixed(scene, this.models.fixed); w.sizes = Object.fromEntries(Object.entries(this.models.fixed).map(([k, m]) => [k, m.size])); this.traffic = new Traffic(this.net, w, this.models); this.peds = new Pedestrians(this.net, w); this.air = new AirTraffic(scene, this.models, w); this.grass = this.quality ? new Grass(scene, w, this.quality > 1 ? 34000 : 18000) : null; this.precip = new Precipitation(scene, this.quality ? 7000 : 2500); this.player = new Player(scene, w, this.models, this.camera);
+    this.trees = new Trees(this.renderer, scene, this.winter > 0.5, bark, this.quality ? 105 : 55); this.fleet = new Fleet(scene, this.models); this.crowd = new Crowd(scene); this.furniture = new Furniture(scene, this.models.fixed); this.fixed = new Fixed(scene, this.models.fixed); w.sizes = Object.fromEntries(Object.entries(this.models.fixed).map(([k, m]) => [k, m.size])); this.traffic = new Traffic(this.net, w, this.models); this.peds = new Pedestrians(this.net, w); this.air = new AirTraffic(scene, this.models, w); this.grass = this.quality ? new Grass(scene, w, this.quality > 1 ? 110000 : 30000) : null; this.precip = new Precipitation(scene, this.quality ? 7000 : 2500); this.player = new Player(scene, w, this.models, this.camera);
     w.onTile = (t) => { this.net.add(t); this.trees.addTile(t.trees, t.group, t.S); this.air.addTile(t); this.quests.scatter(t, (x, z) => w.height(x, z)); this.furniture.dirty = this.fixed.dirty = true; this.addCars(t); addSigns(t); this.trees.last.x = 1e9; };
     w.offTile = (t) => { this.net.remove(t); this.air.dropTile(t); this.quests.drop(t); this.furniture.dirty = this.fixed.dirty = true; };
     w.setOrigin(lon, lat); this.input = createInput($('view'), { use: () => this.use(), camera: () => { this.player.first = !this.player.first; this.player.snap = true; }, menu: () => this.menu(), horn: () => { if (this.player.mode !== 'foot') this.audio.horn(); }, digit: (n) => this.ui.digit(n), any: () => this.audio.start(), talking: () => !!this.ui.opts, driving: () => this.player.mode === 'car' || this.player.mode === 'bike' }); this.hook(); this.setupMenu();
     step('Building the streets around you', 35); await new Promise((res, rej) => { const t0 = performance.now(); const tick = () => { w.stream({ x: 0, y: 0, z: 0 }, 0); const n = [...w.tiles.values()].filter((t) => t.ready).length; step('Building the streets around you', 35 + Math.min(55, n * 14)); if (w.centreReady && (n > 3 || performance.now() - t0 > 9000)) res(); else if (performance.now() - t0 > 60000) rej(new Error('The map data did not arrive.')); else setTimeout(tick, 120); }; tick(); });
     this.standSomewhere(); if (w.tileAt(0, 0)?.src === 'missing') this.ui.note('The live map service did not answer, so only the land is here. Try again in a minute, or explore Kenosha.', '', 12000);
-    step('Ready', 100); this.applyWeather(); $('hud').hidden = false; $('load').classList.add('done'); this.clock = performance.now(); this.renderer.setAnimationLoop(params.has('still') ? null : () => this.frame()); setInterval(() => this.refresh(), 600000); setInterval(() => this.applyWeather(), 30000);
+    step('Warming up', 95); this.applyWeather(); await this.warmUp();
+    step('Ready', 100); $('hud').hidden = false; $('load').classList.add('done'); this.clock = performance.now(); this.renderer.setAnimationLoop(params.has('still') ? null : () => this.frame()); setInterval(() => this.refresh(), 600000); setInterval(() => this.applyWeather(), 30000);
     this.quests.add(0); this.ui.note(this.input.touch ? 'Drag to look. Use the stick to walk.' : 'Click to look around. W A S D to move, E to talk or get in a car, M for the menu.', '', 9000); window.earth = this; document.documentElement.dataset.ready = '1';
+  }
+  /** Compiles every shader now, so none stalls the first drive. */
+  async warmUp() {
+    const r = this.renderer; r.setRenderTarget(this.comp ? this.comp.passes[0].rt : null);
+    const done = r.compileAsync(this.scene, this.camera).catch((e) => console.warn('shaders', e)); r.setRenderTarget(null); await Promise.race([done, new Promise((res) => setTimeout(res, 10000))]); this.frame(0.03); // the first frame adds shadows and effects
   }
   setupRenderer() {
     const q = this.quality, r = (this.renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: q === 0, powerPreference: 'high-performance', reversedDepthBuffer: true })); r.toneMapping = THREE.NeutralToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false; this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(62, 1, 0.15, 60000); this.sky = new Sky(r, this.scene);
     const s = this.sky.sun.shadow; s.mapSize.setScalar(q > 1 ? 4096 : q ? 2048 : 1024); s.bias = 0; s.normalBias = 0.1; s.radius = 1; this.shadowR = 0;
-    if (q) { const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); this.comp = new EffectComposer(r, rt); this.comp.addPass(new RenderPass(this.scene, this.camera)); this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.22, 0.6, 1); this.comp.addPass(this.bloom); this.comp.addPass(new OutputPass()); }
+    if (q) { const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); this.comp = new EffectComposer(r, rt); this.comp.addPass(new ScenePass(this.scene, this.camera, 4, q > 1)); this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.22, 0.6, 1); this.comp.addPass(this.bloom); this.comp.addPass(new OutputPass()); }
     const size = () => { const W = innerWidth, H = innerHeight, pr = Math.min(devicePixelRatio, q > 1 ? 2 : q ? 1.5 : 1) * (this.scale || 1); r.setPixelRatio(pr); r.setSize(W, H, false); this.comp?.setPixelRatio(pr); this.comp?.setSize(W, H); this.camera.aspect = W / H; this.camera.updateProjectionMatrix(); }; this.resize = size; size(); addEventListener('resize', size);
   }
   hook() {
@@ -128,12 +135,12 @@ class Game {
     U.uLightY.value = this.world.height(p.x, p.z); this.world.updateLights(p, n);
   }
   draw() {
-    const p = this.player, w = this.world, c = this.camera; U.uCam.value.copy(c.position); w.updateClips(p); this.fixed.update(c.position, w.tiles.values()); this.trees.update(p, w.tiles.values()); this.grass?.update(p); this.lights();
+    const p = this.player, w = this.world, c = this.camera; U.uCam.value.copy(c.position); w.updateClips(p); this.fixed.update(c.position, w.tiles.values()); this.trees.update(c.position, w.tiles.values()); this.grass?.update(p); this.lights();
     const L = this.lookM ||= new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0); this.fleet.begin(c.position); this.traffic.draw(this.fleet); const reach = this.quality ? 230 : 130; const bikes = (this.bikes ||= new THREE.Group()); if (!bikes.parent) this.scene.add(bikes);
     for (const t of w.tiles.values()) { if (!t.parked || p.x < t.x - reach || p.z < t.z - reach || p.x > t.x + t.S + reach || p.z > t.z + t.S + reach) continue; for (const k of t.parked) { if (Math.abs(k.x - p.x) > reach || Math.abs(k.z - p.z) > reach || !TRAFFIC.includes(k.type)) continue; L.compose(v.set(k.x, k.y + 0.02, k.z), q.setFromAxisAngle(up, k.h), one); this.fleet.add(k.type, L, k.color); } } this.fleet.end();
     this.crowd.begin(); this.peds.draw(this.crowd); if (!p.first) { if (p.mode === 'foot') this.crowd.add(p.x, p.y - (p.swim ? 0 : 0), p.z, p.h, p.look, p.phase, p.stride, 0, p.swim ? 0.5 : 0); else if (p.mode === 'bike') this.crowd.add(p.x - Math.sin(p.h) * 0.25, p.y + 0.02, p.z - Math.cos(p.h) * 0.25, p.h, p.look, p.phase, 0, 3); } this.crowd.end(); this.furniture.update(p, w, this.quests.litter, U.uNight.value);
     const R = p.mode === 'plane' ? Math.min(700, 120 + (p.y - w.height(p.x, p.z)) * 1.6) : this.quality > 1 ? 110 : 85, s = this.sky.sun, sc = s.shadow.camera; if (Math.abs(R - this.shadowR) > this.shadowR * 0.12) { this.shadowR = R; sc.left = sc.bottom = -R; sc.right = sc.top = R; sc.near = 1; sc.far = R * 8 + 400; sc.updateProjectionMatrix(); s.shadow.normalBias = R * 0.0026; }
-    const f = p.mode === 'plane' ? 0.4 : 0.55, tx = p.x + Math.sin(p.yaw) * R * f, tz = p.z + Math.cos(p.yaw) * R * f, g = (R * 2) / s.shadow.mapSize.x * 8, ty = w.height(p.x, p.z); s.target.position.set(Math.round(tx / g) * g, Math.round(ty), Math.round(tz / g) * g); s.position.copy(s.target.position).addScaledVector(this.sky.dir, R * 4 + 150); s.castShadow = s.intensity > 0.05;
+    const f = p.mode === 'plane' ? 0.4 : 0.55, tx = p.x + Math.sin(p.yaw) * R * f, tz = p.z + Math.cos(p.yaw) * R * f, g = (R * 2) / s.shadow.mapSize.x * 8, ty = w.height(p.x, p.z); s.target.position.set(Math.round(tx / g) * g, Math.round(ty), Math.round(tz / g) * g); s.position.copy(s.target.position).addScaledVector(this.sky.dir, R * 4 + 150); s.castShadow = s.intensity > 0.05 && (this.quality > 0 || p.y - ty < 90); // from high up, Light skips drawing the city a second time for shadows
     this.renderer.info.reset(); if (this.comp) this.comp.render(); else this.renderer.render(this.scene, c); this.ui.marker(this.quests.target(), c, innerWidth, innerHeight);
   }
 }

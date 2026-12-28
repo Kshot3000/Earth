@@ -80,7 +80,7 @@ export function buildNodes(roads) {
 }
 
 export function drawRoads(paint, roads, nodes, urban) {
-  const CURB = [150, 148, 142, PAVE], WALK = [158, 154, 146, PAVE], WHITE = [214, 214, 208, PAVE], YELLOW = [212, 164, 52, PAVE];
+  const JOINT = [112, 108, 101, PAVE], GUTTER = [126, 124, 118, PAVE], FACE = [70, 69, 67, PAVE], CURB = [168, 165, 158, PAVE], WALK = [158, 154, 146, PAVE], WHITE = [214, 214, 208, PAVE], YELLOW = [212, 164, 52, PAVE];
   const tone = (r) => { const v = /motorway/.test(r.cls) ? 96 : MAJOR.test(r.cls) ? 74 : r.cls === 'alley' ? 98 : 80; return [v, v, v + 1, PAVE]; };
   const cars = roads.filter((r) => r.drive), foot = roads.filter((r) => !r.drive);
   for (const n of nodes.values()) {
@@ -97,6 +97,7 @@ export function drawRoads(paint, roads, nodes, urban) {
   const TER = 1.9, SW = 1.5; // grass strip and sidewalk, metres
   for (const r of cars) if (r.walk) for (const s of [-1, 1]) {
     const o = r.width / 2 + TER; paint.strip(r.pts, s * o, s * (o + SW), WALK, r.back[0] ? r.back[0] + 0.5 : 0, r.back[1] ? r.back[1] + 0.5 : 0);
+    for (let d = r.back[0] + 1.2; d < r.len - r.back[1] - 1; d += 1.5) { const p = pointAt(r.pts, d), a = s * (o + 0.02), b = s * (o + SW - 0.02), c = JOINT; paint.quad(p[0] - p[3] * a - p[2] * 0.03, p[1] + p[2] * a - p[3] * 0.03, p[0] - p[3] * b - p[2] * 0.03, p[1] + p[2] * b - p[3] * 0.03, p[0] - p[3] * b + p[2] * 0.03, p[1] + p[2] * b + p[3] * 0.03, p[0] - p[3] * a + p[2] * 0.03, p[1] + p[2] * a + p[3] * 0.03, c); }
   }
   for (const r of cars) if (r.level === 0) { const w = r.width / 2 + (r.walk ? 0.28 : 0.1); const c = r.walk ? CURB : [104, 100, 88, 210]; paint.strip(r.pts, -w, w, c); }
   for (const r of foot) if (r.cls === 'rail' || r.cls === 'tram') {
@@ -109,6 +110,12 @@ export function drawRoads(paint, roads, nodes, urban) {
   for (const n of nodes.values()) { let w = 0, c = null, up = false; for (const e of n.roads) { if (e.r.level) up = true; if (e.r.width > w) { w = e.r.width; c = tone(e.r); } } if (n.roads.length > 1 && !up) paint.disc(n.x, n.z, w / 2, c); }
   for (const r of cars) {
     const [a, b] = r.back, w = r.width / 2, two = !r.oneway;
+    if (r.level === 0 && r.drive && !/driveway|aisle/.test(r.cls) && r.len > 8) { // worn wheel paths, sealed cracks, manholes, and a concrete gutter at the kerb
+      const c = tone(r)[0], lanes = r.oneway && r.width < 7 ? [0] : [-w / 2, w / 2]; for (const l of lanes) for (const s of [-0.8, 0.8]) paint.strip(r.pts, l + s - 0.28, l + s + 0.28, [c - 7, c - 7, c - 6, PAVE], a, b);
+      let q = Math.abs(Math.sin(r.pts[0] * 12.9 + r.pts[1] * 78.2)) * 1e4; const rnd = () => (q = (q * 16807 + 11) % 2147483647) / 2147483647;
+      for (let d = a + rnd() * 18; d < r.len - b; d += 7 + rnd() * 22) { const p = pointAt(r.pts, d), k = rnd(); if (k < 0.75) { let o0 = -w + 0.4, z0 = 0; while (o0 < w - 0.4) { const o1 = Math.min(w - 0.4, o0 + 0.7 + rnd()), z1 = z0 + (rnd() - 0.5) * 0.5, P = (o, z) => [p[0] - p[3] * o + p[2] * z, p[1] + p[2] * o + p[3] * z]; paint.quad(...P(o0, z0 - 0.035), ...P(o1, z1 - 0.035), ...P(o1, z1 + 0.035), ...P(o0, z0 + 0.035), [40, 40, 42, PAVE]); o0 = o1; z0 = z1; } } else if (k < 0.87) { const o = (rnd() - 0.5) * w, x = p[0] - p[3] * o, z = p[1] + p[2] * o; paint.disc(x, z, 0.42, [104, 103, 100, PAVE], 18); paint.disc(x, z, 0.33, [52, 50, 48, PAVE], 18); } }
+      if (r.walk) for (const s of [-1, 1]) { const t0 = a ? a + 2 : 0, t1 = b ? b + 2 : 0; paint.strip(r.pts, s * (w - 0.42), s * w, GUTTER, t0, t1); paint.strip(r.pts, s * (w - 0.01), s * (w + 0.09), FACE, t0, t1); }
+    }
     if (/^(motorway|trunk|primary|secondary|tertiary)$/.test(r.cls)) {
       if (two) for (const s of [-0.16, 0.16]) paint.strip(r.pts, s - 0.06, s + 0.06, YELLOW, a && a + 3.6, b && b + 3.6);
       else if (r.cls === 'motorway') { paint.strip(r.pts, -w + 1.4, -w + 1.52, YELLOW); paint.strip(r.pts, w - 2.4, w - 2.28, WHITE); }
