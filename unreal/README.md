@@ -1,0 +1,19 @@
+# Earth for Windows
+
+Unreal Engine 5.9, C++ only. Git holds code and scripts; everything in `Content/` is made on the PC that builds.
+
+```sh
+bash scripts/build.sh          # compile (UE=<engine folder> if it is not D:/Epic/UE_5.9)
+bash scripts/city.sh           # bake 9 map tiles (docs/UNREAL.md)
+```
+
+| Class | Does |
+| --- | --- |
+| `AEarthGameMode` | Starts on an empty engine map and makes the sky, the city and the player. `DefaultPawnClass` is a free camera until there is a walking player. |
+| `AEarthCity` | Loads the tiles. `GroundAt` gives the height at a point, `Roads` the centre lines for traffic, `Spawn` the start point. |
+| `AEarthSky` | Light, sky, clouds and haze. `SetSun(elevation, bearing)` is for the clock and the weather. |
+| `AEarthShots` | Takes pictures and measures speed from the command line. |
+
+Centimetres, X east, Y south, Z up. North is yaw -90. Models face +Y at yaw 0.
+
+Rules for code: no maps, Blueprints or other binary assets. Load assets by path at run time (`/Game/Models/SM_<name>`) and carry on when one is missing, because a fresh clone has none.
