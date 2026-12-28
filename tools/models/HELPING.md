@@ -15,6 +15,20 @@ Sizes are metres: length (X, front to back) x width (Y) x height (Z). The front 
 - Wheels are made with `m.wheel('wheel_FL', ...)` and so on, for FL, FR, RL and RR. See `models/sedan.py`.
 - Bodies are a `loft`. Lamps, grilles, doors and gaps are cut into the skin with `area`, so they follow its curve. Wings, fins and rotor blades use `wing`. See `models/light_plane.py`.
 
+### Extra rules for animals
+
+The game moves an animal by turning its nodes, so the pivots matter as much as the shape.
+
+- It stands on z = 0, looks along +X with its head up, legs straight down. `specs.json` has the size with the head up; for birds the width is the wingspan.
+- `body` has its pivot at (0, 0, 0). `neck` holds neck and head, with its pivot where the neck leaves the body. `tail` has its pivot at the root.
+- Legs: `thigh_FL`, `thigh_FR`, `thigh_RL`, `thigh_RR` with the pivot at the shoulder or hip, inside the body. Where the list has `shin_FL` and so on, that part starts at the knee and has its pivot there. L is +Y. Small animals have one piece for each leg, called `thigh_..`.
+- Birds: `folded` is both wings folded against the body, `wing_L` and `wing_R` are the spread wings, flat out to the side, with the pivot at the shoulder. The game shows either `folded` or the two spread wings. `leg_L` and `leg_R` have their pivot at the hip.
+- The mallard has no legs: it swims, so its belly is z = 0.
+- Parts overlap a little at each joint, so that no gap opens when it turns by 40 degrees.
+- Make one skin from few smooth shapes, with `limb` and `ball`, not a pile of balls. Look at photos of the real animal for the line of the back, the belly and the head: that is what makes it recognizable. Eyes are two small dark balls.
+- Begin every material name with the animal's name, such as `deer_fur` and `deer_white`, made with `new_mat`. All moving models share their materials by name, so plain `fur` would take another animal's colour.
+- `models/man.py` shows nodes with pivots.
+
 ## How to make one
 
 1. Start a new branch from the latest `claude/project-thread-a4l3zf`, for example `sol/semi`. That is the Windows game's working branch; `main` is the old website and lacks the newest limits.

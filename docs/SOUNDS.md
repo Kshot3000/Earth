@@ -7,3 +7,13 @@ A real recording can replace any of them. Put a WAV file with the same name, suc
 | File | Source | Author | License |
 | --- | --- | --- | --- |
 | none yet | | | |
+
+## Listening without the game
+
+`docs/sounds/` holds every sound as an MP3, and `docs/sounds/scenes/` holds six mixes as the game plays them, such as a walk downtown or a drive up to 60 mph. They are copies for people to judge; the game uses the WAV files. Make new ones after a change:
+
+```sh
+node unreal/Tools/sounds.mjs && node unreal/Tools/sound_scenes.mjs
+```
+
+The files are then in `build/unreal/sounds/`. The scenes copy their loudness and pitch rules from `EarthSound.cpp`, and they leave out other cars and the direction a sound comes from.

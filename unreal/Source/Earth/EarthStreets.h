@@ -58,6 +58,8 @@ private:
 		FVector2D Spot = FVector2D::ZeroVector, Dodge = FVector2D::ZeroVector;
 		float S = 0, V = 1.3f, Yaw = 0, Z = 0, Phase = 0, Stride = 1, Scare = 0, Chat = 0;
 		bool bJogs = false;
+		FEarthParts Dog;         // on the left, on a leash
+		float DogStep = 0;
 	};
 	struct FSignal { FVector Base; float Yaw; int32 Node, Axis; float Arm; int32 Shown = -1; UPrimitiveComponent* Bulbs[2] = { nullptr, nullptr }; };
 

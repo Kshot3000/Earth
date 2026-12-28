@@ -103,6 +103,12 @@ TSharedPtr<FEarthTileData> AEarthTile::ReadData(const FString& Name)
 		Pair(TEXT("back"), [&R](int32 I, double V) { R.Back[I] = V; });
 		for (const auto& P : O->GetArrayField(TEXT("line"))) R.Line.Add(FVector2D(Vec(P->AsArray())));
 	});
+	Each(TEXT("animals"), [&](const TSharedPtr<FJsonObject>& O)
+	{
+		FEarthHome& H = Out->Homes.AddDefaulted_GetRef();
+		O->TryGetStringField(TEXT("kind"), H.Kind); H.At = At(O);
+		O->TryGetNumberField(TEXT("r"), H.Reach); O->TryGetNumberField(TEXT("n"), H.Count);
+	});
 	Each(TEXT("signals"), [&](const TSharedPtr<FJsonObject>& O)
 	{
 		FEarthSignal& S = Out->Signals.AddDefaulted_GetRef();

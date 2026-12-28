@@ -21,4 +21,5 @@ public:
 	UPROPERTY() TObjectPtr<class AEarthWeather> Weather;
 	UPROPERTY() TObjectPtr<class AEarthStreets> Streets;
 	UPROPERTY() TObjectPtr<class AEarthNight> Night;
+	UPROPERTY() TObjectPtr<class AEarthAnimals> Animals;
 };

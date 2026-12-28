@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Frame, lonLatToTile } from '../../src/geo.js';
 import { beyond } from './beyond.mjs';
 import { boulders } from './shore.mjs';
+import { animals } from './animals.mjs';
 import { borderMarks, borderPaint, onNeighbour, roadsAround } from './borders.mjs';
 import { extras } from './extras.mjs';
 import { landmarks } from './landmarks.mjs';
@@ -68,6 +69,7 @@ export function placementFromTile(t, x, y, ox, oz, S) {
     trees: rows(t.trees, 5, (a) => ({ at: P(a[0], a[1], a[2]), scale: +a[3].toFixed(3), kind: a[4] })), lamps: rows(t.lamps, 5, (a) => ({ at: P(a[0], a[1], a[2]), yaw: headingToYaw(a[3]), tall: !!a[4] })),
     signals: rows(t.signals, 7, (a) => ({ at: P(a[0], a[1], a[2]), yaw: headingToYaw(a[3]), node: a[4], axis: a[5], arm: round1(a[6] * 100) })), stops: rows(t.stops, 4, (a) => ({ at: P(a[0], a[1], a[2]), yaw: headingToYaw(a[3]) })),
     parked: rows(t.cars, 5, (a) => ({ at: P(a[0], a[1], a[2]), yaw: headingToYaw(a[3]), pick: +a[4].toFixed(4) })), objects: t.misc.map((m) => ({ kind: m.kind === 'sailboat' && Math.abs(Math.round(m.x * 7 + m.z * 13)) % 5 < 2 ? 'motorboat' : m.kind, at: P(m.x, m.y, m.z), yaw: m.a ? headingToYaw(Math.atan2(m.a[0], m.a[1])) : 0 })),
+    animals: [],   // main() fills this: it needs the ground and the lake level
     signs: t.signs.map((s) => ({ text: s.t, at: P(s.x, s.y, s.z), yaw: headingToYaw(Math.atan2(s.nx, s.nz)), width: round1(s.w * 100) })),
     roads: t.edges.map((e) => ({ class: e.cls, name: e.name, width: round1(e.w * 100), oneway: e.one, kmh: e.speed, level: e.level, walk: e.walk, from: e.a, to: e.b, control: e.ctl, back: e.back.map((v) => round1(v * 100)), nodes: e.ids, line: line(e.pts) })),
   };
@@ -111,6 +113,7 @@ async function main() {
     for (const k of ['trees', 'lamps', 'parked', 'objects']) { const n = data[k].length; data[k] = data[k].filter(off); count.cleared = (count.cleared || 0) + n - data[k].length; }
     data.objects.push(...boulders(rocks, t.waters, stand, S, x * 31 + y).map((b) => ({ kind: b.kind, at: toUnrealCm(b.x, b.y, b.z, ox, oz), yaw: headingToYaw(b.a), scale: b.scale })));
     data.objects.push(...extras(map, t.models, S, x * 31 + y).map((o) => ({ kind: o.kind, at: toUnrealCm(o.x, stand(o.x, o.z), o.z, ox, oz), yaw: headingToYaw(o.a) })).filter(off));
+    data.animals = animals(map, t, S, x * 31 + y, city.waterLevel).map((h) => ({ kind: h.kind, at: toUnrealCm(h.x, h.level ?? stand(h.x, h.z), h.z, ox, oz), r: round1(h.r * 100), n: h.n }));
     for (const m of landmarks(x, y, S)) {
       data.objects.push({ kind: m.name, at: toUnrealCm(m.x, stand(m.x, m.z), m.z, ox, oz), yaw: headingToYaw(m.a) });
       const c = toUnrealCm(m.x, 0, m.z, ox, oz); data.trees = data.trees.filter((q) => Math.hypot(q.at[0] - c[0], q.at[1] - c[1]) > m.clear * 100);
@@ -136,7 +139,7 @@ async function main() {
   const out60 = beyond([bx, bz, bx + nx * S, bz + ny * S], edge, city.waterLevel, S), sheet = (name, material, m) => ({ name, material, ...m, nor: normals(m.pos, m.idx) });
   fs.writeFileSync(path.join(out, 'beyond.glb'), glb([sheet('land', 'M_Land', out60.land), ...(out60.water.idx.length ? [sheet('lake', 'M_Water', out60.water)] : [])])); count.beyond = (out60.land.idx.length + out60.water.idx.length) / 3;
   const parts = {}; for (const m of read('public/models/manifest.json').models) {
-    if (!/vehicle|aircraft|person/.test(m.kind)) continue;
+    if (!/vehicle|aircraft|person|animal/.test(m.kind)) continue;
     parts[m.name] = partsFromGlb(m, fs.readFileSync(path.join(root, 'public/models', m.file)));
   }
   fs.writeFileSync(path.join(out, 'parts.json'), JSON.stringify(parts));

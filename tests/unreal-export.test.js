@@ -17,6 +17,7 @@ import { extras } from '../tools/unreal/extras.mjs';
 import { inside } from '../src/worker/buildings.js';
 import { farMeshes } from '../tools/unreal/far.mjs';
 import { checkCity, checkExport, checkGlb, checkParts, checkPictures, checkTile, glbDocument } from '../tools/unreal/check.mjs';
+import { animals, MIDWEST } from '../tools/unreal/animals.mjs';
 import { gltfToUnrealCm, headingToYaw, manifestSizeCm, modelScale } from '../tools/unreal/units.mjs';
 
 const manifest = JSON.parse(fs.readFileSync(new URL('../public/models/manifest.json', import.meta.url)));
@@ -29,7 +30,7 @@ function built(id) {
   const grid = new Float32Array((N + 3) ** 2).fill(180);
   const t = buildTile(fromBaked(raw, S), grid, S, x, y, { waterLevel: 176.3, lat: spawn[1], models: sizes });
   const [ox, oz] = frame.tileOrigin(x, y);
-  return { x, y, ox, oz, t, place: placementFromTile(t, x, y, ox, oz, S) };
+  return { x, y, ox, oz, t, map: fromBaked(raw, S), place: placementFromTile(t, x, y, ox, oz, S) };
 }
 
 test('headings land on Unreal yaw, and a mirrored house flips X', () => {
@@ -180,4 +181,14 @@ test('the country beyond the map starts at the height of its edge and leaves the
   }
   for (let i = 0; i < land.pos.length / 3; i++) { const [x, y, z] = at(land, i); if (x === 0 && z >= 0 && z <= S) assert.ok(Math.abs(y - 200) < 0.01); }
   for (let i = 0; i < water.pos.length / 3; i++) assert.ok(at(water, i)[0] > S, 'the lake reaches inland');
+});
+
+test('animals live where they would, the same ones on every export', () => {
+  const { t, map } = built('4195/6046'), homes = animals(map, t, S, 7, 176.3);
+  assert.deepEqual(animals(built('4195/6046').map, t, S, 7, 176.3), homes);
+  assert.ok(homes.length > 5, 'downtown by the harbor has birds and squirrels');
+  for (const h of homes) assert.ok(MIDWEST.includes(h.kind) && h.r > 1 && h.n > 0 && h.x > 0 && h.x < S && h.z > 0 && h.z < S, JSON.stringify(h));
+  assert.ok(!homes.some((h) => /deer|cow|horse/.test(h.kind)), 'no farm animals downtown');
+  assert.ok(homes.every((h) => h.kind !== 'mallard' || h.level > 0), 'ducks know how high the water is');
+  assert.deepEqual(animals(map, t, S, 7, 176.3, []), [], 'a region without a list has none');
 });

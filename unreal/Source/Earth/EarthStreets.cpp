@@ -31,7 +31,7 @@ void AEarthStreets::BeginPlay()
 {
 	Super::BeginPlay();
 	while (!Follow());
-	for (const TCHAR* Name : { TEXT("sedan"), TEXT("suv"), TEXT("pickup"), TEXT("hatchback"), TEXT("van"), TEXT("police"), TEXT("semi"), TEXT("ambulance"), TEXT("fire_engine"), TEXT("box_truck"), TEXT("motorcycle"), TEXT("city_bus"), TEXT("bicycle"), TEXT("man"), TEXT("woman"), TEXT("man_2"), TEXT("woman_2"), TEXT("man_3"), TEXT("man_4") }) FEarthParts::Load(Name, Ready);
+	for (const TCHAR* Name : { TEXT("sedan"), TEXT("suv"), TEXT("pickup"), TEXT("hatchback"), TEXT("van"), TEXT("police"), TEXT("semi"), TEXT("ambulance"), TEXT("fire_engine"), TEXT("box_truck"), TEXT("motorcycle"), TEXT("city_bus"), TEXT("bicycle"), TEXT("man"), TEXT("woman"), TEXT("man_2"), TEXT("woman_2"), TEXT("man_3"), TEXT("man_4"), TEXT("dog"), TEXT("dog_small") }) FEarthParts::Load(Name, Ready);
 }
 
 // ---------------------------------------------------------------- the map
@@ -599,6 +599,26 @@ void AEarthStreets::AddWalker(const FVector2D& Me, float Min)
 	W.Holder = A;
 	W.Body = FEarthParts::Build(A, Root, Kinds[FMath::RandHelper(UE_ARRAY_COUNT(Kinds))], FMath::FRand());
 	W.Phase = FMath::FRand() * 6;
+	const TCHAR* Breed = FMath::FRand() < .6f ? TEXT("dog") : TEXT("dog_small");
+	if (FMath::FRand() < .17f && FEarthParts::Exists(Breed))
+	{
+		USceneComponent* Side = NewObject<USceneComponent>(A);
+		Side->SetupAttachment(Root);
+		Side->SetRelativeLocation(FVector(45, -55, 0));
+		Side->RegisterComponent();
+		A->AddInstanceComponent(Side);
+		W.Dog = FEarthParts::Build(A, Side, Breed, FMath::FRand());
+		// The leash, from the collar to the left hand. Basic shapes are 100 units long.
+		const FVector Collar(45 + W.Dog.Size.Y * .28f, -55, W.Dog.Size.Z * .78f), Hand(8, -30, 88), Along = Hand - Collar;
+		UStaticMeshComponent* Leash = NewObject<UStaticMeshComponent>(A);
+		Leash->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder")));
+		Leash->SetupAttachment(Root);
+		Leash->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Leash->SetCastShadow(false);
+		Leash->SetRelativeTransform(FTransform(FRotationMatrix::MakeFromZ(Along).ToQuat(), (Hand + Collar) / 2, FVector(.012f, .012f, Along.Size() / 100.0)));
+		Leash->RegisterComponent();
+		A->AddInstanceComponent(Leash);
+	}
 	People.Add(MoveTemp(W));
 }
 
@@ -655,6 +675,13 @@ void AEarthStreets::MovePeople(float Dt, const FVector2D& Me)
 		A->SetActorLocationAndRotation(FVector(W.Spot * 100.0, W.Z), FRotator(0, W.Yaw, 0));
 		W.Body.Seen(FVector2D::Distance(W.Spot, Me), 55.f);
 		W.Body.Walk(W.Phase, W.Stride, W.Chat > 2.5f);
+		if (W.Dog.Has(TEXT("body")))
+		{
+			W.Dog.Seen(FVector2D::Distance(W.Spot, Me), 45.f);
+			W.DogStep = FMath::Fmod(W.DogStep + Dt * 2 * PI * Go.Size() / (W.bJogs ? 1.3f : .8f), 2 * PI);
+			W.Dog.Trot(W.DogStep, .42f * FMath::Min(1.f, W.Stride), false);
+			if (USceneComponent* Tail = W.Dog.Find(TEXT("tail"))) Tail->SetRelativeRotation(FQuat(FVector(0, 0, 1), (W.Chat > 0 ? .6f : .25f) * FMath::Sin(Clock * (W.Chat > 0 ? 16.f : 7.f))));
+		}
 	}
 }
 
@@ -676,8 +703,10 @@ bool AEarthStreets::Talk(const FVector& Near)
 	if (I == INDEX_NONE) return false;
 	People[I].Chat = 4.5f;
 	TArray<FString> Lines = { TEXT("Hi there! Enjoying Kenosha?"), TEXT("The lake is just east of here. Worth the walk."), TEXT("Take that car if you need it. We all share around here."), TEXT("Have you been out to the red lighthouse yet?"), TEXT("Watch for people at the crossings, okay?"), TEXT("Good to see a friendly face.") };
+	const bool bDog = People[I].Dog.Has(TEXT("body"));
 	const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>();
-	if (G && G->Weather && G->Weather->bLive)
+	if (bDog) Lines = { TEXT("Go ahead, say hello. This one loves everybody."), TEXT("We walk to the lake every day. Dog's orders."), TEXT("Somebody saw a squirrel. We may be here a while.") };
+	else if (G && G->Weather && G->Weather->bLive)
 	{
 		if (G->Weather->Snow > 0) Lines = { TEXT("Careful, the roads get slick in this snow."), TEXT("Snow again! That's Wisconsin for you.") };
 		else if (G->Weather->Rain > 0) Lines = { TEXT("You'll get soaked out here!"), TEXT("At least the lawns like this rain.") };
