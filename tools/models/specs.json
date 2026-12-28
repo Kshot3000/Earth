@@ -573,9 +573,9 @@
  },
  "frame_house": {
   "size": {
-   "length": 11,
-   "width": 7.5,
-   "height": 8
+   "length": 11.8,
+   "width": 7.6,
+   "height": 8.7
   },
   "max_tris": 10000,
   "nodes": [
@@ -584,6 +584,48 @@
   "max_kb": 300,
   "max_mats": 8,
   "kind": "building"
+ },
+ "garage": {
+  "size": {
+   "length": 6.6,
+   "width": 4.6,
+   "height": 4.1
+  },
+  "max_tris": 5000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 8,
+  "kind": "building"
+ },
+ "tavern": {
+  "size": {
+   "length": 16,
+   "width": 8,
+   "height": 8.6
+  },
+  "max_tris": 10000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 8,
+  "kind": "building"
+ },
+ "sailboat": {
+  "size": {
+   "length": 8.2,
+   "width": 2.7,
+   "height": 11.5
+  },
+  "max_tris": 6000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 8,
+  "kind": "street"
  },
  "lighthouse": {
   "size": {
