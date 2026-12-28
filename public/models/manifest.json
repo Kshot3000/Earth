@@ -1206,6 +1206,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "house_two_storey_small",
+      "file": "house_two_storey_small.glb",
+      "kind": "building",
+      "size": [
+        11.1,
+        8.01,
+        9.99
+      ],
+      "triangles": 1384,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
