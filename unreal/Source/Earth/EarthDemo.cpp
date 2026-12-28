@@ -61,7 +61,7 @@ FEarthControls FEarthDemo::Play(const APlayerController* PC, float Seconds)
 	}
 	else if (bRiding)
 	{
-		FVector2D To = G->Streets->RouteAhead(At, 5.f + Speed * .7f) - FVector2D(At);
+		FVector2D To = G->Streets->RouteAhead(At, 5.f + Speed * .45f) - FVector2D(At);
 		if ((Pass -= Seconds) > 0) { const FVector2D Way = To.GetSafeNormal(); To += FVector2D(Way.Y, -Way.X) * 340.0; }   // round it on the left
 		const float Off = FRotator::NormalizeAxis(FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X)) - Me->GetActorRotation().Yaw);
 		C.Right = FMath::Clamp(Off / 25.f, -1.f, 1.f);

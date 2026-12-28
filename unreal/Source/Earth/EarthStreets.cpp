@@ -115,8 +115,8 @@ TArray<float> AEarthStreets::Lanes(const FStreet& R)
 {
 	if (R.bLink) return { 0.f };
 	if (R.bMotorway) return { -1.6f, 1.8f };
-	// Parked cars reach 1.98 m in from the edge of the road. Half a car and a hand's breadth more keeps traffic clear of them.
-	const float Clear = R.bParking ? FMath::Max(1.1f, R.Width / 2 - 3.18f) : 99.f;
+	// Parked cars stand 0.95 m in from the edge of the road, and the widest, a pickup, reaches 1.2 m further with its mirrors. Then half a car and a hand's breadth.
+	const float Clear = R.bParking ? FMath::Max(1.1f, R.Width / 2 - 3.23f) : 99.f;
 	if (R.OneWay) return { -R.Width / 4, FMath::Min(Clear, R.Width / 4) };
 	if (R.Width > 12) return { R.Width / 8 + .1f, R.Width * 3 / 8 - .1f };
 	return { FMath::Min3(1.75f, Clear, R.Width / 4) };
@@ -292,6 +292,7 @@ void AEarthStreets::AddCar(const FVector2D& Me, float Min)
 	C.Yaw = YawOf(H);
 	const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>();
 	C.Z = G && G->City ? G->City->GroundAt(C.Spot * 100.0) : 0;
+	C.Z0 = C.Z1 = C.Z;
 	static const TArray<TPair<const TCHAR*, float>> Mix = { { TEXT("sedan"), .30f }, { TEXT("suv"), .61f }, { TEXT("pickup"), .78f }, { TEXT("hatchback"), .90f }, { TEXT("van"), .955f }, { TEXT("police"), .97f }, { TEXT("city_bus"), .985f }, { TEXT("semi"), 1.f } };
 	const float Pick = FMath::FRand();
 	FString Kind = TEXT("sedan");
@@ -514,9 +515,13 @@ void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)
 		const float Want = YawOf(H) + (C.V > .3f ? FMath::RadiansToDegrees(FMath::Atan2((C.Goal - C.Shift) * .3f, 1.6f)) : 0.f), Off = FRotator::NormalizeAxis(Want - C.Yaw);
 		C.Steer = FMath::Lerp(C.Steer, FMath::Clamp(FMath::DegreesToRadians(Off) * 1.6f, -.5f, .5f), FMath::Min(1.f, Dt * 6));
 		C.Yaw = TurnToward(C.Yaw, Want, FMath::RadiansToDegrees(Dt * (1.2f + C.V * .4f)));
-		const float Z0 = Floor(C.Spot - F * 1.4, C.Z), Z1 = Floor(C.Spot + F * 1.4, C.Z);
-		C.Z = FMath::Lerp(C.Z, (Z0 + Z1) / 2, FMath::Min(1.f, Dt * 12));
-		C.Pitch = FMath::RadiansToDegrees(FMath::Atan2(Z1 - Z0, 280.f));
+		// Far cars feel for the road only every fourth frame.
+		if (FVector2D::DistSquared(C.Spot, Me) < 3600 || (GFrameCounter + C.Body->GetUniqueID()) % 4 == 0)
+		{
+			C.Z0 = Floor(C.Spot - F * 1.4, C.Z); C.Z1 = Floor(C.Spot + F * 1.4, C.Z);
+			C.Pitch = FMath::RadiansToDegrees(FMath::Atan2(C.Z1 - C.Z0, 280.f));
+		}
+		C.Z = FMath::Lerp(C.Z, (C.Z0 + C.Z1) / 2, FMath::Min(1.f, Dt * 12));
 		Body->Shine(bDark && FVector2D::Distance(C.Spot, Me) < 130);
 		Body->Rolling = C.V;
 		Body->Glide(FVector(C.Spot * 100.0, C.Z), C.Yaw, C.Pitch, C.Steer, (C.Reverse > 0 ? -1.6f : C.V) * Dt);

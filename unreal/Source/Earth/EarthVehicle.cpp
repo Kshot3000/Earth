@@ -213,6 +213,18 @@ void AEarthVehicle::Move(float Throttle, float Turn, bool bBrake, float Dt)
 		const FVector2D N = FVector2D(H.ImpactNormal.X, H.ImpactNormal.Y).GetSafeNormal();
 		if (N.IsZero()) break;
 		Lean(H, -N);
+		// Only a corner or a mirror caught it, and there is room 35 cm to the side: slip past, with a little speed lost.
+		if (!bBike && FMath::Abs(Vf) > .3f && (Ahead * FMath::Sign(Vf) | N) < -.5)
+		{
+			const FVector Aside(Side * ((FVector2D(H.ImpactPoint - Spot) | Side) > 0 ? -1.0 : 1.0), 0);
+			FHitResult Free;
+			if (!GetWorld()->SweepSingleByChannel(Free, Spot + Mid + Aside * 35.0, Spot + Mid + Aside * 35.0 + Step.GetSafeNormal() * 60.0, GetActorQuat(), ECC_Vehicle, Shape, Q))
+			{
+				Spot += Aside * 5.0;
+				Velocity *= .975; Vf = Velocity | Ahead;
+				break;
+			}
+		}
 		Spot += Step * FMath::Max(0.f, H.Time - .01f);
 		const float Into = Velocity | N;
 		if (Into < 0) { Velocity -= N * Into * 1.25f; Velocity *= .96f; Vf = Velocity | Ahead; }

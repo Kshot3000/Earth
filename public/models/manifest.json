@@ -960,6 +960,62 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "house_square",
+      "file": "house_square.glb",
+      "kind": "building",
+      "size": [
+        15.72,
+        5.16,
+        17.19
+      ],
+      "triangles": 1264,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "house_l_back",
+      "file": "house_l_back.glb",
+      "kind": "building",
+      "size": [
+        17.49,
+        5.06,
+        17.6
+      ],
+      "triangles": 1238,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "cottage_wide",
+      "file": "cottage_wide.glb",
+      "kind": "building",
+      "size": [
+        13.09,
+        5.0,
+        8.73
+      ],
+      "triangles": 1068,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "cottage_deep",
+      "file": "cottage_deep.glb",
+      "kind": "building",
+      "size": [
+        9.57,
+        5.17,
+        13.62
+      ],
+      "triangles": 2130,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
