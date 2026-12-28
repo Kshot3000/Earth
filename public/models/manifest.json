@@ -266,6 +266,20 @@
         "wheel_FL",
         "wheel_RL"
       ]
+    },
+    {
+      "name": "street_light",
+      "file": "street_light.glb",
+      "kind": "street",
+      "size": [
+        0.4,
+        8.85,
+        2.9
+      ],
+      "triangles": 1068,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
