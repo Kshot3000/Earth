@@ -8,7 +8,7 @@ P = dict(max_tris=5000, lod=800, max_kb=400, nodes=['body', 'head'] + [a + s for
 six = W + ['wheel_RL2', 'wheel_RR2']
 D = {
  'sedan': {**S(4.85, 2.1, 1.45), **V}, 'hatchback': {**S(4.2, 2.03, 1.48), **V}, 'suv': {**S(4.75, 2.17, 1.75), **V},
- 'pickup': {**S(5.85, 2.4, 1.93), **V}, 'van': {**S(5.6, 2.4, 2.5), **V}, 'police': {**S(4.95, 2.15, 1.62), **V, 'mats': N + ['light_blue'], 'only': N + ['light_blue']},
+ 'pickup': {**S(5.85, 2.25, 1.93), **V}, 'van': {**S(5.6, 2.4, 2.5), **V}, 'police': {**S(4.95, 2.15, 1.62), **V, 'mats': N + ['light_blue'], 'only': N + ['light_blue']},
  'city_bus': {**S(12.2, 2.6, 3.2), **V}, 'school_bus': {**S(11, 2.45, 3.1), **V}, 'semi': {**S(7.2, 2.5, 3.8), **V, 'nodes': six}, 'streetcar': {**S(14.1, 2.54, 3.6), 'max_tris': 15000, 'lod': 1500, 'nodes': ['body'], 'mats': ['paint', 'glass']},
  'light_plane': {**S(8.3, 11, 2.7), 'max_tris': 12000, 'nodes': ['body', 'prop'], 'mats': ['paint', 'glass']}, 'airliner': {**S(39.5, 35.8, 12.5), 'max_tris': 18000, 'nodes': ['body'], 'mats': ['paint', 'glass']}, 'helicopter': {**S(11.8, 10.2, 3.2), 'max_tris': 12000, 'nodes': ['body', 'rotor', 'tail_rotor'], 'mats': ['paint', 'glass']},
  'pole': {**S(.85, 2.3, 10.5), **O(), 'max_mats': 4}, 'fountain': {**S(6, 6, 2.6), **O(3000)}, 'watertower': {**S(17, 17, 38), **O(4000), 'max_mats': 4},

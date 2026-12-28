@@ -107,7 +107,7 @@
  "pickup": {
   "size": {
    "length": 5.85,
-   "width": 2.4,
+   "width": 2.25,
    "height": 1.93
   },
   "max_tris": 15000,
