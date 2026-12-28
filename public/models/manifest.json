@@ -1556,6 +1556,40 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "backstop",
+      "file": "backstop.glb",
+      "kind": "street",
+      "size": [
+        8.04,
+        5.02,
+        3.54
+      ],
+      "triangles": 968,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "goose",
+      "file": "goose.glb",
+      "kind": "animal",
+      "size": [
+        1.6,
+        0.85,
+        0.99
+      ],
+      "triangles": 2476,
+      "nodes": [
+        "body",
+        "folded",
+        "leg_L",
+        "leg_R",
+        "neck",
+        "wing_L",
+        "wing_R"
+      ]
     }
   ]
 }
