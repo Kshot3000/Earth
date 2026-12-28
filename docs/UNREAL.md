@@ -25,6 +25,8 @@ node tools/unreal/export.mjs --radius 1 --out build/unreal   # 9 tiles round dow
 
 **Placements.** `models` name a file in `public/models`; `scale` is X, Y, Z in Unreal's order, and a negative X means a mirrored house. Models face +Y at yaw 0, so east is yaw -90. The player faces +X, so north for the player is yaw -90. `buildings_*` leaves out every lot that has a model, so place all of them. `objects` name a model too and may have a `scale`; boulders lie along every stone shore that touches water. What the map does not list is placed by rule in `tools/unreal/extras.mjs`: nets, goals, backstops and fences on sports fields (told apart by their shape and size), playground sets, picnic tables, bins, silos and grain bins beside barns, air conditioners behind houses and transformer boxes along residential streets. Famous buildings that the map leaves out stand in `tools/unreal/landmarks.mjs`. Unreal skips a kind that has no model yet. `trees` have `kind` 0 and 1 broadleaf, 2 and 3 conifer, 4 palm. `roads` hold the centre lines for traffic: `from` and `to` are junction ids shared between tiles. `control` and `nodes` are pairs, one value for each end of the street (`control` is 0 none, 1 signal, 2 stop). `back` is the same kind of pair, how far the junction reaches into the street, in centimetres.
 
+**Borders.** The map cuts streets at the edge of a tile. `tools/unreal/borders.mjs` paints the band along each border from all the tiles around it, so a street that runs along the border is whole on both sides.
+
 Check a finished bake without Unreal:
 
 ```sh

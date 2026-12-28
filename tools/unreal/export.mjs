@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Frame, lonLatToTile } from '../../src/geo.js';
 import { beyond } from './beyond.mjs';
 import { boulders } from './shore.mjs';
+import { borderMarks, borderPaint, onNeighbour, roadsAround } from './borders.mjs';
 import { extras } from './extras.mjs';
 import { landmarks } from './landmarks.mjs';
 import { readPng, writePng } from './png.mjs';
@@ -30,16 +31,16 @@ const pick = (a, n, from, to) => { const m = a.length / n, d = new Float32Array(
 /** Walls keep what the window shader needs: UV0 metres along and up, UV1 kind and seed, UV2 the other two values, and the colour. */
 export const solid = (name, material, m) => { const nor = new Float32Array(m.nor.length); for (let i = 0; i < nor.length; i += 3) { const l = Math.hypot(m.nor[i], m.nor[i + 1], m.nor[i + 2]) || 1; for (let k = 0; k < 3; k++) nor[i + k] = m.nor[i + k] / l; } const c = new Uint8Array((m.col.length / 3) * 4).fill(255); for (let i = 0, j = 0; i < m.col.length; i += 3, j += 4) { c[j] = m.col[i]; c[j + 1] = m.col[i + 1]; c[j + 2] = m.col[i + 2]; } return { name, material, pos: m.pos, nor, uvs: [m.uv, pick(m.info, 4, 0, 2), pick(m.info, 4, 2, 4)], col: c, idx: m.idx }; };
 
-/** Flat triangles drawn from above. Four samples a pixel, so lane lines stay clean. */
+/** Flat triangles drawn from above. Four samples a pixel, so lane lines stay clean. A layer with a `band` only draws that many metres along the border. */
 export function rasterize(layers, S, px) {
   const W = px * 2, rgb = new Uint8Array(W * W * 3), kind = new Uint8Array(W * W), k = W / S;
-  for (const { pos, col, idx } of layers) for (let t = 0; t < idx.length; t += 3) {
+  for (const { pos, col, idx, band } of layers) for (let t = 0; t < idx.length; t += 3) {
     const [a, b, c] = [idx[t], idx[t + 1], idx[t + 2]], x = [a, b, c].map((i) => pos[i * 2] * k), z = [a, b, c].map((i) => pos[i * 2 + 1] * k), q = a * 4;
     const y0 = Math.max(0, Math.ceil(Math.min(...z) - 0.5)), y1 = Math.min(W - 1, Math.floor(Math.max(...z) - 0.5));
     for (let y = y0; y <= y1; y++) {
-      let lo = Infinity, hi = -Infinity; const v = y + 0.5;
+      let lo = Infinity, hi = -Infinity; const v = y + 0.5, wide = band * k, middle = band && v > wide && v < W - wide;
       for (let e = 0; e < 3; e++) { const f = (e + 1) % 3; if ((z[e] <= v) === (z[f] <= v)) continue; const m = x[e] + ((v - z[e]) * (x[f] - x[e])) / (z[f] - z[e]); lo = Math.min(lo, m); hi = Math.max(hi, m); }
-      for (let i = Math.max(0, Math.ceil(lo - 0.5)), n = Math.min(W - 1, Math.ceil(hi - 0.5) - 1); i <= n; i++) { const o = y * W + i; rgb[o * 3] = col[q]; rgb[o * 3 + 1] = col[q + 1]; rgb[o * 3 + 2] = col[q + 2]; kind[o] = col[q + 3]; }
+      for (let i = Math.max(0, Math.ceil(lo - 0.5)), n = Math.min(W - 1, Math.ceil(hi - 0.5) - 1); i <= n; i++) { if (middle && i + 0.5 > wide && i + 0.5 < W - wide) continue; const o = y * W + i; rgb[o * 3] = col[q]; rgb[o * 3 + 1] = col[q + 1]; rgb[o * 3 + 2] = col[q + 2]; kind[o] = col[q + 3]; }
     }
   }
   const half = (src, ch) => { const d = new Uint8Array(px * px * ch); for (let y = 0; y < px; y++) for (let i = 0; i < px; i++) for (let c = 0; c < ch; c++) { const o = (y * 2 * W + i * 2) * ch + c; d[(y * px + i) * ch + c] = (src[o] + src[o + ch] + src[o + W * ch] + src[o + (W + 1) * ch] + 2) >> 2; } return d; };
@@ -96,15 +97,20 @@ async function main() {
   const [x0, y0, x1, y1] = R === 'all' ? [0, 1, 2, 3].map((i) => Math[i < 2 ? 'min' : 'max'](...cities.map((c) => c.tiles[i]))) : [cx - +R, cy - +R, cx + +R, cy + +R];
   const downtown = cities.map((c) => lonLatToTile(...c.spawn).map(Math.floor));
   fs.mkdirSync(out, { recursive: true }); const tiles = [], lake = [], pixels = {}, count = {}, grounds = {};
+  const fileOf = (x, y) => cities.map((c) => path.join(root, `public/data/${c.id}/14/${x}/${y}.json`)).find((f) => fs.existsSync(f)), mapOf = (x, y) => { const f = fileOf(x, y); return f ? fromBaked(JSON.parse(fs.readFileSync(f)), S) : null; };
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const file = cities.map((c) => path.join(root, `public/data/${c.id}/14/${x}/${y}.json`)).find((f) => fs.existsSync(f)); if (!file) { if (cities.length > 1 && R === 'all') throw new Error(`${x}/${y} is in none of the cities: they leave a gap`); continue; }
+    const file = fileOf(x, y); if (!file) { if (cities.length > 1 && R === 'all') throw new Error(`${x}/${y} is in none of the cities: they leave a gap`); continue; }
     const grid = await heights(14, x, y); if (!grid.some((v) => v)) throw new Error(`no heights for ${x}/${y}: is the network up?`);
     const build = (models, marks) => buildTile(fromBaked(JSON.parse(fs.readFileSync(file)), S), grid.slice(), S, x, y, { waterLevel: city.waterLevel, lat, models, marks }), t = build(sizes, true), id = `${x}_${y}`;
     if (x === x0 || x === x1 || y === y0 || y === y1) grounds[id] = sampler(t.grid, S);
+    const around = roadsAround((dx, dy) => mapOf(x + dx, y + dy), S); t.marks = borderMarks(around, t.marks, S);
     const [ox, oz] = frame.tileOrigin(x, y), meshes = meshesFromTile(t, S), data = placementFromTile(t, x, y, ox, oz, S);
-    const map = fromBaked(JSON.parse(fs.readFileSync(file)), S), stand = sampler(t.grid, S), rocks = map.areas.filter((a) => a.kind === 'rock').map((a) => a.rings[0]);
+    const map = mapOf(x, y), stand = sampler(t.grid, S), rocks = map.areas.filter((a) => a.kind === 'rock').map((a) => a.rings[0]);
+    // What stands on a street of the tile next door goes; the map cut that street at the border.
+    const blocked = onNeighbour(around, S), off = (q) => !blocked(q.at[0] / 100 - ox, q.at[1] / 100 - oz);
+    for (const k of ['trees', 'lamps', 'parked', 'objects']) { const n = data[k].length; data[k] = data[k].filter(off); count.cleared = (count.cleared || 0) + n - data[k].length; }
     data.objects.push(...boulders(rocks, t.waters, stand, S, x * 31 + y).map((b) => ({ kind: b.kind, at: toUnrealCm(b.x, b.y, b.z, ox, oz), yaw: headingToYaw(b.a), scale: b.scale })));
-    data.objects.push(...extras(map, t.models, S, x * 31 + y).map((o) => ({ kind: o.kind, at: toUnrealCm(o.x, stand(o.x, o.z), o.z, ox, oz), yaw: headingToYaw(o.a) })));
+    data.objects.push(...extras(map, t.models, S, x * 31 + y).map((o) => ({ kind: o.kind, at: toUnrealCm(o.x, stand(o.x, o.z), o.z, ox, oz), yaw: headingToYaw(o.a) })).filter(off));
     for (const m of landmarks(x, y, S)) {
       data.objects.push({ kind: m.name, at: toUnrealCm(m.x, stand(m.x, m.z), m.z, ox, oz), yaw: headingToYaw(m.a) });
       const c = toUnrealCm(m.x, 0, m.z, ox, oz); data.trees = data.trees.filter((q) => Math.hypot(q.at[0] - c[0], q.at[1] - c[1]) > m.clear * 100);
@@ -119,7 +125,7 @@ async function main() {
       count.far = (count.far || 0) + far.concat(leaves).reduce((n, m) => n + m.idx.length / 3, 0);
     }
     const px = pixels[id] = wet === 1 ? Math.min(512, FAR) : shore || downtown.some(([u, v]) => Math.max(Math.abs(x - u), Math.abs(y - v)) <= 1) ? PX : FAR;
-    const [rgb, kind] = rasterize([t.areas, t.pave], S, px); fs.writeFileSync(path.join(out, `${id}_ground.png`), writePng(px, px, rgb, 3)); fs.writeFileSync(path.join(out, `${id}_kind.png`), writePng(px, px, kind, 1));
+    const [rgb, kind] = rasterize([t.areas, t.pave, borderPaint(around)], S, px); fs.writeFileSync(path.join(out, `${id}_ground.png`), writePng(px, px, rgb, 3)); fs.writeFileSync(path.join(out, `${id}_kind.png`), writePng(px, px, kind, 1));
     fs.writeFileSync(path.join(out, `${id}.json`), JSON.stringify(data)); tiles.push(id);
     for (const k of Object.keys(data)) if (Array.isArray(data[k]) && !['tile', 'origin'].includes(k)) count[k] = (count[k] || 0) + data[k].length; console.log(id, meshes.reduce((n, m) => n + m.idx.length / 3, 0), 'triangles');
   }

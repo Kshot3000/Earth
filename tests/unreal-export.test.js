@@ -11,6 +11,7 @@ import { glb } from '../tools/unreal/glb.mjs';
 import { writePng } from '../tools/unreal/png.mjs';
 import { meshesFromTile, normals, partsFromGlb, placementFromTile, rasterize, solid } from '../tools/unreal/export.mjs';
 import { beyond } from '../tools/unreal/beyond.mjs';
+import { borderMarks, borderPaint, onNeighbour, roadsAround } from '../tools/unreal/borders.mjs';
 import { landmarks } from '../tools/unreal/landmarks.mjs';
 import { extras } from '../tools/unreal/extras.mjs';
 import { inside } from '../src/worker/buildings.js';
@@ -156,6 +157,17 @@ test('the Wind Point lighthouse stands on its real spot and looks at the lake', 
   const [m, more] = landmarks(4198, 6033, S); assert.equal(more, undefined); assert.equal(m.name, 'wind_point_light');
   assert.ok(Math.abs(Math.sin(m.a) - 1) < 1e-9, 'its front looks east'); assert.ok(m.x > 0 && m.x < S && m.z > 0 && m.z < S);
   assert.deepEqual(landmarks(4195, 6046, S), []);
+});
+
+test('a street just over the border still paints its edge, lines and sidewalk here, and nothing stands on it', () => {
+  const Q = 16384, k = Q / S, street = (z) => ({ cls: 'primary', name: '', oneway: 0, speed: 0, level: 0, pts: [100, z, 900, z], raw: [100 * k, z * k, 900 * k, z * k].map(Math.round) });
+  const town = Array(200).fill({}), maps = (dx, dy) => (dx || dy > 0 ? null : { buildings: town, roads: dy ? [street(S - 1)] : [] });
+  const around = roadsAround(maps, S), px = 1024, empty = { pos: new Float32Array(), col: new Uint8Array(), idx: new Uint32Array() };
+  assert.equal(around.length, 1); assert.ok(Math.abs(around[0].pts[1] + 1) < 1e-6 && !around[0].own);
+  const kind = rasterize([borderPaint(around)], S, px)[1], at = (x, z) => kind[Math.floor(z / S * px) * px + Math.floor(x / S * px)];
+  assert.ok(at(500, 1) > 200, 'no asphalt at the border'); assert.equal(at(500, 40), 0, 'the band reaches too far in');
+  assert.ok(borderMarks(around, empty, S).idx.length > 0);
+  const blocked = onNeighbour(around, S); assert.ok(blocked(500, 1)); assert.ok(!blocked(500, 14)); assert.ok(!blocked(950, 1));
 });
 
 test('the country beyond the map starts at the height of its edge and leaves the map itself open', () => {
