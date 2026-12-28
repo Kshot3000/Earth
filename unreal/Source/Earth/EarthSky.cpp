@@ -79,6 +79,11 @@ void AEarthSky::SetSun(float Elevation, float Bearing)
 	Sun->SetIntensity(75000.f * Up * Through);
 	// The eye does not open wide by day, or a wall in the sun turns into a white patch.
 	Post->Settings.AutoExposureMinBrightness = FMath::Lerp(-.5f, FMath::Lerp(11.4f, 7.5f, Grey()), FMath::Clamp((Elevation + 4.f) / 14.f, 0.f, 1.f));
+	// The game opens with eyes already used to the light. After that they take their time.
+	const float Quick = !GetWorld() || GetWorld()->GetTimeSeconds() < 5.f ? 100.f : 0.f;
+	Post->Settings.bOverride_AutoExposureSpeedUp = Post->Settings.bOverride_AutoExposureSpeedDown = true;
+	Post->Settings.AutoExposureSpeedUp = FMath::Max(3.f, Quick);
+	Post->Settings.AutoExposureSpeedDown = FMath::Max(1.5f, Quick);
 	Moon->SetIntensity(.3f * FMath::Clamp((-4.f - Elevation) / 4.f, 0.f, 1.f) * Through);
 }
 

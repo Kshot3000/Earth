@@ -65,7 +65,10 @@ FEarthControls FEarthDemo::Play(const APlayerController* PC, float Seconds)
 		if ((Pass -= Seconds) > 0) { const FVector2D Way = To.GetSafeNormal(); To += FVector2D(Way.Y, -Way.X) * 340.0; }   // round it on the left
 		const float Off = FRotator::NormalizeAxis(FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X)) - Me->GetActorRotation().Yaw);
 		C.Right = FMath::Clamp(Off / 25.f, -1.f, 1.f);
-		const float Want = FMath::Lerp(Car->bBike ? 7.f : 13.f, 3.5f, FMath::Clamp(FMath::Abs(Off) / 35.f, 0.f, 1.f));
+		// Brake for the corner before it starts.
+		const FVector2D Later = G->Streets->RouteAhead(At, 4.f + Speed * 1.8f) - FVector2D(At);
+		const float Bend = FMath::Max(FMath::Abs(Off), FMath::Abs(FRotator::NormalizeAxis(FMath::RadiansToDegrees(FMath::Atan2(Later.Y, Later.X)) - Me->GetActorRotation().Yaw)));
+		const float Want = FMath::Lerp(Car->bBike ? 7.f : 13.f, 3.5f, FMath::Clamp(Bend / 30.f, 0.f, 1.f));
 
 		// Queue behind other vehicles, but not for ever.
 		FHitResult Hit;
@@ -83,6 +86,11 @@ FEarthControls FEarthDemo::Play(const APlayerController* PC, float Seconds)
 
 	// Something in the way: back up and turn, or step to the side on foot.
 	Slow = C.Forward > .1f && Speed < .4f ? Slow + Seconds : 0.f;
+	if (Slow > 1.5f && Car)
+	{
+		const FVector2D Lane = G->Streets->RouteAhead(At, 0);
+		UE_LOG(LogEarthDemo, Display, TEXT("EARTHLOG demo %.1f s: stuck at %.0f,%.0f heading %.0f, %.1f m from its lane at %.0f,%.0f, last touched %s, waited %.0f s, passing %d"), T, At.X, At.Y, Me->GetActorRotation().Yaw, FVector2D::Distance(Lane, FVector2D(At)) / 100.f, Lane.X, Lane.Y, Car->Met.IsEmpty() ? TEXT("nothing") : *Car->Met, Queue, Pass > 0);
+	}
 	if (Slow > 1.5f) { Slow = 0; Back = 2.2f; ++Stuck; }
 	if ((bOnFoot || bRiding) && (Back -= Seconds) > 0)
 	{

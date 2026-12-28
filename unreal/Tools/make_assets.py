@@ -169,9 +169,20 @@ def rain():
     MEL.delete_all_material_expressions(mat)
     mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
     mat.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
-    for make, prop in ((colour("Color"), MP.MP_BASE_COLOR), (scalar("Opacity", .5), MP.MP_OPACITY), (scalar("Roughness", .7), MP.MP_ROUGHNESS)):
+    for make, prop in ((colour("Color"), MP.MP_BASE_COLOR), (scalar("Roughness", .7), MP.MP_ROUGHNESS)):
         if not MEL.connect_material_property(make(mat, 0), "", prop):
             raise RuntimeError("M_Rain: could not connect")
+    # Drops right before the camera would be thick bars, so they fade away there.
+    fade = MEL.create_material_expression(mat, unreal.MaterialExpressionCustom, -400, 0)
+    fade.set_editor_property("output_type", OUT.CMOT_FLOAT1)
+    fade.set_editor_property("code", "return O * smoothstep(120., 450., D);")
+    names = []
+    for n in ("O", "D"):
+        p = unreal.CustomInput(); p.set_editor_property("input_name", n); names.append(p)
+    fade.set_editor_property("inputs", names)
+    if not (MEL.connect_material_expressions(scalar("Opacity", .5)(mat, 200), "", fade, "O") and MEL.connect_material_expressions(expr(mat, unreal.MaterialExpressionPixelDepth, -900, 350), "", fade, "D")
+            and (MEL.connect_material_property(fade, "", MP.MP_OPACITY) or MEL.connect_material_property(fade, "return", MP.MP_OPACITY))):
+        raise RuntimeError("M_Rain: could not connect the fade")
     MEL.set_material_usage(mat, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
     MEL.recompile_material(mat)
     EAL.save_loaded_asset(mat)

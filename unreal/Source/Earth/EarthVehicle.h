@@ -18,6 +18,9 @@ public:
 	void Glide(const FVector& Where, float Yaw, float Pitch, float Steering, float Metres);
 	/** Headlights. They cost something, so only cars near the player have them on. */
 	void Shine(bool bOn);
+	/** Metres a second, negative in reverse. */
+	float Speed() const { return Velocity | FVector2D(GetActorForwardVector()); }
+	FString Met;   // what it last ran into, for the log of the test drive
 	float SpeedKmh() const { return Velocity.Size() * 3.6f; }
 
 	UPROPERTY() TObjectPtr<class AEarthPlayer> Driver;

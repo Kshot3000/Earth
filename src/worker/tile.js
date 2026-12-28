@@ -156,6 +156,10 @@ export function buildTile(f, grid, S, tx, ty, opt) {
       else if (e.r.width < major || (n.deg > 3 && major < 9 && urban)) { const x = n.x - hx * (n.half + 2) + rx * (w + 0.8), z = n.z - hz * (n.half + 2) + rz * (w + 0.8); stops.push(x, H(x, z), z, Math.atan2(hx, hz)); e.stop = true; }
     }
   }
+  // Things measured from their own street can land in the mouth of another one. Trees and lamps there go, signs and signals step back to the curb.
+  const inRoad = (x, z) => { const q = near(x, z, 14); return q && q[3] + 0.5 > q[2] ? q : null; };
+  for (const [list, n] of [[trees, 5], [lamps, 5]]) { const keep = []; for (let i = 0; i < list.length; i += n) if (!inRoad(list[i], list[i + 2])) for (let k = 0; k < n; k++) keep.push(list[i + k]); list.length = 0; for (const v of keep) list.push(v); }
+  for (const [list, n] of [[stops, 4], [signals, 7]]) for (let i = 0; i < list.length; i += n) { const q = inRoad(list[i], list[i + 2]); if (!q) continue; const by = q[3] + 0.6 - q[2]; list[i] -= q[0] * by; list[i + 2] -= q[1] * by; list[i + 1] = H(list[i], list[i + 2]); }
   const carOut = []; for (let i = 0; i < cars.length; i += 4) carOut.push(cars[i], H(cars[i], cars[i + 1]), cars[i + 1], cars[i + 2], cars[i + 3]);
 
   const edges = f.roads.filter((r) => r.drive && !/driveway|parking/.test(r.cls)).map((r) => ({

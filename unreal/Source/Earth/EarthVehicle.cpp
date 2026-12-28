@@ -193,6 +193,8 @@ void AEarthVehicle::Move(float Throttle, float Turn, bool bBrake, float Dt)
 	auto Lean = [&](const FHitResult& Hit, const FVector2D& Away)
 	{
 		AEarthVehicle* Other = Cast<AEarthVehicle>(Hit.GetActor());
+		const UPrimitiveComponent* What = Hit.GetComponent();
+		if (Driver && FEarthControls::Demo()) Met = FString::Printf(TEXT("%s %s"), Other ? Other->bTraffic ? TEXT("traffic") : TEXT("a left car") : TEXT("standing"), What ? *What->GetName() : TEXT("?"));
 		if (Other && Driver && !Other->Driver && FMath::Abs(Throttle) > .1f) Other->Shove(Away * 1.6);
 	};
 	for (int32 I = 0; I < 3 && !Step.IsNearlyZero(.01); ++I)

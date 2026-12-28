@@ -82,6 +82,7 @@ void AEarthStreets::ReadTile(const FString& Name)
 		Pair(TEXT("back"), [&R](int32 I, double V) { R.Back[I] = V / 100.0; });
 		R.bLink = Class.EndsWith(TEXT("_link"));
 		R.bMotorway = Class == TEXT("motorway");
+		R.bParking = !R.bLink && (Class == TEXT("residential") || Class == TEXT("tertiary"));
 		static const TCHAR* Driven[] = { TEXT("motorway"), TEXT("trunk"), TEXT("primary"), TEXT("secondary"), TEXT("tertiary"), TEXT("unclassified"), TEXT("residential"), TEXT("living") };
 		for (const TCHAR* D : Driven) R.bCars |= Class.StartsWith(D);
 		const int32 Id = Streets.Add(MoveTemp(R));
@@ -114,9 +115,11 @@ TArray<float> AEarthStreets::Lanes(const FStreet& R)
 {
 	if (R.bLink) return { 0.f };
 	if (R.bMotorway) return { -1.6f, 1.8f };
-	if (R.OneWay) return { -R.Width / 4, R.Width / 4 };
+	// Parked cars reach 1.98 m in from the edge of the road. Half a car and a hand's breadth more keeps traffic clear of them.
+	const float Clear = R.bParking ? FMath::Max(1.1f, R.Width / 2 - 3.18f) : 99.f;
+	if (R.OneWay) return { -R.Width / 4, FMath::Min(Clear, R.Width / 4) };
 	if (R.Width > 12) return { R.Width / 8 + .1f, R.Width * 3 / 8 - .1f };
-	return { FMath::Min(1.75f, R.Width / 4) };
+	return { FMath::Min3(1.75f, Clear, R.Width / 4) };
 }
 
 /** One lane of a street in the direction of travel, trimmed clear of the junctions. `Off` is to the right. */
@@ -317,7 +320,17 @@ bool AEarthStreets::NextStreet(FCar& C)
 		if (E.Street == C.Street || !R.bCars || (R.OneWay > 0 && E.End == 1) || (R.OneWay < 0 && E.End == 0) || R.Length() < 4) continue;
 		const int32 N = R.Line.Num();
 		const FVector2D D = (E.End ? R.Line[N - 2] - R.Line[N - 1] : R.Line[1] - R.Line[0]).GetSafeNormal();
-		const double Dot = D | H0, Weight = FMath::FRand() * (Dot > .8 ? 2.2 : 1.0) * (R.Width > 9 ? 1.4 : 1.0);
+		const double Dot = D | H0, Onward = [&]
+		{
+			// A street that leads nowhere is the last choice.
+			if (const TArray<FEnd>* Far = Nodes.Find(R.Ends[1 - E.End])) for (const FEnd& F : *Far)
+			{
+				const FStreet& Q = Streets[F.Street];
+				if (F.Street != E.Street && Q.bCars && !(Q.OneWay > 0 && F.End == 1) && !(Q.OneWay < 0 && F.End == 0) && Q.Length() >= 4) return 1.0;
+			}
+			return .02;
+		}();
+		const double Weight = FMath::FRand() * (Dot > .8 ? 2.2 : 1.0) * (R.Width > 9 ? 1.4 : 1.0) * Onward;
 		if (Dot > -.8 && Weight > Most) { Most = Weight; Best = &E; BestDot = Dot; }
 	}
 	if (!Best) return false;
@@ -433,9 +446,19 @@ void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)
 			const float A = D | F, Side = FMath::Abs(CrossOf(F, D) - Moving);
 			if (A > 0 && A < 26 && Side < Size + 1.25f && A - C.Half - .2f - Size < Gap) { Gap = A - C.Half - .2f - Size; Ahead = 0; }
 		};
+		// The player's car, by its real outline: a car that passes in its own lane is not in the way.
+		auto StopForCar = [&](const AEarthVehicle* Other, float Moving)
+		{
+			const FVector2D D = FVector2D(Other->GetActorLocation()) / 100.0 - C.Spot, Nose = WayOf(Other->GetActorRotation().Yaw);
+			const FVector Box = Other->Box->GetUnscaledBoxExtent() / 100.f;
+			const float Along = FMath::Abs(Nose | F), Across = FMath::Abs(CrossOf(F, Nose)), Long = Along * Box.X + Across * Box.Y, Wide = Across * Box.X + Along * Box.Y;
+			const float A = D | F, Side = FMath::Abs(CrossOf(F, D) - Moving), Near = A - C.Half - Long;
+			// Further off it gets a little more room, because nobody drives perfectly straight.
+			if (A > 0 && A < 45 && Side < Wide + Body->Box->GetUnscaledBoxExtent().Y / 100.f + .2f && Near < Gap) { Gap = Near; Ahead = FMath::Max(0.f, float(Other->Speed() * (Nose | F))); }
+		};
 		// The player's car stands in the way: back up a little, then go round it on the side with more room.
 		const float Before = Gap;
-		if (FMath::Abs(MyZ - C.Z) < 400) StopFor(Me, bDriving ? 2.f : .6f, C.Goal - C.Shift);
+		if (FMath::Abs(MyZ - C.Z) < 400) { if (bDriving) StopForCar(CastChecked<AEarthVehicle>(Pawn), C.Goal - C.Shift); else StopFor(Me, .6f); }
 		C.Held = bDriving && C.Reverse <= 0 && Gap < Before && C.V < .4f ? C.Held + Dt : 0.f;
 		// Behind somebody who queues they wait longer than nose to nose.
 		const bool bSameWay = bDriving && (WayOf(Pawn->GetActorRotation().Yaw) | F) > .5;

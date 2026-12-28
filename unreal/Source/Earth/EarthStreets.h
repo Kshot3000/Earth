@@ -34,7 +34,7 @@ private:
 		FString Ends[2];
 		float Width = 8, Kmh = 0, Back[2] = { 0, 0 };
 		int32 OneWay = 0, Control[2] = { 0, 0 }, Node[2] = { 0, 0 };
-		bool bCars = false, bWalk = false, bMotorway = false, bLink = false;
+		bool bCars = false, bWalk = false, bMotorway = false, bLink = false, bParking = false;   // bParking: cars stand along the curb
 		double Length() const { return Along.Last(); }
 	};
 	struct FEnd { int32 Street; int32 End; };

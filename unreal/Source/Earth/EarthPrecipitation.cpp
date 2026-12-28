@@ -56,7 +56,7 @@ void AEarthPrecipitation::Fill(bool bSnow, const FVector& Fall)
 		{
 			const FVector P(FMath::FRand() * RainCell.X, FMath::FRand() * RainCell.Y, FMath::FRand() * RainCell.Z);
 			const float S = .7f + FMath::FRand() * .7f;
-			const FTransform T(bSnow ? FQuat(FRotator(FMath::FRand() * 90, FMath::FRand() * 90, 0)) : Lean, FVector::ZeroVector, bSnow ? FVector(.022f * S) : FVector(.006f, .006f, .55f * S));
+			const FTransform T(bSnow ? FQuat(FRotator(FMath::FRand() * 90, FMath::FRand() * 90, 0)) : Lean, FVector::ZeroVector, bSnow ? FVector(.022f * S) : FVector(.004f, .004f, .5f * S));
 			// Every copy that can come within reach of the camera while the pattern moves by up to one cell.
 			for (double X = P.X - RainCell.X * 2; X < RainReach.X; X += RainCell.X) for (double Y = P.Y - RainCell.Y * 2; Y < RainReach.Y; Y += RainCell.Y) for (double Z = P.Z - RainCell.Z * 2; Z < RainReach.Z; Z += RainCell.Z)
 				if (Z > -RainReach.Z - RainCell.Z) { FTransform Q = T; Q.SetLocation(FVector(X, Y, Z)); All.Add(Q); }
