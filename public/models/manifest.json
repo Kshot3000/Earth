@@ -1276,6 +1276,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "chain_fence",
+      "file": "chain_fence.glb",
+      "kind": "street",
+      "size": [
+        3.04,
+        3.0,
+        0.1
+      ],
+      "triangles": 248,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
