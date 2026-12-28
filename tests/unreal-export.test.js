@@ -49,7 +49,9 @@ test('headings land on Unreal yaw, and a mirrored house flips X', () => {
 test('a car keeps across, along and up, and its wheels stay named', () => {
   const sedan = manifest.models.find((m) => m.name === 'sedan');
   const part = partsFromGlb(sedan, fs.readFileSync(new URL('../public/models/sedan.glb', import.meta.url)));
-  assert.deepEqual(part.size, [214, 487, 145]);
+  const [wide, high, long] = sedan.size.map((v) => Math.round(v * 100));
+  assert.deepEqual(part.size, [wide, long, high]);
+  assert.ok(long > 450 && wide > 180 && wide < 230 && high > 130 && high < 160, `centimetres ${part.size}`);
   for (const name of ['body', 'wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR']) assert.equal(part.nodes[name].length, 3, name);
   assert.ok(part.nodes.wheel_FL[2] > 20 && part.nodes.wheel_FL[2] < 80, `axle height ${part.nodes.wheel_FL[2]}`);
   const man = partsFromGlb(manifest.models.find((m) => m.name === 'man'), fs.readFileSync(new URL('../public/models/man.glb', import.meta.url)));

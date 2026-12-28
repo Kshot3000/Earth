@@ -139,7 +139,7 @@ void AEarthPlayer::Tick(float Seconds)
 
 void AEarthPlayer::LookForRide(float Reach)
 {
-	static const TSet<FString> Cars = { TEXT("SM_sedan"), TEXT("SM_suv"), TEXT("SM_pickup"), TEXT("SM_hatchback") };
+	static const TSet<FString> Cars = { TEXT("SM_sedan"), TEXT("SM_suv"), TEXT("SM_pickup"), TEXT("SM_hatchback"), TEXT("SM_minivan") };
 	NearVehicle = nullptr; NearSet = nullptr; NearIndex = INDEX_NONE; Prompt.Empty();
 	TArray<FOverlapResult> Found;
 	FCollisionObjectQueryParams Kinds;

@@ -76,9 +76,9 @@ TSharedPtr<FEarthTileData> AEarthTile::ReadData(const FString& Name)
 	Each(TEXT("stops"), [&](const TSharedPtr<FJsonObject>& O) { Place(TEXT("stop_sign"), At(O), O->GetNumberField(TEXT("yaw")), FVector::OneVector, 0); });
 	Each(TEXT("parked"), [&](const TSharedPtr<FJsonObject>& O)
 	{
-		static const TCHAR* Cars[] = { TEXT("sedan"), TEXT("suv"), TEXT("pickup"), TEXT("hatchback"), TEXT("suv") };
+		static const TCHAR* Cars[] = { TEXT("sedan"), TEXT("suv"), TEXT("pickup"), TEXT("hatchback"), TEXT("suv"), TEXT("minivan") };
 		const float Pick = O->GetNumberField(TEXT("pick"));
-		Place(Cars[FMath::Min(4, int32(Pick * 5))], At(O), O->GetNumberField(TEXT("yaw")), FVector::OneVector, uint32(Pick * 99991));
+		Place(Cars[FMath::Min(5, int32(Pick * 6))], At(O), O->GetNumberField(TEXT("yaw")), FVector::OneVector, uint32(Pick * 99991));
 	});
 	Each(TEXT("objects"), [&](const TSharedPtr<FJsonObject>& O)
 	{
