@@ -448,6 +448,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "school",
+      "file": "school.glb",
+      "kind": "building",
+      "size": [
+        46.32,
+        16.0,
+        25.87
+      ],
+      "triangles": 5428,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }

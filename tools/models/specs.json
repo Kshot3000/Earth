@@ -601,9 +601,9 @@
  },
  "school": {
   "size": {
-   "length": 24,
+   "length": 25,
    "width": 46,
-   "height": 13
+   "height": 16
   },
   "max_tris": 12000,
   "nodes": [
