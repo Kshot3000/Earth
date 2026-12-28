@@ -20,6 +20,9 @@ struct FEarthRoad
 
 struct FEarthSignal { FVector At; float Yaw = 0; int32 Node = 0, Axis = 0; float Arm = 0; };
 
+/** A place where animals live: the middle, how far they stray in centimetres, and how many. See tools/unreal/animals.mjs. */
+struct FEarthHome { FString Kind; FVector At = FVector::ZeroVector; float Reach = 0; int32 Count = 1; };
+
 /** What a tile file says. Read on another thread. */
 struct FEarthTileData
 {
@@ -29,6 +32,7 @@ struct FEarthTileData
 	TArray<FEarthRoad> Roads;
 	TArray<FEarthSignal> Signals;
 	TArray<FTransform> Lamps;
+	TArray<FEarthHome> Homes;
 };
 
 /**

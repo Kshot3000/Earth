@@ -40,6 +40,8 @@ void FEarthParts::Load(const FString& Model, TArray<TObjectPtr<UObject>>& Keep)
 		if (UStaticMesh* Mesh = PartMesh(FString::Printf(TEXT("SM_%s_%s"), *Model, *FString(*Pair.Key)))) Keep.Add(Mesh);
 }
 
+bool FEarthParts::Exists(const FString& Model) { return PartMesh(TEXT("SM_") + Model) != nullptr; }
+
 FEarthParts FEarthParts::Build(AActor* Owner, USceneComponent* Parent, const FString& Model, float Paint)
 {
 	FEarthParts Out;
@@ -133,4 +135,29 @@ void FEarthParts::Walk(float Phase, float Stride, bool bWave) const
 		Swing(TEXT("upper_arm_R"), -1.9f);
 		Swing(TEXT("forearm_R"), -1.1f + .35f * FMath::Sin(Phase * 3.f));
 	}
+}
+
+void FEarthParts::Trot(float Phase, float Reach, bool bBound) const
+{
+	if (!bFine) return;
+	static const TCHAR* Legs[4][2] = { { TEXT("thigh_FL"), TEXT("shin_FL") }, { TEXT("thigh_FR"), TEXT("shin_FR") }, { TEXT("thigh_RL"), TEXT("shin_RL") }, { TEXT("thigh_RR"), TEXT("shin_RR") } };
+	static constexpr float Paired[4] = { 0.f, .5f, PI, PI + .4f }, Crossed[4] = { 0.f, PI, PI, 0.f };
+	for (int32 I = 0; I < 4; ++I)
+	{
+		const float P = Phase + (bBound ? Paired[I] : Crossed[I]);
+		Swing(Legs[I][0], -FMath::Sin(P) * Reach);
+		Swing(Legs[I][1], FMath::Max(0.f, FMath::Sin(P - 1.1f)) * Reach * 1.5f);
+	}
+}
+
+void FEarthParts::Flap(float Lift) const
+{
+	// Parts face +Y, so the left side is +X. A turn about +Y lowers it.
+	if (USceneComponent* L = Find(TEXT("wing_L"))) L->SetRelativeRotation(FQuat(FVector(0, 1, 0), -Lift));
+	if (USceneComponent* R = Find(TEXT("wing_R"))) R->SetRelativeRotation(FQuat(FVector(0, 1, 0), Lift));
+}
+
+void FEarthParts::Show(const TCHAR* Name, bool bShow) const
+{
+	if (USceneComponent* C = Find(Name)) C->SetVisibility(bShow);
 }

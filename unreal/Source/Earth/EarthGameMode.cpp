@@ -1,4 +1,5 @@
 #include "EarthGameMode.h"
+#include "EarthAnimals.h"
 #include "EarthCity.h"
 #include "EarthHUD.h"
 #include "EarthNight.h"
@@ -31,6 +32,7 @@ void AEarthGameMode::InitGame(const FString& MapName, const FString& Options, FS
 	City->Load();   // Before the player arrives, so that there is ground to stand on.
 	Streets = GetWorld()->SpawnActor<AEarthStreets>();
 	Night = GetWorld()->SpawnActor<AEarthNight>();
+	Animals = GetWorld()->SpawnActor<AEarthAnimals>();
 	GetWorld()->SpawnActor<AEarthPrecipitation>();
 	if (!AEarthShots::Wanted() && !AEarthTour::Wanted()) { GetWorld()->SpawnActor<AEarthAir>(); GetWorld()->SpawnActor<AEarthSound>(); }
 }
