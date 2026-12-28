@@ -79,9 +79,10 @@ FEarthControls FEarthDemo::Play(const APlayerController* PC, float Seconds)
 		const FVector Eye = At + FVector(0, 0, 90) + Me->GetActorForwardVector() * 260.f;
 		FCollisionQueryParams Mine(SCENE_QUERY_STAT(EarthDemo), false, Me);
 		const bool bBehind = PC->GetWorld()->SweepSingleByObjectType(Hit, Eye, Eye + Me->GetActorForwardVector() * (150.f + Speed * 110.f), FQuat::Identity, FCollisionObjectQueryParams(ECC_Vehicle), FCollisionShape::MakeSphere(60.f), Mine);
-		Queue = bBehind ? Queue + Seconds : 0.f;
-		// Red lights last 27 seconds. Somebody who does not face the same way is not queueing.
-		const bool bQueue = bBehind && Hit.GetActor() && (Hit.GetActor()->GetActorForwardVector() | Me->GetActorForwardVector()) > .5f;
+		Queue = bBehind ? Queue + Seconds : Speed > 1.f ? 0.f : Queue;   // creeping forward a little does not start the wait again
+		// Red lights last 27 seconds. A vehicle that somebody left there, or that does not face the same way, is not queueing.
+		const AEarthVehicle* Other = Cast<AEarthVehicle>(Hit.GetActor());
+		const bool bQueue = bBehind && Other && Other->bTraffic && (Hit.GetActor()->GetActorForwardVector() | Me->GetActorForwardVector()) > .5f;
 		if (Queue > (bQueue ? 29.f : 5.f)) { Pass = 5; Queue = 0; }
 		if (bBehind && Pass <= 0) C.bBrake = true;
 		else C.Forward = FMath::Clamp((Want - Speed) * .8f, -1.f, 1.f);
