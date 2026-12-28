@@ -98,6 +98,8 @@ void AEarthSky::SetWeather(float Cloud, float Visibility)
 	Overcast = FMath::Clamp(Cloud, 0.f, 1.f);
 	Clouds->SetVisibility(Overcast > .08f);
 	if (FMath::Abs(Overcast - Shown) > .01f) { Shown = Overcast; LookOfClouds(); }
+	// In clear air the haze ends before the sky does. Otherwise it lies over the lowest five degrees of the sky as a dark blue band.
+	Haze->SetFogCutoffDistance(Visibility > 9000.f ? 1.2e7f : 0.f);
 	Haze->SetFogDensity(FMath::Clamp(.004f * 20000.f / FMath::Max(150.f, Visibility), .002f, .5f));
 }
 

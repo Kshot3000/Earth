@@ -15,6 +15,7 @@ node tools/unreal/export.mjs --radius 1 --out build/unreal   # 9 tiles round dow
 | `parts.json` | size and part pivots of every car, plane and person, for `SM_<name>_<node>` |
 | `<tile>.glb` | `terrain`, `water`, `bank`, `buildings_0..15`, `decks` (bridges and piers), `marks` (lane lines, crosswalks, parking lines), in metres, relative to the tile's north-west corner |
 | `<tile>_far.glb` | the same tile for a view from kilometres away: coarse ground, water, plain buildings, conifers as simple shapes. Becomes one mesh. Not for open lake |
+| `beyond.glb` | land and lake outside the map, out to 60 km, from the real heights along its edge |
 | `<tile>_leaves.glb` | the other trees in that style, apart because the game hides them in winter |
 | `<tile>_ground.png` | sRGB ground colour with streets, walks and driveways (`--px` downtown and along the lake, `--px-far` elsewhere, 512 on the open lake) |
 | `<tile>_kind.png` | linear mask: 0 water, 128 grass or earth, about 190 to 220 gravel and mixed ground, 255 paved |
@@ -22,7 +23,7 @@ node tools/unreal/export.mjs --radius 1 --out build/unreal   # 9 tiles round dow
 
 **Units.** The JSON is already in Unreal's: centimetres, X east, Y south, Z up, yaw in degrees from -180 to 180. The start point is X 0, Y 0. Put each tile's meshes at `origin`; its Z is 0. On import, glTF (x, y, z) in metres must become Unreal (x, z, y) in centimetres. Check it with one tile: Lake Michigan is east, +X.
 
-**Placements.** `models` name a file in `public/models`; `scale` is X, Y, Z in Unreal's order, and a negative X means a mirrored house. Models face +Y at yaw 0, so east is yaw -90. The player faces +X, so north for the player is yaw -90. `buildings_*` leaves out every lot that has a model, so place all of them. `trees` have `kind` 0 and 1 broadleaf, 2 and 3 conifer, 4 palm. `roads` hold the centre lines for traffic: `from` and `to` are junction ids shared between tiles. `control` and `nodes` are pairs, one value for each end of the street (`control` is 0 none, 1 signal, 2 stop). `back` is the same kind of pair, how far the junction reaches into the street, in centimetres.
+**Placements.** `models` name a file in `public/models`; `scale` is X, Y, Z in Unreal's order, and a negative X means a mirrored house. Models face +Y at yaw 0, so east is yaw -90. The player faces +X, so north for the player is yaw -90. `buildings_*` leaves out every lot that has a model, so place all of them. `objects` name a model too and may have a `scale`; boulders lie along every stone shore that touches water. `trees` have `kind` 0 and 1 broadleaf, 2 and 3 conifer, 4 palm. `roads` hold the centre lines for traffic: `from` and `to` are junction ids shared between tiles. `control` and `nodes` are pairs, one value for each end of the street (`control` is 0 none, 1 signal, 2 stop). `back` is the same kind of pair, how far the junction reaches into the street, in centimetres.
 
 Check a finished bake without Unreal:
 

@@ -160,6 +160,7 @@ export function checkExport(dir) {
   try { parts = JSON.parse(partsBuf); } catch { return ['parts.json is not JSON']; }
   out.push(...checkCity(city), ...checkParts(parts));
   if (!Array.isArray(city.tiles)) return out.slice(0, 40);
+  if (city.far) { const b = read('beyond.glb'); if (b) { try { const names = glbDocument(b).nodes.map((n) => n.name); push(out, names.includes('land'), 'beyond.glb: land is missing'); } catch (e) { out.push(`beyond.glb: ${e.message}`); } } }
   for (const id of city.tiles) {
     const tileBuf = read(`${id}.json`), glb = read(`${id}.glb`), ground = read(`${id}_ground.png`), kind = read(`${id}_kind.png`);
     if (tileBuf) {

@@ -114,6 +114,15 @@ void ground(EARTH_PARAMS, float3 g, float k, inout float3 c, inout float rough, 
 	bump = (float3(n2.b - .5, 0., n2.a - .5) * fine * lerp(.25, .08, paved) + float3(q.x, 0., -q.y) * (1. - sn)) * (1. - puddle);
 }
 
+// The country beyond the map: fields of a quarter by half a mile along the compass, as the surveyors laid them out. Far off they melt into one colour.
+float3 fields(EARTH_PARAMS)
+{
+	float2 w = vW.xz, f = w / 804.67, id = floor(f); f = h21(id + 7.) > .5 ? float2(f.x * 2., f.y) : float2(f.x, f.y * 2.);
+	float r = h21(floor(f) + 3.), px = length(fwidth(w));
+	float3 field = r < .48 ? float3(.478, .424, .282) : r < .76 ? float3(.345, .43, .22) : r < .9 ? float3(.455, .455, .275) : float3(.275, .282, .173);
+	return lerp(field, float3(.412, .416, .25), smoothstep(150., 700., px));
+}
+
 void water(EARTH_PARAMS, float2 wind, float time, inout float3 c, inout float rough, inout float3 bump)
 {
 	float dist = distance(vW, uCam); float2 p = vW.xz, wd = wind * .05, r = float2(.8 * p.x - .6 * p.y, .6 * p.x + .8 * p.y), rr = float2(.8 * r.x - .6 * r.y, .6 * r.x + .8 * r.y);

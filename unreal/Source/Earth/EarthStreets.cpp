@@ -10,6 +10,7 @@
 #include "EarthWeather.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
@@ -444,12 +445,18 @@ void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)
 	const float MyZ = Pawn->GetActorLocation().Z;
 	const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>();
 	const bool bDark = G && G->Weather && G->Weather->Night > .35f;
+	// Cars and bikes that the player got out of. They stay where they are until the player is far away.
+	TArray<AEarthVehicle*> Left;
+	for (TActorIterator<AEarthVehicle> It(GetWorld()); It; ++It) if (!It->bTraffic && *It != Pawn && !It->GetController())
+	{
+		if (FVector2D::Distance(FVector2D(It->GetActorLocation()) / 100.0, Me) > 1000) It->Destroy(); else Left.Add(*It);
+	}
 	for (FCar& C : Cars)
 	{
 		AEarthVehicle* Body = C.Body.Get();
 		if (!Body || FVector2D::Distance(C.Spot, Me) > 440) { C.bGone = true; continue; }
 		const FStreet& R = Streets[C.Street];
-		const double Left = C.Along.Last() - C.S;
+		const double Rest = C.Along.Last() - C.S;
 		const FVector2D F = WayOf(C.Yaw);
 		float Top = R.Kmh > 0 ? R.Kmh / 3.6f : R.Width > 9 ? 13.5f : 10.5f, Gap = 60, Ahead = Top;
 		if (C.S < C.Turn) Top = FMath::Min(Top, 5.5f);
@@ -473,7 +480,8 @@ void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)
 			const float A = D | F, Side = FMath::Abs(CrossOf(F, D) - Moving);
 			if (A > 0 && A < 26 && Side < Size + 1.25f && A - C.Half - .2f - Size < Gap) { Gap = A - C.Half - .2f - Size; Ahead = 0; }
 		};
-		// The player's car, by its real outline: a car that passes in its own lane is not in the way.
+		// The player's car or one that was left in the street, by its real outline: a car that passes in its own lane is not in the way.
+		const AEarthVehicle* InWay = nullptr;
 		auto StopForCar = [&](const AEarthVehicle* Other, float Moving)
 		{
 			const FVector2D D = FVector2D(Other->GetActorLocation()) / 100.0 - C.Spot, Nose = WayOf(Other->GetActorRotation().Yaw);
@@ -481,17 +489,17 @@ void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)
 			const float Along = FMath::Abs(Nose | F), Across = FMath::Abs(CrossOf(F, Nose)), Long = Along * Box.X + Across * Box.Y, Wide = Across * Box.X + Along * Box.Y;
 			const float A = D | F, Side = FMath::Abs(CrossOf(F, D) - Moving), Near = A - C.Half - Long;
 			// Further off it gets a little more room, because nobody drives perfectly straight.
-			if (A > 0 && A < 45 && Side < Wide + Body->Box->GetUnscaledBoxExtent().Y / 100.f + .2f && Near < Gap) { Gap = Near; Ahead = FMath::Max(0.f, float(Other->Speed() * (Nose | F))); }
+			if (A > 0 && A < 45 && Side < Wide + Body->Box->GetUnscaledBoxExtent().Y / 100.f + .2f && Near < Gap) { Gap = Near; Ahead = FMath::Max(0.f, float(Other->Speed() * (Nose | F))); InWay = Other; }
 		};
-		// The player's car stands in the way: back up a little, then go round it on the side with more room.
-		const float Before = Gap;
+		// Such a car stands in the way: back up a little, then go round it on the side with more room.
 		if (FMath::Abs(MyZ - C.Z) < 400) { if (bDriving) StopForCar(CastChecked<AEarthVehicle>(Pawn), C.Goal - C.Shift); else StopFor(Me, .6f); }
-		C.Held = bDriving && C.Reverse <= 0 && Gap < Before && C.V < .4f ? C.Held + Dt : 0.f;
+		for (const AEarthVehicle* V : Left) if (FMath::Abs(V->GetActorLocation().Z - C.Z) < 400) StopForCar(V, C.Goal - C.Shift);
+		C.Held = InWay && C.Reverse <= 0 && C.V < .4f ? C.Held + Dt : 0.f;
 		// Behind somebody who queues they wait longer than nose to nose.
-		const bool bSameWay = bDriving && (WayOf(Pawn->GetActorRotation().Yaw) | F) > .5;
+		const bool bSameWay = InWay && InWay == Pawn && (WayOf(Pawn->GetActorRotation().Yaw) | F) > .5;
 		if (C.Held > (bSameWay ? 9.f : 2.f))
 		{
-			const FVector2D D = Me - C.Spot;
+			const FVector2D D = FVector2D(InWay->GetActorLocation()) / 100.0 - C.Spot;
 			C.Held = 0; C.Reverse = bRoomBehind ? 3.5f : 0.f; C.Aside = 9.f;
 			C.Goal = CrossOf(F, D) > 0 ? -3.4f : 3.4f;
 		}
@@ -503,12 +511,12 @@ void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)
 		{
 			const FVector2D D = C.Path.Last() - C.Path[C.Path.Num() - 2];
 			const int32 State = SignalState(R.Node[End], FMath::Abs(D.X) > FMath::Abs(D.Y) ? 1 : 0, Clock);
-			if ((State == 2 || (State == 1 && Left > C.V * 1.4)) && Left - .4 < Gap && Left > .05) { Gap = Left - .4; Ahead = 0; }
+			if ((State == 2 || (State == 1 && Rest > C.V * 1.4)) && Rest - .4 < Gap && Rest > .05) { Gap = Rest - .4; Ahead = 0; }
 		}
 		else if (R.Control[End] == 2 && !C.bCleared)
 		{
-			if (Left - .3 < Gap) { Gap = Left - .3; Ahead = 0; }
-			if (Left < 3 && C.V < .4f && (C.Wait += Dt) > 1.1f)
+			if (Rest - .3 < Gap) { Gap = Rest - .3; Ahead = 0; }
+			if (Rest < 3 && C.V < .4f && (C.Wait += Dt) > 1.1f)
 			{
 				bool bBusy = false;
 				for (const FCar& O : Cars) bBusy |= &O != &C && O.V > 2 && FVector2D::Distance(O.Spot, C.Spot + F * 9) < 8;

@@ -86,7 +86,9 @@ TSharedPtr<FEarthTileData> AEarthTile::ReadData(const FString& Name)
 		if (Kind == TEXT("busstop")) Kind = TEXT("bus_shelter");
 		if (Kind == TEXT("pole")) Kind = TEXT("power_pole");
 		const FVector P = At(O);
-		Place(Kind, P, O->GetNumberField(TEXT("yaw")), FVector::OneVector, GetTypeHash(FIntPoint(int32(P.X), int32(P.Y))));
+		double Scale = 1;
+		O->TryGetNumberField(TEXT("scale"), Scale);
+		Place(Kind, P, O->GetNumberField(TEXT("yaw")), FVector(Scale), GetTypeHash(FIntPoint(int32(P.X), int32(P.Y))));
 	});
 	Each(TEXT("roads"), [&](const TSharedPtr<FJsonObject>& O)
 	{
