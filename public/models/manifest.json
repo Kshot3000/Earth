@@ -18,7 +18,7 @@
         "wheel_RR"
       ],
       "lod": "sedan_lod.glb",
-      "lod_triangles": 1425
+      "lod_triangles": 1396
     },
     {
       "name": "suv",
@@ -38,7 +38,7 @@
         "wheel_RR"
       ],
       "lod": "suv_lod.glb",
-      "lod_triangles": 1424
+      "lod_triangles": 1396
     },
     {
       "name": "pickup",
@@ -58,7 +58,7 @@
         "wheel_RR"
       ],
       "lod": "pickup_lod.glb",
-      "lod_triangles": 1424
+      "lod_triangles": 1448
     },
     {
       "name": "hatchback",
@@ -78,7 +78,7 @@
         "wheel_RR"
       ],
       "lod": "hatchback_lod.glb",
-      "lod_triangles": 1425
+      "lod_triangles": 1438
     },
     {
       "name": "light_plane",
@@ -179,7 +179,7 @@
         "body"
       ],
       "lod": "streetcar_lod.glb",
-      "lod_triangles": 1424
+      "lod_triangles": 1328
     },
     {
       "name": "city_bus",
@@ -199,7 +199,7 @@
         "wheel_RR"
       ],
       "lod": "city_bus_lod.glb",
-      "lod_triangles": 1424
+      "lod_triangles": 1346
     },
     {
       "name": "school_bus",
