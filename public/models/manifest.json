@@ -640,6 +640,20 @@
       ],
       "lod": "man_4_lod.glb",
       "lod_triangles": 714
+    },
+    {
+      "name": "ranch_house",
+      "file": "ranch_house.glb",
+      "kind": "building",
+      "size": [
+        12.02,
+        4.74,
+        10.06
+      ],
+      "triangles": 1422,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
