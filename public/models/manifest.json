@@ -668,6 +668,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "cottage",
+      "file": "cottage.glb",
+      "kind": "building",
+      "size": [
+        8.07,
+        5.06,
+        9.52
+      ],
+      "triangles": 1904,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }

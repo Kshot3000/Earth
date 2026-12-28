@@ -755,9 +755,9 @@
  },
  "cottage": {
   "size": {
-   "length": 9,
-   "width": 8,
-   "height": 5
+   "length": 9.3,
+   "width": 8.1,
+   "height": 5.05
   },
   "max_tris": 4000,
   "nodes": [
