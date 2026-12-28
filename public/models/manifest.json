@@ -898,6 +898,48 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "house_l_shallow",
+      "file": "house_l_shallow.glb",
+      "kind": "building",
+      "size": [
+        17.39,
+        4.96,
+        17.64
+      ],
+      "triangles": 1458,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "cottage_small",
+      "file": "cottage_small.glb",
+      "kind": "building",
+      "size": [
+        8.59,
+        4.66,
+        8.2
+      ],
+      "triangles": 844,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "house_two_storey_square",
+      "file": "house_two_storey_square.glb",
+      "kind": "building",
+      "size": [
+        16.72,
+        8.4,
+        15.54
+      ],
+      "triangles": 1728,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
