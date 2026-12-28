@@ -350,6 +350,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "garage",
+      "file": "garage.glb",
+      "kind": "building",
+      "size": [
+        4.78,
+        4.1,
+        6.69
+      ],
+      "triangles": 1916,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
