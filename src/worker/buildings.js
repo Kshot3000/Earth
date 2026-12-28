@@ -157,14 +157,21 @@ function lighthouse(m, x, y, z) {
   m.box(x + 2.3, y + 0.6, z, 0.12, 2.1, 1, 1, 0, p, [120, 24, 22]);
 }
 
-/** Which delivered building model fits this footprint, if any. The size on the map decides, stretched only a little. `lo`/`hi` limit the stretch, `h` the mapped height, `fill` how much of its box the footprint covers. */
+/** Which delivered building model fits this footprint, if any. The size on the map decides, stretched only a little. `lo`/`hi` limit the stretch, `h` the mapped height, `fill` how much of its box the footprint covers, `wing` where an L-shaped model's front wing starts, across and front to back. */
+const LOOSE = { lo: 0.77, hi: 1.28, fill: 0.8 };
 export const FITS = {
-  bungalow: { kinds: ['house'], h: [0, 5.4] }, two_flat: { kinds: ['house', 'apartment'], h: [5.4, 11] }, frame_house: { kinds: ['house'], h: [5.4, 11] }, frame_house_2: { kinds: ['house'], h: [5.4, 11] },
-  ranch_house: { kinds: ['house'], h: [0, 5.4] }, cape_cod: { kinds: ['house'], h: [0, 5.4] }, cottage: { kinds: ['house'], h: [0, 5.4] },
+  bungalow: { kinds: ['house'], h: [0, 5.4], ...LOOSE }, two_flat: { kinds: ['house', 'apartment'], h: [5.4, 11] }, frame_house: { kinds: ['house'], h: [5.4, 11], ...LOOSE }, frame_house_2: { kinds: ['house'], h: [5.4, 11], ...LOOSE },
+  ranch_house: { kinds: ['house'], h: [0, 5.4], ...LOOSE }, cape_cod: { kinds: ['house'], h: [0, 5.4], ...LOOSE }, cottage: { kinds: ['house'], h: [0, 5.4], ...LOOSE },
+  house_l_ranch: { kinds: ['house'], h: [0, 5.4], lo: 0.76, hi: 1.28, fill: 0.62, wing: [0.56, 0.56] },
   garage: { kinds: ['garage'], lo: 0.8, hi: 1.25, h: [0, 6] }, garage_two_car: { kinds: ['garage'], lo: 0.8, hi: 1.25, h: [0, 6] }, shed: { kinds: ['garage'], lo: 0.75, hi: 1.3, h: [0, 5] }, shop_single: { kinds: ['retail'], h: [0, 6.5], lo: 0.75, hi: 1.3 }, storefront: { kinds: ['retail'], h: [0, 11] }, tavern: { kinds: ['retail', 'apartment'], lo: 0.75, hi: 1.3, fill: 0.78, slope: 0.8, corner: true },
   church: { kinds: ['church'], lo: 0.72, hi: 1.6, fill: 0.62, slope: 0.8 }, school: { kinds: ['school'], lo: 0.7, hi: 1.4, fill: 0.72, slope: 0.8 }, factory: { kinds: ['industrial'], lo: 0.72, hi: 1.4, fill: 0.8, slope: 0.8 },
 };
-const SHARE = { house: 0.75, garage: 0.85, retail: 0.8, apartment: 0.7 }; // the rest keep the generated shape, for variety
+const SHARE = { house: 0.93, garage: 0.9, retail: 0.8, apartment: 0.7 }; // the rest keep the generated shape, for variety
+/** How well an L with its front wing on one side (1 or -1) covers the footprint, 0 to 1. `at` turns box fractions into a point. */
+function covers(p, wing, side, at) {
+  let same = 0; for (let i = 0; i < 14; i++) for (let j = 0; j < 14; j++) { const u = (i + 0.5) / 14, v = (j + 0.5) / 14, [x, z] = at(side > 0 ? u : 1 - u, v); if (inside(x, z, p) === (v < wing[1] || u > wing[0])) same++; }
+  return same / 196;
+}
 export function fitModel(b, H, toRoad, seed, sizes, atCorner) {
   if (!toRoad || !sizes) return null; const p = b.ring, n = p.length; let best = 0, nx = 0, nz = 0, lo = Infinity, hi = -Infinity;
   const flip = ringArea(p) < 0 ? -1 : 1;
@@ -177,9 +184,10 @@ export function fitModel(b, H, toRoad, seed, sizes, atCorner) {
   for (const [name, f] of Object.entries(FITS)) {
     const m = sizes[name]; if (!m || !f.kinds.includes(b.kind) || f.h && b.h && (b.h < f.h[0] || b.h > f.h[1]) || fill < (f.fill || 0.86) || hi - lo > (f.slope || 0.5)) continue;
     const sx = w / m[0], sz = d / m[2]; if (Math.min(sx, sz) < (f.lo || 0.84) || Math.max(sx, sz) > (f.hi || 1.18)) continue;
+    let mirror = false; if (f.wing) { const at = (u, v) => { const e = a0 + u * w, o = d0 + v * d; return [e * nz + o * nx, -e * nx + o * nz]; }, R = covers(p, f.wing, 1, at), L = covers(p, f.wing, -1, at); if (Math.max(R, L) < 0.86 || fill > 0.9) continue; mirror = L > R; }
     if (f.corner && !atCorner?.(a1 * nz + (d1 - 4) * nx, -a1 * nx + (d1 - 4) * nz, nz, -nx)) continue;
-    ok.push({ name, seed, x: a * nz + c * nx, y: (lo + hi) / 2, z: -a * nx + c * nz, h: Math.atan2(nx, nz), s: [sx, Math.min(1.25, Math.max(1, Math.min(sx, sz))), sz] });
+    ok.push({ name, seed, mirror, wing: !!f.wing, x: a * nz + c * nx, y: (lo + hi) / 2, z: -a * nx + c * nz, h: Math.atan2(nx, nz), s: [sx, Math.min(1.25, Math.max(1, Math.min(sx, sz))), sz] });
   }
-  if (ok.length) return ok[Math.floor(seed / 1000) % ok.length];
-  return null;
+  const fits = ok.some((m) => m.wing) ? ok.filter((m) => m.wing) : ok; // an L-shaped lot gets the L-shaped house
+  return fits.length ? fits[Math.floor(seed / 1000) % fits.length] : null;
 }
