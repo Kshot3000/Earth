@@ -1016,6 +1016,126 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "motorboat",
+      "file": "motorboat.glb",
+      "kind": "vehicle",
+      "size": [
+        2.4,
+        2.09,
+        6.39
+      ],
+      "triangles": 1992,
+      "nodes": [
+        "body"
+      ],
+      "lod": "motorboat_lod.glb",
+      "lod_triangles": 486
+    },
+    {
+      "name": "ambulance",
+      "file": "ambulance.glb",
+      "kind": "vehicle",
+      "size": [
+        2.47,
+        2.8,
+        6.61
+      ],
+      "triangles": 5418,
+      "nodes": [
+        "body",
+        "wheel_FL",
+        "wheel_FR",
+        "wheel_RL",
+        "wheel_RR"
+      ],
+      "lod": "ambulance_lod.glb",
+      "lod_triangles": 1307
+    },
+    {
+      "name": "fire_engine",
+      "file": "fire_engine.glb",
+      "kind": "vehicle",
+      "size": [
+        2.64,
+        3.17,
+        9.59
+      ],
+      "triangles": 8484,
+      "nodes": [
+        "body",
+        "wheel_FL",
+        "wheel_FR",
+        "wheel_RL",
+        "wheel_RR"
+      ],
+      "lod": "fire_engine_lod.glb",
+      "lod_triangles": 1417
+    },
+    {
+      "name": "box_truck",
+      "file": "box_truck.glb",
+      "kind": "vehicle",
+      "size": [
+        2.55,
+        3.5,
+        8.02
+      ],
+      "triangles": 4658,
+      "nodes": [
+        "body",
+        "wheel_FL",
+        "wheel_FR",
+        "wheel_RL",
+        "wheel_RR"
+      ],
+      "lod": "box_truck_lod.glb",
+      "lod_triangles": 1280
+    },
+    {
+      "name": "motorcycle",
+      "file": "motorcycle.glb",
+      "kind": "vehicle",
+      "size": [
+        0.86,
+        1.2,
+        2.2
+      ],
+      "triangles": 5280,
+      "nodes": [
+        "body",
+        "wheel_FL",
+        "wheel_RL"
+      ]
+    },
+    {
+      "name": "apartment_row",
+      "file": "apartment_row.glb",
+      "kind": "building",
+      "size": [
+        58.0,
+        5.4,
+        20.0
+      ],
+      "triangles": 3084,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "shop_wide",
+      "file": "shop_wide.glb",
+      "kind": "building",
+      "size": [
+        23.5,
+        4.4,
+        14.5
+      ],
+      "triangles": 1260,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
