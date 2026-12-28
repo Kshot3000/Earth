@@ -968,6 +968,34 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "fountain",
+      "file": "fountain.glb",
+      "kind": "street",
+      "size": [
+        5.1,
+        2.2,
+        5.1
+      ],
+      "triangles": 2944,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "watertower",
+      "file": "watertower.glb",
+      "kind": "street",
+      "size": [
+        17.0,
+        38.0,
+        17.0
+      ],
+      "triangles": 5626,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
