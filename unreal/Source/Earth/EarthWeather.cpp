@@ -7,6 +7,8 @@
 #include "HttpModule.h"
 #include "Interfaces/IHttpRequest.h"
 #include "Interfaces/IHttpResponse.h"
+#include "Kismet/KismetMaterialLibrary.h"
+#include "Materials/MaterialParameterCollection.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
@@ -32,6 +34,40 @@ void AEarthWeather::BeginPlay()
 	if (!FParse::Value(FCommandLine::Get(), TEXT("EarthHour="), Hour) && bShots) Hour = 13.f;
 	bIgnore = bShots || FParse::Param(FCommandLine::Get(), TEXT("EarthClear"));
 	if (bIgnore) { Cloud = .15f; Label = TEXT("Clear"); }
+	FString Kind;
+	if (FParse::Value(FCommandLine::Get(), TEXT("EarthSky="), Kind)) Pretend(Kind);
+	World = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Materials/MPC_World.MPC_World"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+}
+
+void AEarthWeather::Pretend(const FString& Kind)
+{
+	bIgnore = true;
+	Rain = Kind == TEXT("rain") ? .8f : 0.f; Snow = Kind == TEXT("snow") ? .6f : 0.f; SnowOnGround = Snow > 0 ? .8f : 0.f;
+	Cloud = Kind == TEXT("clear") ? .15f : 1.f;
+	Visibility = Kind == TEXT("fog") ? 400.f : Snow > 0 ? 2800.f : Rain > 0 ? 7600.f : 20000.f;
+	Label = Kind.Left(1).ToUpper() + Kind.Mid(1);
+}
+
+/** Wet streets, snow on the ground, lit windows, brown winter grass and wind, for every material at once. */
+void AEarthWeather::TellMaterials(float Seconds)
+{
+	if (!World) return;
+	// Streets get wet within a minute or two and take a quarter of an hour to dry. Lying snow that melts wets them too.
+	const float Soaked = Rain > 0 ? .6f + .4f * Rain : SnowOnGround > 0 && Celsius > 1.f ? .5f : 0.f;
+	if (Wet < 0) { if (bLive || bIgnore) Wet = Soaked; }
+	else Wet = FMath::FInterpConstantTo(Wet, Soaked, Seconds, Soaked > Wet ? 1.f / 90 : 1.f / 900);
+	const double Local = Now() + .5 + Offset / 86400.0, Clock = (Local - FMath::FloorToDouble(Local)) * 24.0;
+	const float Day = FMath::Fmod(Now(), 365.25) - 14.0, Season = FMath::Cos(Day / 365.25f * 2.f * PI) * (Lat < 0 ? -1.f : 1.f);
+	const float Blow = WindKmh / 3.6f, From = FMath::DegreesToRadians(WindFrom);
+	auto Tell = [this](const TCHAR* Name, float Value) { UKismetMaterialLibrary::SetScalarParameterValue(this, World, Name, Value); };
+	Tell(TEXT("Wet"), FMath::Max(0.f, Wet));
+	Tell(TEXT("Snow"), SnowOnGround);
+	Tell(TEXT("Night"), Night);
+	Tell(TEXT("Late"), Clock > 23 || Clock < 5 ? 1.f : Clock > 21.5 ? .45f : 0.f);
+	Tell(TEXT("Winter"), FMath::Clamp(Season * 1.6f - .1f, 0.f, 1.f) * FMath::Clamp((FMath::Abs(float(Lat)) - 30.f) / 10.f, 0.f, 1.f));
+	// The wind blows away from where it comes from: a north wind goes south, which is +Y.
+	Tell(TEXT("WindX"), -FMath::Sin(From) * Blow);
+	Tell(TEXT("WindY"), FMath::Cos(From) * Blow);
 }
 
 double AEarthWeather::Now() const
@@ -56,6 +92,7 @@ void AEarthWeather::SunAt(double D, double Longitude, double Latitude, float& El
 void AEarthWeather::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
+	Told += Seconds;
 	if (!bIgnore && (Wait -= Seconds) < 0) { Wait = 900.f; Ask(); }
 	if ((SunWait -= Seconds) > 0) return;
 	SunWait = 1.f;
@@ -65,6 +102,9 @@ void AEarthWeather::Tick(float Seconds)
 	SunAt(Now(), Lon, Lat, Elevation, Bearing);
 	G->Sky->SetWeather(Cloud, Visibility);
 	G->Sky->SetSun(Elevation, Bearing);
+	Night = FMath::Clamp((3.f - Elevation) / 7.f, 0.f, 1.f);
+	TellMaterials(Told);
+	Told = 0;
 }
 
 void AEarthWeather::Ask()

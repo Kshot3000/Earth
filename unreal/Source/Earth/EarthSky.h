@@ -23,5 +23,11 @@ public:
 	UPROPERTY() TObjectPtr<class UPostProcessComponent> Post;
 
 private:
-	float Overcast = .15f;
+	void LookOfClouds();
+	/** Thick cloud, from 0 below half cover to 1 when the sky is grey from edge to edge. */
+	float Grey() const { return FMath::SmoothStep(.55f, .95f, Overcast); }
+	float Overcast = .15f, Shown = -1.f, Cover = 0, Dense = 0;
+	bool bCover = false, bDense = false;
+	UPROPERTY() TObjectPtr<class UMaterialInterface> CloudBase;
+	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> CloudLook;
 };

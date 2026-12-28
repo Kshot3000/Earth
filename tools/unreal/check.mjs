@@ -134,7 +134,7 @@ export function checkGlb(buf, tileSizeCm) {
   push(out, idx?.componentType === 5125, 'glb: terrain indices must be unsigned 32-bit');
   push(out, mat?.name === 'M_Ground', 'glb: terrain material must be M_Ground');
   const names = new Set((doc.nodes || []).map((n) => n.name));
-  for (const name of names) push(out, name === 'terrain' || name === 'water' || name === 'bank' || name === 'decks' || /^buildings_\d+$/.test(name), `glb: unexpected mesh ${name}`);
+  for (const name of names) push(out, name === 'terrain' || name === 'water' || name === 'bank' || name === 'decks' || name === 'marks' || /^buildings_\d+$/.test(name), `glb: unexpected mesh ${name}`);
   return out;
 }
 

@@ -1,10 +1,12 @@
 #include "EarthVehicle.h"
 #include "Camera/CameraComponent.h"
 #include "Components/BoxComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "EarthCity.h"
 #include "EarthControls.h"
 #include "EarthGameMode.h"
 #include "EarthPlayer.h"
+#include "EarthWeather.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -68,6 +70,27 @@ void AEarthVehicle::Setup(const FString& Model, float Paint)
 	Arm->SetComponentTickEnabled(false);   // only the car being driven needs its camera
 }
 
+void AEarthVehicle::Shine(bool bOn)
+{
+	if (!Beam && bOn)
+	{
+		Beam = NewObject<USpotLightComponent>(this);
+		Beam->SetupAttachment(Hull);
+		Beam->SetMobility(EComponentMobility::Movable);
+		Beam->SetRelativeLocationAndRotation(FVector(Parts.Size.Y / 2 + 6.f, 0, bBike ? 95.f : 68.f), FRotator(-5, 0, 0));
+		Beam->SetIntensityUnits(ELightUnits::Candelas);
+		Beam->SetIntensity(bBike ? 700.f : 6000.f);
+		Beam->SetLightColor(FLinearColor(1.f, .93f, .82f));
+		Beam->SetInnerConeAngle(12.f);
+		Beam->SetOuterConeAngle(36.f);
+		Beam->SetAttenuationRadius(bBike ? 2000.f : 5000.f);
+		Beam->SetCastShadows(!bTraffic);
+		Beam->RegisterComponent();
+		AddInstanceComponent(Beam);
+	}
+	if (Beam && Beam->IsVisible() != bOn) Beam->SetVisibility(bOn);
+}
+
 /** What the wheels stand on: the highest still thing not far above the car. */
 float AEarthVehicle::Floor(const FVector2D& P) const
 {
@@ -92,6 +115,7 @@ void AEarthVehicle::Tick(float Seconds)
 	if (!PC) return;
 	if (!Arm->IsComponentTickEnabled()) Arm->SetComponentTickEnabled(true);
 	Look(C, Seconds);
+	if (const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>()) Shine(G->Weather && G->Weather->Night > .35f);
 	if (C.bUse && Driver && GetWorld()->GetTimeSeconds() > Boarded + .3f && FMath::Abs(SpeedKmh()) < 15.f) { Velocity = FVector2D::ZeroVector; Driver->StepOut(this); }
 }
 
@@ -132,7 +156,13 @@ void AEarthVehicle::Move(float Throttle, float Turn, bool bBrake, float Dt)
 	{
 		FHitResult H;
 		if (!GetWorld()->SweepSingleByChannel(H, Spot + Mid, Spot + Mid + Step, GetActorQuat(), ECC_Vehicle, Shape, Q)) { Spot += Step; break; }
-		if (H.bStartPenetrating) { Spot += FVector(H.Normal.X, H.Normal.Y, 0).GetSafeNormal() * FMath::Min(H.PenetrationDepth + 1.f, 40.f); if (FMath::Abs(H.Normal.Z) > .6f) { Spot += Step; break; } continue; }
+		if (H.bStartPenetrating)
+		{
+			const FVector Out = FVector(H.Normal.X, H.Normal.Y, 0).GetSafeNormal();
+			if (Out.IsZero() || FMath::Abs(H.Normal.Z) > .6f) { Spot += Step; break; }   // no side to leave by: let it drive on
+			Spot += Out * FMath::Min(H.PenetrationDepth + 1.f, 40.f);
+			continue;
+		}
 		if (H.ImpactNormal.Z > .6f) { Spot += Step; break; }   // a slope, not a wall: the wheels deal with it
 		const FVector2D N = FVector2D(H.ImpactNormal.X, H.ImpactNormal.Y).GetSafeNormal();
 		if (N.IsZero()) break;

@@ -9,6 +9,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Frame, lonLatToTile } from '../../src/geo.js';
 import { readPng, writePng } from './png.mjs';
 import { glb } from './glb.mjs';
+import { drape } from './drape.mjs';
+import { N } from '../../src/worker/dem.js';
 import { gltfToUnrealCm, headingToYaw, manifestSizeCm, modelScale, round1, toUnrealCm } from './units.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -45,6 +47,7 @@ export function meshesFromTile(t, S) {
   if (t.water.idx.length) meshes.push({ name: 'water', material: 'M_Water', pos: t.water.pos, nor: normals(t.water.pos, t.water.idx), idx: t.water.idx });
   if (t.water.bankIdx.length) meshes.push({ name: 'bank', material: 'M_Bank', pos: t.water.bank, nor: normals(t.water.bank, t.water.bankIdx), idx: t.water.bankIdx });
   t.buildings.forEach((b, i) => { if (b.idx.length) meshes.push(solid(`buildings_${i}`, 'M_Facade', b)); }); if (t.decks.idx.length) meshes.push(solid('decks', 'M_Facade', t.decks));
+  if (t.marks?.idx.length && t.grid) { const marks = drape(t.marks, t.grid, S, N); if (marks.idx.length) meshes.push(solid('marks', 'M_Facade', marks)); }
   return meshes;
 }
 
@@ -87,7 +90,7 @@ async function main() {
   for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) {
     const file = path.join(root, `public/data/${city.id}/14/${x}/${y}.json`); if (!fs.existsSync(file)) continue;
     const grid = await heights(14, x, y); if (!grid.some((v) => v)) throw new Error(`no heights for ${x}/${y}: is the network up?`);
-    const t = buildTile(fromBaked(JSON.parse(fs.readFileSync(file)), S), grid, S, x, y, { waterLevel: city.waterLevel, lat, models: sizes }), id = `${x}_${y}`;
+    const t = buildTile(fromBaked(JSON.parse(fs.readFileSync(file)), S), grid, S, x, y, { waterLevel: city.waterLevel, lat, models: sizes, marks: true }), id = `${x}_${y}`;
     const [ox, oz] = frame.tileOrigin(x, y), meshes = meshesFromTile(t, S), data = placementFromTile(t, x, y, ox, oz, S);
     fs.writeFileSync(path.join(out, `${id}.glb`), glb(meshes));
     const [rgb, kind] = rasterize([t.areas, t.pave], S, PX); fs.writeFileSync(path.join(out, `${id}_ground.png`), writePng(PX, PX, rgb, 3)); fs.writeFileSync(path.join(out, `${id}_kind.png`), writePng(PX, PX, kind, 1));
