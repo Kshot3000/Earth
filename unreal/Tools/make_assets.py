@@ -1,5 +1,5 @@
 """Makes everything in Content/: textures, materials, models and map tiles. Run with: bash scripts/assets.sh
-EARTH_ONLY=materials,models,sounds,city picks steps. EARTH_NAMES=sedan,4195_6046 picks models or tiles."""
+EARTH_ONLY=materials,models,sounds,city picks steps; far does only the far view of the tiles. EARTH_NAMES=sedan,4195_6046 picks models or tiles."""
 import json, os
 import unreal
 
@@ -250,10 +250,31 @@ def city():
         s = unreal.load_asset(f"/Game/City/SM_{t}_terrain")
         s.set_material(0, i)
         EAL.save_loaded_asset(s)
+        far(t, i)
         unreal.log(f"EARTHLOG tile {t}")
 
 
+def far(t, ground):
+    """The tile as it looks from kilometres away: one mesh, and one for the leaves."""
+    for part in ("far", "leaves"):
+        if not os.path.exists(f"{BAKED}/{t}_{part}.glb"):
+            continue
+        if not unreal.EarthImport.import_glb(f"{BAKED}/{t}_{part}.glb", "/Game/City", f"SM_{t}_{part}", MAT + "/", False, True):
+            raise RuntimeError(f"tile {t} {part} did not import")
+        if part == "far":
+            s = unreal.load_asset(f"/Game/City/SM_{t}_far")
+            s.set_material(0, ground)
+            EAL.save_loaded_asset(s)
+
+
+def fars():
+    """Only the far meshes, for tiles that are already imported."""
+    for t in json.load(open(BAKED + "/city.json"))["tiles"]:
+        if not NAMES or t in NAMES:
+            far(t, unreal.load_asset(f"/Game/City/MI_{t}_ground"))
+
+
 for step in ONLY:
-    {"textures": textures, "materials": materials, "models": models, "trees": trees, "sounds": sounds, "city": city}[step]()
+    {"textures": textures, "materials": materials, "models": models, "trees": trees, "sounds": sounds, "city": city, "far": fars}[step]()
     unreal.log(f"EARTHLOG {step} ready")
 unreal.log("EARTH ASSETS DONE")

@@ -33,12 +33,25 @@ public:
 	FString Doing, Before;             // work on tiles in this frame and in the last one, for the log
 
 private:
-	struct FSquare { FString Id; FBox2D Box; class UStaticMeshComponent* Stand = nullptr; };   // Stand: a flat square that is there while the tile is not
+	/** Stand: a flat square that is there while nothing else is. Distant: the light mesh of the tile and its leaves. */
+	struct FSquare
+	{
+		FString Id;
+		FBox2D Box;
+		bool bLake = false, bAsked = false;
+		class UStaticMeshComponent* Stand = nullptr;
+		class UStaticMeshComponent* Distant[2] = { nullptr, nullptr };
+		TSharedPtr<struct FStreamableHandle> Loading;
+	};
 
 	void Horizon();
 	class UStaticMeshComponent* Flat(const TCHAR* Material, const FBox2D& Box, double Z);
 	AEarthTile* Open(const FSquare& S);
-	void Arrived(const FSquare& S, AEarthTile& T);
+	void Arrived(FSquare& S, AEarthTile& T);
+	/** Brings or takes the light mesh of a tile. True when it did something that takes time. */
+	bool Distance(FSquare& S, double D);
+	/** Shows the best there is: the tile, its light mesh or a flat square. */
+	void Show(FSquare& S);
 
 	TArray<FSquare> Squares;
 	UPROPERTY() TMap<FString, TObjectPtr<AEarthTile>> Tiles;
