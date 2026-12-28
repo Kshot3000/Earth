@@ -1,5 +1,6 @@
 #include "EarthStreets.h"
 #include "Algo/Reverse.h"
+#include "Components/BoxComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
@@ -41,7 +42,7 @@ void AEarthStreets::BeginPlay()
 	Super::BeginPlay();
 	if (const TSharedPtr<FJsonObject> City = ReadCityFile(TEXT("city.json"))) for (const auto& T : City->GetArrayField(TEXT("tiles"))) ReadTile(T->AsString() + TEXT(".json"));
 	MakeSignals();
-	for (const TCHAR* Name : { TEXT("sedan"), TEXT("suv"), TEXT("pickup"), TEXT("hatchback"), TEXT("city_bus"), TEXT("bicycle"), TEXT("man"), TEXT("woman"), TEXT("man_2"), TEXT("woman_2"), TEXT("man_3"), TEXT("man_4") }) FEarthParts::Load(Name, Ready);
+	for (const TCHAR* Name : { TEXT("sedan"), TEXT("suv"), TEXT("pickup"), TEXT("hatchback"), TEXT("van"), TEXT("police"), TEXT("semi"), TEXT("city_bus"), TEXT("bicycle"), TEXT("man"), TEXT("woman"), TEXT("man_2"), TEXT("woman_2"), TEXT("man_3"), TEXT("man_4") }) FEarthParts::Load(Name, Ready);
 }
 
 // ---------------------------------------------------------------- the map
@@ -288,10 +289,16 @@ void AEarthStreets::AddCar(const FVector2D& Me, float Min)
 	C.Yaw = YawOf(H);
 	const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>();
 	C.Z = G && G->City ? G->City->GroundAt(C.Spot * 100.0) : 0;
+	static const TArray<TPair<const TCHAR*, float>> Mix = { { TEXT("sedan"), .30f }, { TEXT("suv"), .61f }, { TEXT("pickup"), .78f }, { TEXT("hatchback"), .90f }, { TEXT("van"), .955f }, { TEXT("police"), .97f }, { TEXT("city_bus"), .985f }, { TEXT("semi"), 1.f } };
 	const float Pick = FMath::FRand();
-	AEarthVehicle* V = AEarthVehicle::Make(GetWorld(), Pick < .32f ? TEXT("sedan") : Pick < .66f ? TEXT("suv") : Pick < .84f ? TEXT("pickup") : Pick < .985f ? TEXT("hatchback") : TEXT("city_bus"), FVector(C.Spot * 100.0, C.Z), C.Yaw, FMath::FRand());
+	FString Kind = TEXT("sedan");
+	for (const TPair<const TCHAR*, float>& M : Mix) if (Pick <= M.Value) { Kind = M.Key; break; }
+	if (R.Width < 9 && (Kind == TEXT("semi") || Kind == TEXT("city_bus"))) Kind = TEXT("suv");   // big ones keep to the main streets
+	const bool bWhite = Kind == TEXT("police") || (Kind == TEXT("van") && FMath::RandBool());
+	AEarthVehicle* V = AEarthVehicle::Make(GetWorld(), Kind, FVector(C.Spot * 100.0, C.Z), C.Yaw, bWhite ? .05f : FMath::FRand());
 	if (!V) return;
 	V->bTraffic = true;
+	C.Half = V->Box->GetUnscaledBoxExtent().X / 100.f;
 	C.Body = V;
 	Cars.Add(MoveTemp(C));
 }
@@ -412,13 +419,13 @@ void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)
 			const FVector2D D = O.Spot - C.Spot;
 			const float A = D | F, Side = FMath::Abs(CrossOf(F, D)), Same = FMath::Cos(FMath::DegreesToRadians(O.Yaw - C.Yaw));
 			if (A < .5f || A > 45) continue;
-			if (Side < (Same > .5f ? 1.5f : 1.9f) && (Same > -.4f || (A < 7 && Side < 1.2f)) && A - 5 < Gap) { Gap = A - 5; Ahead = O.V * FMath::Max(0.f, Same); }
+			if (Side < (Same > .5f ? 1.5f : 1.9f) && (Same > -.4f || (A < 7 && Side < 1.2f)) && A - C.Half - O.Half < Gap) { Gap = A - C.Half - O.Half; Ahead = O.V * FMath::Max(0.f, Same); }
 		}
 		auto StopFor = [&](const FVector2D& Spot, float Size, float Moving = 0)
 		{
 			const FVector2D D = Spot - C.Spot;
 			const float A = D | F, Side = FMath::Abs(CrossOf(F, D) - Moving);
-			if (A > 0 && A < 26 && Side < Size + 1.25f && A - 2.6f - Size < Gap) { Gap = A - 2.6f - Size; Ahead = 0; }
+			if (A > 0 && A < 26 && Side < Size + 1.25f && A - C.Half - .2f - Size < Gap) { Gap = A - C.Half - .2f - Size; Ahead = 0; }
 		};
 		// The player's car stands in the way: back up a little, then go round it on the side with more room.
 		const float Before = Gap;

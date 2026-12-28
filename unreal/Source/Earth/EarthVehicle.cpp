@@ -55,7 +55,7 @@ AEarthVehicle* AEarthVehicle::Make(UWorld* World, const FString& Model, const FV
 void AEarthVehicle::Setup(const FString& Model, float Paint)
 {
 	bBike = Model == TEXT("bicycle");
-	bBus = Model.Contains(TEXT("bus"));
+	bBus = Model.Contains(TEXT("bus")) || Model == TEXT("semi");
 	Parts = FEarthParts::Build(this, Hull, Model, Paint);
 	const FVector S = Parts.Size;   // across, along, up
 	HalfWidth = S.X / 2;
@@ -239,7 +239,7 @@ void AEarthVehicle::TurnWheels(float Metres)
 {
 	Spin += Metres;
 	Pedal = FMath::Fmod(Pedal + Metres * 1.35f, 2.f * PI);
-	for (const TCHAR* Name : { TEXT("wheel_FL"), TEXT("wheel_FR"), TEXT("wheel_RL"), TEXT("wheel_RR") }) if (USceneComponent* W = Parts.Find(Name))
+	for (const TCHAR* Name : { TEXT("wheel_FL"), TEXT("wheel_FR"), TEXT("wheel_RL"), TEXT("wheel_RR"), TEXT("wheel_RL2"), TEXT("wheel_RR2") }) if (USceneComponent* W = Parts.Find(Name))
 	{
 		const float R = FMath::Max(.2f, W->GetRelativeLocation().Z / 100.f);
 		const FQuat Rolling(FVector(1, 0, 0), -FMath::Fmod(Spin / R, 2.f * PI)), Turned(FVector(0, 0, 1), Name[6] == TEXT('F') ? Steer : 0.f);
