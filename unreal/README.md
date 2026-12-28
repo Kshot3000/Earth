@@ -12,7 +12,8 @@ bash scripts/shots.sh "a 0,0,170 0,-90"   # pictures and speed, without a window
 | Class | Does |
 | --- | --- |
 | `AEarthGameMode` | Starts on an empty engine map and makes the sky, the city and the player. `DefaultPawnClass` is a free camera until there is a walking player. |
-| `AEarthCity` | Loads the tiles. `GroundAt` gives the height at a point, `Roads` the centre lines for traffic, `Spawn` the start point. |
+| `AEarthTile` | One 1.8 km square of the map with everything on it. |
+| `AEarthCity` | Loads the tiles. `GroundAt` gives the height at a point, `EachRoad` visits the centre lines, `Spawn` the start point. |
 | `AEarthSky` | Light, sky, clouds and haze. `SetSun(elevation, bearing)` is for the clock and the weather. |
 | `AEarthPlayer` | Walks, runs, jumps, swims, and takes a parked car (E) or a bike (B). |
 | `AEarthVehicle` | Drives cars and bikes. |

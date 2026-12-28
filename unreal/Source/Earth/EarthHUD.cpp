@@ -7,6 +7,7 @@
 #include "EarthShots.h"
 #include "EarthSound.h"
 #include "EarthStreets.h"
+#include "EarthTile.h"
 #include "EarthVehicle.h"
 #include "EarthWeather.h"
 #include "Engine/Canvas.h"
@@ -25,16 +26,16 @@ FString AEarthHUD::Street() const
 	const APawn* P = GetOwningPawn();
 	if (!G || !G->City || !P) return FString();
 	const FVector2D Spot(P->GetActorLocation());
-	const FEarthRoad* Best = nullptr;
+	FString Best;
 	float D = FMath::Square(6000.f);
-	for (const FEarthRoad& R : G->City->Roads) if (!R.Name.IsEmpty()) for (int32 I = 1; I < R.Line.Num(); ++I)
+	G->City->EachRoad([&](const FEarthRoad& R) { if (!R.Name.IsEmpty()) for (int32 I = 1; I < R.Line.Num(); ++I)
 	{
 		const FVector2D A = R.Line[I - 1], AB = R.Line[I] - A;
 		const double T = FMath::Clamp(((Spot - A) | AB) / FMath::Max(1.0, AB.SizeSquared()), 0.0, 1.0);
 		const float Q = FVector2D::DistSquared(Spot, A + AB * T);
-		if (Q < D) { D = Q; Best = &R; }
-	}
-	return Best ? Best->Name : FString();
+		if (Q < D) { D = Q; Best = R.Name; }
+	} });
+	return Best;
 }
 
 void AEarthHUD::Put(const FString& Text, float X, float Y, float Scale, const FLinearColor& Color, float Align)

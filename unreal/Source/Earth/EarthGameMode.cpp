@@ -9,6 +9,7 @@
 #include "EarthSky.h"
 #include "EarthSound.h"
 #include "EarthStreets.h"
+#include "EarthTile.h"
 #include "EarthWeather.h"
 #include "Engine/World.h"
 #include "GameFramework/DefaultPawn.h"
@@ -59,7 +60,7 @@ bool AEarthGameMode::FindStart(FVector& Spot, float& Yaw) const
 	struct FTry { FVector2D From, Way; double Far; };
 	TArray<FTry> Tries;
 	const FVector2D Near(Spot);
-	for (const FEarthRoad& R : City->Roads) if (R.Level == 0 && Kinds.Contains(R.Class)) for (int32 I = 1; I < R.Line.Num(); ++I)
+	City->EachRoad([&](const FEarthRoad& R) { if (R.Level == 0 && Kinds.Contains(R.Class)) for (int32 I = 1; I < R.Line.Num(); ++I)
 	{
 		const FVector2D A = R.Line[I - 1], B = R.Line[I], Way = (B - A).GetSafeNormal(), Right(-Way.Y, Way.X);
 		const double Long = FVector2D::Distance(A, B), Side = R.Width / 2 + 265;   // the middle of the sidewalk, as in AEarthStreets
@@ -70,7 +71,7 @@ bool AEarthGameMode::FindStart(FVector& Spot, float& Yaw) const
 			Tries.Add({ P, Way, (P - Near).Size() });
 			Tries.Add({ Q, -Way, (Q - Near).Size() });
 		}
-	}
+	} });
 	Tries.Sort([](const FTry& A, const FTry& B) { return A.Far < B.Far; });
 	const FCollisionObjectQueryParams Still(ECC_WorldStatic);
 	for (int32 I = 0; I < FMath::Min(60, Tries.Num()); ++I)
