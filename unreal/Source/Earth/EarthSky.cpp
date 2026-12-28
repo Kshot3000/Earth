@@ -97,7 +97,7 @@ void AEarthSky::LookOfClouds()
 	{
 		CloudLook = UMaterialInstanceDynamic::Create(CloudBase, this);
 		Clouds->SetMaterial(CloudLook);
-		bCover = CloudBase->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Layout_GlobalCoverage")), Cover);
+		bCover = CloudBase->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Cloud_GlobalCoverage")), Cover);
 		bDense = CloudBase->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Cloud_GlobalDensity")), Dense);
 		UE_LOG(LogEarthSky, Display, TEXT("EARTHLOG clouds: coverage %s %.3f, density %s %.4f in the engine's material"), bCover ? TEXT("is") : TEXT("NOT FOUND"), Cover, bDense ? TEXT("is") : TEXT("NOT FOUND"), Dense);
 	}
@@ -105,7 +105,7 @@ void AEarthSky::LookOfClouds()
 	float Full = 1.f, Thick = Dense * 2.f;
 	FParse::Value(FCommandLine::Get(), TEXT("EarthCover="), Full);
 	FParse::Value(FCommandLine::Get(), TEXT("EarthDense="), Thick);
-	if (CloudLook && bCover) CloudLook->SetScalarParameterValue(TEXT("Layout_GlobalCoverage"), FMath::Lerp(Cover, Full, G));
+	if (CloudLook && bCover) CloudLook->SetScalarParameterValue(TEXT("Cloud_GlobalCoverage"), FMath::Lerp(Cover, Full, G));
 	if (CloudLook && bDense) CloudLook->SetScalarParameterValue(TEXT("Cloud_GlobalDensity"), FMath::Lerp(Dense, Thick, G));
 
 	// The ground gets almost no direct sun, but the cloud tops do: that light is what makes a grey sky bright.

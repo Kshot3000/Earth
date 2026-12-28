@@ -36,7 +36,7 @@ FEarthControls FEarthDemo::Play(const APlayerController* PC, float Seconds)
 	if (Spot(Done)) Report(Car ? TEXT("STILL in the car") : TEXT("on foot again"));
 
 	const AEarthPlane* Plane = Cast<AEarthPlane>(Me);
-	if (Spot(Aloft)) { if (Plane) UE_LOG(LogEarthDemo, Display, TEXT("EARTHLOG demo %.0f s: flying %.0f m up at %.0f km/h"), T, Plane->Above(), Plane->SpeedKmh()); else Report(TEXT("NOT in the plane")); }
+	if (Spot(Aloft)) { if (Plane) { UE_LOG(LogEarthDemo, Display, TEXT("EARTHLOG demo %.0f s: flying %.0f m up at %.0f km/h"), T, Plane->Above(), Plane->SpeedKmh()); } else Report(TEXT("NOT in the plane")); }
 	if (Spot(End)) Report(Plane ? TEXT("STILL in the plane") : TEXT("back from the flight"));
 	C.bPlane = Spot(TakeOff) || (Plane && Spot(LeavePlane));
 	if (Plane) { C.bRun = true; C.Right = T > 100 && T < 103 ? .4f : T > 104 && T < 106.5f ? -.4f : 0.f; }

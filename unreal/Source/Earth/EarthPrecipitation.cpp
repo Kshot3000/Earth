@@ -20,7 +20,7 @@ AEarthPrecipitation::AEarthPrecipitation()
 
 void AEarthPrecipitation::Fill(bool bSnow, const FVector& Fall)
 {
-	if (!Layers.Num())
+	if (!Sheets.Num())
 	{
 		UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
 		if (UMaterialInterface* Plain = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"))) Look = UMaterialInstanceDynamic::Create(Plain, this);
@@ -37,12 +37,12 @@ void AEarthPrecipitation::Fill(bool bSnow, const FVector& Fall)
 			C->bAffectDynamicIndirectLighting = false;
 			C->RegisterComponent();
 			AddInstanceComponent(C);
-			Layers.Add(C);
+			Sheets.Add(C);
 		}
 	}
 	if (Look) Look->SetVectorParameterValue(TEXT("Color"), bSnow ? FLinearColor(.9f, .92f, .95f) : FLinearColor(.55f, .6f, .66f));
 	const FQuat Lean = FRotationMatrix::MakeFromZ(-Fall.GetSafeNormal()).ToQuat();
-	for (UInstancedStaticMeshComponent* C : Layers)
+	for (UInstancedStaticMeshComponent* C : Sheets)
 	{
 		C->ClearInstances();
 		TArray<FTransform> All;
@@ -80,17 +80,17 @@ void AEarthPrecipitation::Tick(float Seconds)
 	{
 		const float From = FMath::DegreesToRadians(W.WindFrom), Blow = W.WindKmh / 3.6f * (bSnow ? .55f : .6f) * 100.f;
 		const FVector Fall(-FMath::Sin(From) * Blow, FMath::Cos(From) * Blow, bSnow ? -170.f : -1250.f);
-		if (!Layers.Num() || bSnow != bWasSnow || !Fall.Equals(Falls, 60.f)) { Fill(bSnow, Fall); Falls = Fall; bWasSnow = bSnow; Shown = -1; }
+		if (!Sheets.Num() || bSnow != bWasSnow || !Fall.Equals(Falls, 60.f)) { Fill(bSnow, Fall); Falls = Fall; bWasSnow = bSnow; Shown = -1; }
 		Clock += Seconds;
 	}
-	for (int32 I = 0; I < Layers.Num(); ++I)
+	for (int32 I = 0; I < Sheets.Num(); ++I)
 	{
-		if (Shown != Want) Layers[I]->SetVisibility(I < Want);
+		if (Shown != Want) Sheets[I]->SetVisibility(I < Want);
 		if (I >= Want) continue;
 		const float Pace = 1.f + I * .13f, Sway = bSnow ? 32.f : 0.f;
 		const FVector P = Falls * (Clock * Pace) + FVector(FMath::Sin(Clock * 1.3f + I * 2) * Sway, FMath::Cos(Clock * 1.1f + I * 2) * Sway, 0) - Eye;
 		auto Wrap = [](double V, double Cell) { const double R = FMath::Fmod(V, Cell); return R < 0 ? R + Cell : R; };
-		Layers[I]->SetWorldLocation(Eye + FVector(Wrap(P.X, RainCell.X), Wrap(P.Y, RainCell.Y), Wrap(P.Z, RainCell.Z)));
+		Sheets[I]->SetWorldLocation(Eye + FVector(Wrap(P.X, RainCell.X), Wrap(P.Y, RainCell.Y), Wrap(P.Z, RainCell.Z)));
 	}
-	if (Layers.Num()) Shown = Want;
+	if (Sheets.Num()) Shown = Want;
 }

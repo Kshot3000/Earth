@@ -12,7 +12,7 @@ public:
 	virtual void Tick(float Seconds) override;
 private:
 	void Fill(bool bSnow, const FVector& Fall);
-	UPROPERTY() TArray<TObjectPtr<class UInstancedStaticMeshComponent>> Layers;   // three thirds: light weather shows one, heavy all
+	UPROPERTY() TArray<TObjectPtr<class UInstancedStaticMeshComponent>> Sheets;   // three thirds: light weather shows one, heavy all
 	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Look;
 	FVector Falls = FVector::ZeroVector;
 	float Clock = 0, Scan = 0;
