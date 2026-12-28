@@ -46,3 +46,11 @@ test('a delivered house stands on a footprint of its size, facing the street', (
   assert.equal(fitModel({ kind: 'house', ring: [0, 0, 20, 0, 20, 13, 0, 13], h: 0 }, () => 5, [0, 1], 1, { bungalow: [8, 6.2, 13] }), null);
 });
 test('height lookup matches grid corners', () => { const g = new Float32Array((N + 3) ** 2).map((_, i) => i % 97), H = sampler(g, 1280); assert.equal(H(10, 20), g[3 * (N + 3) + 2]); });
+
+test('buildings look the same wherever the player starts, and boats float at the docks', () => {
+  const id = '4195/6045', [x, y] = id.split('/').map(Number), g = new Float32Array((N + 3) ** 2).fill(177), raw = JSON.parse(fs.readFileSync(new URL(`../public/data/us/wi/kenosha/14/${id}.json`, import.meta.url)));
+  const models = Object.fromEntries(JSON.parse(fs.readFileSync(new URL('../public/models/manifest.json', import.meta.url))).models.map((m) => [m.name, m.size]));
+  const [a, b] = [1801, 1801.3].map((S) => buildTile(fromBaked(raw, S), g.slice(), S, x, y, { waterLevel: 176.3, lat: 42.6, models }));
+  assert.ok(a.models.length > 100); const A = new Set(a.models.map((m) => m.seed)), same = b.models.filter((m) => A.has(m.seed)).length; assert.ok(same > b.models.length * 0.98, `${same} of ${b.models.length}`);
+  const boats = a.misc.filter((m) => /boat/.test(m.kind)); assert.ok(boats.length > 50); for (const m of boats) assert.ok(Math.abs(m.y - 175.85) < 0.01);
+});

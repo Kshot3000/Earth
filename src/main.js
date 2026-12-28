@@ -7,7 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { sunPosition, moonPosition, lonLatToTile } from './geo.js';
 import { World } from './world.js';
 import { U } from './render/shared.js';
-import { lit } from './render/materials.js';
+import { lit, setModelReach } from './render/materials.js';
 import { Sky } from './render/sky.js';
 import { Trees, Grass } from './render/trees.js';
 import { Precipitation } from './render/rain.js';
@@ -36,7 +36,7 @@ class Game {
     const [tx, ty] = lonLatToTile(lon, lat).map(Math.floor), city = cities.find((c) => tx >= c.tiles[0] && ty >= c.tiles[1] && tx <= c.tiles[2] && ty <= c.tiles[3]); this.placeName = params.get('name') || city?.name || `${Math.abs(lat).toFixed(3)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(3)}° ${lon < 0 ? 'W' : 'E'}`; $('loadPlace').textContent = this.placeName; document.title = `Earth: ${this.placeName}`;
     const store = JSON.parse(localStorage.getItem('earth-settings') || '{}'), coarse = matchMedia('(pointer:coarse)').matches; this.quality = params.has('q') ? +params.get('q') : store.q ?? (coarse ? 0 : 1); this.metric = store.metric ?? !/^en-(US|GB)|^my/.test(navigator.language); this.settings = store; this.wxMode = params.get('weather') || 'live'; this.timeMode = params.get('time') || 'live';
     step('Checking the weather', 8); const wxp = fetchWeather(lon, lat).catch((e) => { console.warn(e); return fallbackWeather(lon); });
-    this.setupRenderer(); step('Getting the vehicles ready', 18); const texp = this.quality ? loadTextures(base, this.quality > 1 ? 1024 : 512, this.quality > 1 ? 12 : 6).catch((e) => { console.warn('textures', e); return null; }) : null; this.models = await loadModels(base); const bark = await texp; this.live = this.weather = await wxp; this.applyWeather();
+    this.setupRenderer(); setModelReach([100, 140, 170][this.quality]); step('Getting the vehicles ready', 18); const texp = this.quality ? loadTextures(base, this.quality > 1 ? 1024 : 512, this.quality > 1 ? 12 : 6).catch((e) => { console.warn('textures', e); return null; }) : null; this.models = await loadModels(base); const bark = await texp; this.live = this.weather = await wxp; this.applyWeather();
     const scene = this.scene, w = (this.world = new World(this.renderer, scene, cities, this.quality)); this.net = new Network(); this.quests = new Quests(this); this.ui = new Hud(this); this.audio = new Audio(); if (store.mute) this.audio.on = false;
     this.trees = new Trees(this.renderer, scene, this.winter > 0.5, bark, this.quality ? 105 : 55); this.fleet = new Fleet(scene, this.models); this.crowd = new Crowd(scene); this.furniture = new Furniture(scene, this.models.fixed); this.fixed = new Fixed(scene, this.models.fixed); w.sizes = Object.fromEntries(Object.entries(this.models.fixed).map(([k, m]) => [k, m.size])); this.traffic = new Traffic(this.net, w, this.models); this.peds = new Pedestrians(this.net, w); this.air = new AirTraffic(scene, this.models, w); this.grass = this.quality ? new Grass(scene, w, this.quality > 1 ? 110000 : 30000) : null; this.precip = new Precipitation(scene, this.quality ? 7000 : 2500); this.player = new Player(scene, w, this.models, this.camera);
     w.onTile = (t) => { this.net.add(t); this.trees.addTile(t.trees, t.group, t.S); this.air.addTile(t); this.quests.scatter(t, (x, z) => w.height(x, z)); this.furniture.dirty = this.fixed.dirty = true; this.addCars(t); addSigns(t); this.trees.last.x = 1e9; };

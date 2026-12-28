@@ -91,11 +91,12 @@ export function buildTile(f, grid, S, tx, ty, opt) {
 
   // --- buildings, in 16 blocks so off-screen ones are skipped
   const near = roadFinder(f.roads.filter((r) => r.drive && !/motorway|parking|driveway/.test(r.cls)), S), CELLS = 4, cells = Array.from({ length: CELLS * CELLS }, () => new Mesh()), solids = [], yards = [], models = [], swap = new Mesh(), swapAt = [];
+  const sideStreet = (x, z, dx, dz) => { const r = near(x + dx * 5, z + dz * 5, 14); return !!r && r[0] * dx + r[1] * dz > 0.85; }; // is there a street right beside this wall
   for (const b of f.buildings) {
     if (b.ring.length < 6) continue; const [x0, z0, x1, z1] = bounds(b.ring), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const ci = Math.min(3, Math.max(0, Math.floor((cx / S) * CELLS))), cj = Math.min(3, Math.max(0, Math.floor((cz / S) * CELLS)));
     // a footprint that fits a delivered model gets both: the model close up, the plain building from far away
-    const road = near(cx, cz, 75), seed = hash2(Math.round(cx * 8) + tx * 7919, Math.round(cz * 8) + ty * 104729), fit = fitModel(b, H, road, seed, opt.models), n0 = swap.n;
+    const road = near(cx, cz, 75), seed = hash2(Math.round((cx * 2 * Q) / S) + tx * 7919, Math.round((cz * 2 * Q) / S) + ty * 104729), fit = fitModel(b, H, road, seed, opt.models, sideStreet), n0 = swap.n;
     const info = addBuilding(fit ? swap : cells[cj * CELLS + ci], b, H, road, seed, opt.models);
     if (fit) { for (let i = n0; i < swap.n; i++) swapAt.push(fit.x, fit.z); models.push(fit); } else if (info.model) { if (info.model.name === 'pier_light' && opt.waterLevel != null) info.model.y = Math.max(info.model.y, opt.waterLevel - 0.3); models.push(info.model); }
     if (b.kind !== 'canopy') solids.push(info); info.road = road; if (info.door) yards.push(info);
@@ -122,7 +123,16 @@ export function buildTile(f, grid, S, tx, ty, opt) {
   const lamps = [], signals = [], stops = [], misc = [], trees = [];
   const treeAt = (x, z, kind, s) => { if (x > 0 && z > 0 && x < S && z < S) trees.push(x, H(x, z) - 0.1, z, s, kind); };
   const haveLamps = f.objects.filter((o) => o.kind === 'lamp'); for (const o of haveLamps) lamps.push(o.x, H(o.x, o.z), o.z, R() * 6.28, 0);
-  for (const o of f.objects) if (!/lamp|signal|stop/.test(o.kind)) misc.push({ kind: o.kind, x: o.x, y: H(o.x, o.z), z: o.z, a: near(o.x, o.z, 40) });
+  for (const o of f.objects) if (!/lamp|signal|^stop/.test(o.kind)) {
+    let { x, z } = o, a = near(x, z, 40);
+    if (o.kind === 'busstop') { if (!a) continue; const back = a[3] + 2.6 - a[2]; if (back > 0) { x -= a[0] * back; z -= a[1] * back; } if (occ.at(x, z) & 5) continue; } // the map often marks the stop on the road itself
+    misc.push({ kind: o.kind, x, y: H(x, z), z, a });
+  }
+  if (urban) for (const r of f.roads) { // a mailbox on some street corners
+    if (!r.walk || r.level || r.len < 60 || hash2(Math.round(r.pts[0]) + tx * 31, Math.round(r.pts[1]) + ty * 17) % 9) continue;
+    const p = pointAt(r.pts, r.back[0] + 7), o = r.width / 2 + 1.0, x = p[0] - p[3] * o, z = p[1] + p[2] * o; if (x > 0 && z > 0 && x < S && z < S && !(occ.at(x, z) & 7)) misc.push({ kind: 'mailbox', x, y: H(x, z), z, a: [-p[3], p[2]] });
+  }
+  moorBoats(f, waters, occ, misc, hash2(tx, ty));
   const forest = opt.lat != null && Math.abs(opt.lat) < 24 ? [TREE.broad, TREE.palm] : [TREE.broad, TREE.tall];
   const kindOf = () => (R() < 0.13 ? (R() < 0.6 ? TREE.spruce : TREE.pine) : forest[R() < 0.55 ? 0 : 1]);
   for (const r of f.roads) {
@@ -178,6 +188,24 @@ function markSignals(f, nodes) {
 }
 
 /** Nearest road lookup: (x, z, reach) -> [dirx, dirz, distance, half width, name]. */
+/** Boats tied up along narrow docks. Long breakwaters and fishing piers stay empty. */
+function moorBoats(f, waters, occ, misc, seed) {
+  const R = rng(seed + 5), docks = f.areas.filter((a) => a.pier), taken = [];
+  for (const a of docks) {
+    const p = a.rings[0], area = Math.abs(ringArea(p)); let per = 0; for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length; per += Math.hypot(p[j] - p[i], p[j + 1] - p[i + 1]); }
+    if ((area * 2) / per > 5 || per < 20 || per > 700) continue; // average width of a dock, in metres
+    for (let i = 0; i < p.length; i += 2) {
+      const j = (i + 2) % p.length, dx = p[j] - p[i], dz = p[j + 1] - p[i + 1], l = Math.hypot(dx, dz); if (l < 8) continue; const ux = dx / l, uz = dz / l;
+      for (let s = l < 11 ? l / 2 : 5.5; s < l - 3.5; s += 11.5) for (const side of [-1, 1]) {
+        if (R() < 0.35) continue; const x = p[i] + ux * s - uz * side * 2.7, z = p[i + 1] + uz * s + ux * side * 2.7;
+        const wet = [-5, 0, 5].every((q) => [-1.7, 0, 1.7].every((o) => { const X = x + ux * q - uz * o, Z = z + uz * q + ux * o; return occ.at(X, Z) & 4 && !docks.some((d) => inside(X, Z, d.rings[0])); }));
+        if (!wet || taken.some(([u, v]) => Math.hypot(u - x, v - z) < 7.5)) continue; const w = waters.find((q) => inside(x, z, q.rings[0])); if (!w) continue;
+        taken.push([x, z]); const d = R() < 0.5 ? 1 : -1; misc.push({ kind: R() < 0.72 ? 'sailboat' : 'fishing_boat', x, y: w.level - 0.45, z, a: [ux * d, uz * d] });
+      }
+    }
+  }
+}
+
 function roadFinder(roads, S) {
   const C = 40, M = Math.ceil(S / C) + 2, g = new Map();
   for (const r of roads) for (let i = 2; i < r.pts.length; i += 2) { const s = [r.pts[i - 2], r.pts[i - 1], r.pts[i], r.pts[i + 1], r], L = Math.hypot(s[2] - s[0], s[3] - s[1]), m = Math.ceil(L / 20); let last = -1; for (let q = 0; q <= m; q++) { const k = Math.floor((s[0] + ((s[2] - s[0]) * q) / m) / C) * M + Math.floor((s[1] + ((s[3] - s[1]) * q) / m) / C); if (k !== last) (g.get(k) || g.set(k, []).get(k)).push(s); last = k; } }

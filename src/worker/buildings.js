@@ -155,19 +155,28 @@ function lighthouse(m, x, y, z) {
   m.box(x + 2.3, y + 0.6, z, 0.12, 2.1, 1, 1, 0, p, [120, 24, 22]);
 }
 
-/** Which delivered house or shop model fits this footprint, if any. The size on the map decides, stretched by at most a sixth. */
-const FITS = { bungalow: { kinds: ['house'], share: 0.6, floors: 1 }, two_flat: { kinds: ['house', 'apartment'], share: 0.6, floors: 2 }, storefront: { kinds: ['retail'], share: 0.75, floors: 0 } };
-export function fitModel(b, H, toRoad, seed, sizes) {
+/** Which delivered building model fits this footprint, if any. The size on the map decides, stretched only a little. `lo`/`hi` limit the stretch, `h` the mapped height, `fill` how much of its box the footprint covers. */
+export const FITS = {
+  bungalow: { kinds: ['house'], h: [0, 5.4] }, two_flat: { kinds: ['house', 'apartment'], h: [5.4, 11] }, frame_house: { kinds: ['house'], h: [5.4, 11] }, frame_house_2: { kinds: ['house'], h: [5.4, 11] },
+  garage: { kinds: ['garage'], lo: 0.8, hi: 1.25, h: [0, 6] }, storefront: { kinds: ['retail'], h: [0, 11] }, tavern: { kinds: ['retail', 'apartment'], lo: 0.75, hi: 1.3, fill: 0.78, slope: 0.8, corner: true },
+  church: { kinds: ['church'], lo: 0.72, hi: 1.6, fill: 0.62, slope: 0.8 }, school: { kinds: ['school'], lo: 0.7, hi: 1.4, fill: 0.72, slope: 0.8 }, factory: { kinds: ['industrial'], lo: 0.72, hi: 1.4, fill: 0.8, slope: 0.8 },
+};
+const SHARE = { house: 0.75, garage: 0.85, retail: 0.8, apartment: 0.7 }; // the rest keep the generated shape, for variety
+export function fitModel(b, H, toRoad, seed, sizes, atCorner) {
   if (!toRoad || !sizes) return null; const p = b.ring, n = p.length; let best = 0, nx = 0, nz = 0, lo = Infinity, hi = -Infinity;
   const flip = ringArea(p) < 0 ? -1 : 1;
   for (let i = 0; i < n; i += 2) { const j = (i + 2) % n, dx = p[j] - p[i], dz = p[j + 1] - p[i + 1], l = Math.hypot(dx, dz) || 1, dot = ((dz * toRoad[0] - dx * toRoad[1]) / l) * flip; if (dot > 0.8 && l * dot > best) { best = l * dot; nx = (dz / l) * flip; nz = (-dx / l) * flip; } const h = H(p[i], p[i + 1]); lo = Math.min(lo, h); hi = Math.max(hi, h); }
-  if (!best || hi - lo > 0.5) return null;
+  if (!best || hi - lo > 0.8) return null;
   let a0 = Infinity, a1 = -Infinity, d0 = Infinity, d1 = -Infinity; for (let i = 0; i < n; i += 2) { const a = p[i] * nz - p[i + 1] * nx, d = p[i] * nx + p[i + 1] * nz; a0 = Math.min(a0, a); a1 = Math.max(a1, a); d0 = Math.min(d0, d); d1 = Math.max(d1, d); }
-  const w = a1 - a0, d = d1 - d0; if (Math.abs(ringArea(p)) < w * d * 0.86) return null;
+  const w = a1 - a0, d = d1 - d0, fill = Math.abs(ringArea(p)) / (w * d);
+  if ((seed % 1000) / 1000 > (SHARE[b.kind] ?? 1)) return null;
+  const a = (a0 + a1) / 2, c = (d0 + d1) / 2, ok = [];
   for (const [name, f] of Object.entries(FITS)) {
-    const m = sizes[name]; if (!m || !f.kinds.includes(b.kind)) continue; if (f.floors === 1 && b.h > 5.4 || f.floors === 2 && b.h && (b.h < 5.4 || b.h > 11) || !f.floors && b.h > 11) continue;
-    const sx = w / m[0], sz = d / m[2]; if (Math.min(sx, sz) < 0.84 || Math.max(sx, sz) > 1.18 || (seed % 1000) / 1000 > f.share) continue;
-    const a = (a0 + a1) / 2, c = (d0 + d1) / 2; return { name, x: a * nz + c * nx, y: (lo + hi) / 2, z: -a * nx + c * nz, h: Math.atan2(nx, nz), s: [sx, 1, sz] };
+    const m = sizes[name]; if (!m || !f.kinds.includes(b.kind) || f.h && b.h && (b.h < f.h[0] || b.h > f.h[1]) || fill < (f.fill || 0.86) || hi - lo > (f.slope || 0.5)) continue;
+    const sx = w / m[0], sz = d / m[2]; if (Math.min(sx, sz) < (f.lo || 0.84) || Math.max(sx, sz) > (f.hi || 1.18)) continue;
+    if (f.corner && !atCorner?.(a1 * nz + (d1 - 4) * nx, -a1 * nx + (d1 - 4) * nz, nz, -nx)) continue;
+    ok.push({ name, seed, x: a * nz + c * nx, y: (lo + hi) / 2, z: -a * nx + c * nz, h: Math.atan2(nx, nz), s: [sx, Math.min(1.25, Math.max(1, Math.min(sx, sz))), sz] });
   }
+  if (ok.length) return ok[Math.floor(seed / 1000) % ok.length];
   return null;
 }

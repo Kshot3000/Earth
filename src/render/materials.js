@@ -97,12 +97,14 @@ void facade(inout vec3 col,inout float rough,inout float metal,inout vec3 emis,i
   pane*=1.-min(.85,recess); base=mix(base,pane,glass); rough=mix(rough,.06,glass); metal=mix(metal,.35,glass); emis+=glass*lit*room*(.8+.4*n.b)*(k==3.&&v<fh?mix(.42,.16,uTexOn):.62); col=base;
 }`;
 /** Delivered house and shop models stand in for the generated ones inside this distance. */
-export const MODEL_REACH = 170;
+export let MODEL_REACH = 170;
+/** Call before any material is made: the distance is compiled into the shaders. */
+export const setModelReach = (m) => { MODEL_REACH = m; };
 export function buildingMaterial(S, ox, oz, swap = false) {
   const img = { value: blackTexture }, has = { value: 0 };
-  const m = patch(new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, side: THREE.DoubleSide }), swap ? 'facade-swap' : 'facade', {
+  const m = patch(new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, side: THREE.DoubleSide }), swap ? `facade-swap-${MODEL_REACH}` : 'facade', {
     uniforms: { uImg: img, uHasImg: has, uTileR: { value: new THREE.Vector4(ox, oz, S, 0) } },
-    vertHead: `${swap ? 'attribute vec2 aAt;' : ''} attribute vec2 aF; attribute vec4 aI; attribute vec3 aC; varying vec2 vF; flat varying vec4 vI; varying vec3 vWN; varying vec3 vC;`, vert: `vF=aF; vI=aI; vC=aC; vWN=normal; ${swap ? `if(distance((modelMatrix*vec4(aAt.x,0.,aAt.y,1.)).xz,uCam.xz)<${MODEL_REACH}.)transformed*=0.;` : ''}`,
+    vertHead: `${swap ? 'attribute vec2 aAt;' : ''} attribute vec2 aF; attribute vec4 aI; attribute vec3 aC; varying vec2 vF; flat varying vec4 vI; varying vec3 vWN; varying vec3 vC;`, vert: `vF=aF; vI=aI; vC=aC; vWN=normal; ${swap ? `if(distance((modelMatrix*vec4(aAt.x,0.,aAt.y,1.)).xz,uCam.xz)<${MODEL_REACH.toFixed(1)})transformed*=0.;` : ''}`,
     fragHead: `varying vec3 vC;\n${FACADE}`,
     color: `vec3 fc=vC; if(vI.x>=20.)fc=toLin(fc); facade(fc,cRough,cMetal,cEmis,cBump);
       if(vWN.y>.35){ float s=texture2D(uNoise,vW.xz*.09).g; float sn=clamp(uSnow*1.5,0.,1.); fc=mix(fc,vec3(.74,.78,.84),smoothstep(1.-sn,1.2-sn,s*.8+.15)); fc*=1.-.25*uWet; cRough=mix(cRough,.45,uWet*.6); }
@@ -133,8 +135,8 @@ export function modelMaterial(src, name, reach) {
     ${layer ? `vec3 fn=normalize(cross(dFdx(vW),dFdy(vW))); vec2 q=(abs(fn.y)>.8?vW.xz:abs(fn.x)>abs(fn.z)?vec2(vW.z,-vW.y):vec2(vW.x,-vW.y))/${layer[1]}; diffuseColor.rgb*=photoC(q,${layer[0]}); vec3 pn=photoN(q,${layer[0]}); cBump+=vec3(0.,pn.y,0.)*.6;` : ''}
     ${row ? `if(uTexOn<.5){ float r=vW.y/${row}, fine=1.-smoothstep(10.,45.,dist); diffuseColor.rgb*=mix(1.,.72+.5*h21(vec2(floor(r),floor((vW.x+vW.z)/.22+.5*mod(floor(r),2.)))),fine*.7); diffuseColor.rgb*=1.-.3*fine*smoothstep(.8,.95,fract(r)); }` : ''}
     float up=dot(normalize(vNormal)*(gl_FrontFacing?1.:-1.),(viewMatrix*vec4(0.,1.,0.,0.)).xyz); float sn=clamp(uSnow*1.5,0.,1.)*smoothstep(.3,.6,up); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.78,.84),smoothstep(1.-sn,1.2-sn,n0.g*.8+.15));`}`;
-  return patch(m, `model-${glass ? 'glass' : lamp ? 'lamp' : layer ? layer[0] : row}-${reach ? 1 : 0}`, { color, vert: reach ? `
+  return patch(m, `model-${glass ? 'glass' : lamp ? 'lamp' : layer ? layer[0] : row}-${reach ? MODEL_REACH : 0}`, { color, vert: reach ? `
 #ifdef USE_INSTANCING
- if(distance(instanceMatrix[3].xz,uCam.xz)>${MODEL_REACH}.)transformed*=0.;
+ if(distance(instanceMatrix[3].xz,uCam.xz)>${MODEL_REACH.toFixed(1)})transformed*=0.;
 #endif` : '' });
 }
