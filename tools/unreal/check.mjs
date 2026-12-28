@@ -9,7 +9,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const TILE_CM = [80_000, 400_000]; // one z14 tile, from the equator to about 60 degrees
-const PLACEMENT = ['models', 'trees', 'lamps', 'signals', 'stops', 'parked', 'objects', 'signs'];
+const PLACEMENT = ['models', 'trees', 'lamps', 'signals', 'stops', 'parked', 'objects', 'signs', 'animals'];
 
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
 const pair = (v) => Array.isArray(v) && v.length === 2 && v.every(num);
@@ -92,6 +92,7 @@ export function checkTile(tile, expect) {
   }
   for (const [i, p] of (tile?.parked || []).entries()) push(out, num(p.pick) && p.pick >= 0 && p.pick <= 1, `${id}: parked[${i}] pick must be from 0 to 1`);
   for (const [i, o] of (tile?.objects || []).entries()) push(out, typeof o.kind === 'string' && o.kind.length > 0, `${id}: objects[${i}] has no kind`);
+  for (const [i, h] of (tile?.animals || []).entries()) push(out, typeof h.kind === 'string' && h.kind.length > 0 && num(h.r) && h.r > 100 && h.r < 20_000 && Number.isInteger(h.n) && h.n > 0 && h.n < 40, `${id}: animals[${i}] needs a kind, r in centimetres and a number n`);
   push(out, Array.isArray(tile?.roads), `${id}: roads must be a list`);
   for (const [i, r] of (tile?.roads || []).entries()) {
     const w = `${id}: roads[${i}]`;

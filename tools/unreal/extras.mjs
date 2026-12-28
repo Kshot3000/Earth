@@ -21,7 +21,7 @@ function toSegment(x, z, ax, az, bx, bz) { const dx = bx - ax, dz = bz - az, t =
 const toRing = (x, z, r) => { let d = Infinity; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) d = Math.min(d, toSegment(x, z, r[j], r[j + 1], r[i], r[i + 1])); return d; };
 
 /** What the ground is taken by, in cells of 60 m so that thousands of questions stay quick. */
-function obstacles(f, S) {
+export function obstacles(f, S) {
   const CELL = 60, n = Math.ceil(S / CELL) + 2, cells = new Map(), key = (i, j) => i * n + j;
   const add = (x0, z0, x1, z1, item) => { for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) { const k = key(i, j); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(item); } };
   const ring = (r, tag) => { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); z0 = Math.min(z0, r[i + 1]); z1 = Math.max(z1, r[i + 1]); } add(x0 - 8, z0 - 8, x1 + 8, z1 + 8, { ring: r, tag }); };
