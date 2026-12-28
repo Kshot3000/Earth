@@ -1234,6 +1234,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "mobile_home",
+      "file": "mobile_home.glb",
+      "kind": "building",
+      "size": [
+        6.53,
+        3.81,
+        18.59
+      ],
+      "triangles": 1300,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
