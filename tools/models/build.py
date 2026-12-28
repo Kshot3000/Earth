@@ -20,9 +20,20 @@ if spec.get('lod'):
         for o in obs: o.data.calc_loop_triangles()
         return sum(len(o.data.loop_triangles) for o in obs)
     if count() > spec['lod'] * .97:
-        wheels = sum(len(o.data.loop_triangles) for o in obs if o.name != 'body'); o = next(o for o in obs if o.name == 'body')
-        d = o.modifiers.new('d', 'DECIMATE'); d.ratio = max(.05, (spec['lod'] * .95 - wheels) / len(o.data.loop_triangles))
-        bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='d')
+        # First join flat pieces, never across a colour border, so lamps, grilles and windows keep their shape.
+        import bmesh
+        wheels = sum(len(o.data.loop_triangles) for o in obs if o.name != 'body'); o = next(o for o in obs if o.name == 'body'); full = o.data.copy()
+        for deg in (3, 6, 9, 12, 16, 20, 25, 30, 36, 42):
+            bm = bmesh.new(); bm.from_mesh(full)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.002)
+            if spec['kind'] == 'vehicle': bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < -.9 and f.calc_center_median().z < .5], context='FACES')   # the underside, never seen from afar
+            bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(deg), verts=bm.verts, edges=bm.edges, delimit={'MATERIAL'})
+            bmesh.ops.triangulate(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free()
+            if count() <= spec['lod'] * .97: break
+        print('light copy: joined up to', deg, 'degrees,', count(), 'triangles')
+        if count() > spec['lod'] * .97:
+            d = o.modifiers.new('d', 'DECIMATE'); d.ratio = max(.05, (spec['lod'] * .95 - wheels) / len(o.data.loop_triangles))
+            bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='d')
     lod_tris = count()
     bpy.ops.export_scene.gltf(filepath=lod, export_format='GLB', export_yup=True, export_apply=True)
 # Everything below looks at the exported file, not at the scene it came from.
@@ -73,6 +84,8 @@ sc.render.engine = 'BLENDER_EEVEE'; sc.render.resolution_x, sc.render.resolution
 tiles = []
 for i, d in enumerate(((.8, -1, .42), (-.8, 1, .42), (1, 0, .06), (0, -1, .06))):
     d = Vector(d).normalized(); cam.location = c + d * max(R * 1.45, (hi[2] - lo[2]) * 2.5, math.hypot(hi[0] - lo[0], hi[1] - lo[1]) * 1.75); cam.location.z = max(cam.location.z, .05); cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    if spec['kind'] == 'person' and i in (0, 3):    # people: the face from close by, and the whole front
+        h = Vector((0, 0, hi[2] - .16)) if i == 0 else c; d = Vector((.55, -1, .1) if i == 0 else (0, -1, .06)).normalized(); cam.location = h + d * (.95 if i == 0 else 3.6); cam.rotation_euler = (h - cam.location).to_track_quat('-Z', 'Y').to_euler()
     f = os.path.join(here, 'pics', f'.{name}{i}.png'); sc.render.filepath = f; bpy.ops.render.render(write_still=True); tiles.append(f)
 import numpy as np
 A = []
