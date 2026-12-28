@@ -1,1 +1,24 @@
-{ "models": [] }
+{
+  "models": [
+    {
+      "name": "sedan",
+      "file": "sedan.glb",
+      "kind": "vehicle",
+      "size": [
+        2.14,
+        1.45,
+        4.87
+      ],
+      "triangles": 6506,
+      "nodes": [
+        "body",
+        "wheel_FL",
+        "wheel_FR",
+        "wheel_RL",
+        "wheel_RR"
+      ],
+      "lod": "sedan_lod.glb",
+      "lod_triangles": 1425
+    }
+  ]
+}
