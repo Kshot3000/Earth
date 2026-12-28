@@ -1150,6 +1150,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "shed_wide",
+      "file": "shed_wide.glb",
+      "kind": "building",
+      "size": [
+        6.14,
+        3.0,
+        4.04
+      ],
+      "triangles": 668,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
