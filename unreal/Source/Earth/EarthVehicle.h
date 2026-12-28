@@ -1,0 +1,38 @@
+#pragma once
+#include "EarthParts.h"
+#include "GameFramework/Pawn.h"
+#include "EarthVehicle.generated.h"
+
+/** A car or a bike: the browser game's handling, moved by sweeping its box through the world. The actor stands on the ground and faces +X. */
+UCLASS()
+class EARTH_API AEarthVehicle : public APawn
+{
+	GENERATED_BODY()
+public:
+	AEarthVehicle();
+	virtual void Tick(float Seconds) override;
+
+	/** Makes `Model` with its wheels on the ground at `Where`, facing `Yaw`. */
+	static AEarthVehicle* Make(UWorld* World, const FString& Model, const FVector& Where, float Yaw, float Paint);
+	float SpeedKmh() const { return Velocity.Size() * 3.6f; }
+
+	UPROPERTY() TObjectPtr<class AEarthPlayer> Driver;
+	float Boarded = 0;   // when the driver got in, so that one key press does not also get out
+	UPROPERTY() TObjectPtr<class UBoxComponent> Box;
+	UPROPERTY() TObjectPtr<class USpringArmComponent> Arm;
+	UPROPERTY() TObjectPtr<class UCameraComponent> Camera;
+	float HalfWidth = 95.f;
+	bool bBike = false;
+
+private:
+	void Setup(const FString& Model, float Paint);
+	void Look(const struct FEarthControls& C, float Seconds);
+	void Move(float Throttle, float Turn, bool bBrake, float Seconds);
+	float Floor(const FVector2D& At) const;
+
+	FEarthParts Parts;
+	UPROPERTY() TObjectPtr<USceneComponent> Hull;   // leans and pitches; the box stays level
+	FVector2D Velocity = FVector2D::ZeroVector;      // metres a second
+	float WheelBase = 2.7f, Steer = 0, Fall = 0, Roll = 0, Tilt = 0, Squat = 0, Spin = 0, Idle = 9.f, Height = 0;
+	bool bFirstPerson = false, bBus = false;
+};

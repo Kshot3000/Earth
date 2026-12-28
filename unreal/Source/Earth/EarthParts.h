@@ -1,0 +1,19 @@
+#pragma once
+#include "CoreMinimal.h"
+
+class AActor;
+class USceneComponent;
+
+/** A car or a person built from its separate parts. Parts face +Y; the holder turns them to face the actor's +X. */
+struct EARTH_API FEarthParts
+{
+	FVector Size = FVector(180, 450, 150);   // across, along, up
+	TMap<FString, USceneComponent*> Nodes;   // owned by the actor
+
+	/** Makes the parts of `Model` under `Parent`. Paint, 0 to 1, goes to custom primitive data 0. */
+	static FEarthParts Build(AActor* Owner, USceneComponent* Parent, const FString& Model, float Paint = 0);
+	USceneComponent* Find(const TCHAR* Name) const { USceneComponent* const* C = Nodes.Find(Name); return C ? *C : nullptr; }
+	/** Swing about the model's left-right axis. Positive moves what hangs below the pivot backwards, and rolls a wheel forwards. */
+	void Swing(const TCHAR* Name, float Radians) const;
+	bool Has(const TCHAR* Name) const { return Nodes.Contains(Name); }
+};

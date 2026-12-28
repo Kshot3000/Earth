@@ -77,5 +77,12 @@ for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) {
   for (const k of Object.keys(data)) if (Array.isArray(data[k]) && !['tile', 'origin'].includes(k)) count[k] = (count[k] || 0) + data[k].length; console.log(id, meshes.reduce((n, m) => n + m.idx.length / 3, 0), 'triangles');
 }
 if (!tiles.length) throw new Error('no baked tiles here');
+// where the moving parts of cars, planes and people sit: pivots in Unreal's axes, from the models' own nodes
+const parts = {}; for (const m of read('public/models/manifest.json').models) {
+  if (!/vehicle|aircraft|person/.test(m.kind)) continue; const b = fs.readFileSync(path.join(root, 'public/models', m.file)), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))), nodes = {};
+  const walk = (i, at) => { const n = j.nodes[i], [x, y, z] = n.translation || [0, 0, 0], w = [at[0] + x, at[1] + y, at[2] + z]; if (n.name) nodes[n.name] = [w[0], w[2], w[1]].map((v) => r1(v * 100)); for (const c of n.children || []) walk(c, w); };
+  for (const i of j.scenes[j.scene || 0].nodes) walk(i, [0, 0, 0]); parts[m.name] = { size: [m.size[0], m.size[2], m.size[1]].map((v) => r1(v * 100)), nodes };
+}
+fs.writeFileSync(path.join(out, 'parts.json'), JSON.stringify(parts));
 const spawnH = await (async () => { const { sampler } = await import('../../src/worker/dem.js'), [ox, oz] = frame.tileOrigin(cx, cy); return sampler(await heights(14, cx, cy), S)(-ox, -oz); })();
 fs.writeFileSync(path.join(out, 'city.json'), JSON.stringify({ city: city.name, lon, lat, tiles, tileSize: r1(S * 100), waterLevel: city.waterLevel * 100, spawn: [0, 0, r1(spawnH * 100)], groundPixels: PX }, null, 1)); console.log(count);

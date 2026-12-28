@@ -1,19 +1,25 @@
 #include "EarthGameMode.h"
 #include "EarthCity.h"
+#include "EarthHUD.h"
+#include "EarthPlayer.h"
 #include "EarthShots.h"
 #include "EarthSky.h"
+#include "EarthWeather.h"
 #include "Engine/World.h"
 #include "GameFramework/DefaultPawn.h"
 
 AEarthGameMode::AEarthGameMode()
 {
-	DefaultPawnClass = ADefaultPawn::StaticClass();   // Flies through everything. The walking player replaces it.
+	// Pictures use a free camera that flies through everything.
+	DefaultPawnClass = AEarthShots::Wanted() ? ADefaultPawn::StaticClass() : AEarthPlayer::StaticClass();
+	HUDClass = AEarthHUD::StaticClass();
 }
 
 void AEarthGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
 {
 	Super::InitGame(MapName, Options, ErrorMessage);
 	Sky = GetWorld()->SpawnActor<AEarthSky>();
+	Weather = GetWorld()->SpawnActor<AEarthWeather>();
 	City = GetWorld()->SpawnActor<AEarthCity>();
 	City->Load();   // Before the player arrives, so that there is ground to stand on.
 }

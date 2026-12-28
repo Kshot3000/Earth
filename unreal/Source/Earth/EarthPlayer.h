@@ -1,0 +1,40 @@
+#pragma once
+#include "EarthParts.h"
+#include "GameFramework/Character.h"
+#include "EarthPlayer.generated.h"
+
+/** The player on foot: walks, runs, jumps, swims, and gets into whatever is parked nearby. */
+UCLASS()
+class EARTH_API AEarthPlayer : public ACharacter
+{
+	GENERATED_BODY()
+public:
+	AEarthPlayer();
+	virtual void BeginPlay() override;
+	virtual void Tick(float Seconds) override;
+	virtual void PossessedBy(AController* NewController) override;
+
+	/** Stands the player beside a vehicle again. */
+	void StepOut(class AEarthVehicle* From);
+	/** Short line for the screen, such as what E would do now. */
+	FString Prompt;
+
+	UPROPERTY() TObjectPtr<class USpringArmComponent> Arm;
+	UPROPERTY() TObjectPtr<class UCameraComponent> Camera;
+
+private:
+	void Swim(float Seconds);
+	void Animate(float Seconds);
+	void LookForRide();
+	void Ride(class AEarthVehicle* Vehicle);
+	class AEarthCity* City() const;
+
+	FEarthParts Body;
+	float SteppedOut = -1.f;
+	float Phase = 0, Stride = 0, Scan = 0;
+	bool bFirstPerson = false, bSwimming = false;
+
+	TWeakObjectPtr<class AEarthVehicle> NearVehicle;
+	TWeakObjectPtr<class UInstancedStaticMeshComponent> NearSet;   // a parked car that is still part of the city
+	int32 NearIndex = INDEX_NONE;
+};

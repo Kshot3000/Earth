@@ -12,6 +12,7 @@ node tools/unreal/export.mjs --radius 1 --out build/unreal   # 9 tiles round dow
 | File | Holds |
 | --- | --- |
 | `city.json` | tile list, tile size, water level, start point |
+| `parts.json` | size and part pivots of every car, plane and person, for `SM_<name>_<node>` |
 | `<tile>.glb` | `terrain`, `water`, `bank`, `buildings_0..15`, `decks` (bridges and piers), in metres, relative to the tile's north-west corner |
 | `<tile>_ground.png` | sRGB ground colour with streets, lane lines, walks and driveways (4096 px) |
 | `<tile>_kind.png` | linear mask: 0 water, 128 grass or earth, about 190 to 220 gravel and mixed ground, 255 paved |
