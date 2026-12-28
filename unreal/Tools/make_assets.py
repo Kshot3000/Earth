@@ -10,9 +10,9 @@ HERE = os.path.dirname(os.path.abspath(__file__)).replace("\\", "/")
 ROOT = os.path.dirname(os.path.dirname(HERE))
 BAKED, MODELS = ROOT + "/build/unreal", ROOT + "/public/models"
 MAT = "/Game/Materials"
-ONLY = [s for s in os.environ.get("EARTH_ONLY", "textures,materials,models,city").split(",") if s]
+ONLY = [s for s in os.environ.get("EARTH_ONLY", "textures,materials,models,trees,city").split(",") if s]
 NAMES = [s for s in os.environ.get("EARTH_NAMES", "").split(",") if s]
-LAYERS = ["asphalt", "concrete", "grass", "brick", "shingle", "plaster", "sand"]   # the numbers in Shaders/Earth.ush
+LAYERS = ["asphalt", "concrete", "grass", "brick", "shingle", "plaster", "sand", "bark"]   # the numbers in Shaders/Earth.ush
 WORLD = {"Wet": 0.0, "Snow": 0.0, "Night": 0.0, "Late": 0.0, "Winter": 0.7, "WindX": 3.0, "WindY": 1.0}
 
 
@@ -112,7 +112,8 @@ def picture(name, srgb):
 
 # What the names in the .glb files look like. Paint: 1 brick, 2 boards, 3 car. Layer, size: a photo layer and its width in metres.
 LOOK = {"brick": dict(Paint=1, Layer=3, Size=4), "cream_brick": dict(Layer=3, Size=4), "shingle": dict(Layer=4, Size=8), "concrete": dict(Layer=1, Size=3), "siding": dict(Paint=2, Layer=-1),
-        "wood": dict(Layer=-1), "white": dict(Layer=-1), "glass": dict(Window=1), "window": dict(Window=1)}
+        "wood": dict(Layer=-1), "white": dict(Layer=-1), "glass": dict(Window=1), "window": dict(Window=1), "bark": dict(Layer=7, Size=1.4), "leaf": dict(Layer=-1), "needle": dict(Layer=-1)}
+PLANTS = {"bark": (.115, .098, .08, .95), "leaf": (.075, .125, .03, .75), "needle": (.028, .062, .03, .8)}   # colour, roughness
 
 
 def materials():
@@ -141,6 +142,8 @@ def materials():
     for m in manifest():
         for g in read_glb(f"{MODELS}/{m['file']}")["materials"]:
             seen.setdefault((prefix(m), g["name"]), g)
+    for n, (r, g, b, rough) in PLANTS.items():
+        seen[("M_", n)] = dict(pbrMetallicRoughness=dict(baseColorFactor=[r, g, b, 1], roughnessFactor=rough, metallicFactor=0))
     for (pre, name), g in seen.items():
         i = asset(pre + name, MAT, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(i, model)
@@ -176,6 +179,16 @@ def models():
         unreal.log(f"EARTHLOG model {m['name']}")
 
 
+def trees():
+    folder = BAKED + "/trees"
+    for f in sorted(os.listdir(folder)):
+        n = f[:-4]
+        if NAMES and n not in NAMES:
+            continue
+        if not unreal.EarthImport.import_glb(f"{folder}/{f}", "/Game/Models", "SM_" + n, MAT + "/M_", False, True):
+            raise RuntimeError(f"{n} did not import")
+
+
 def city():
     c = unreal.TextureCompressionSettings
     for t in json.load(open(BAKED + "/city.json"))["tiles"]:
@@ -198,6 +211,6 @@ def city():
 
 
 for step in ONLY:
-    {"textures": textures, "materials": materials, "models": models, "city": city}[step]()
+    {"textures": textures, "materials": materials, "models": models, "trees": trees, "city": city}[step]()
     unreal.log(f"EARTHLOG {step} ready")
 unreal.log("EARTH ASSETS DONE")

@@ -5,7 +5,9 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -116,6 +118,18 @@ void AEarthCity::LoadTile(const FString& Id)
 		if (T->TryGetArrayField(Key, List)) for (const auto& V : *List) Do(V->AsObject());
 	};
 	Each(TEXT("models"), [&](const TSharedPtr<FJsonObject>& O) { Place(O->GetStringField(TEXT("name")), At(O), O->GetNumberField(TEXT("yaw")), Vec(O->GetArrayField(TEXT("scale"))), (uint32)O->GetNumberField(TEXT("seed"))); });
+	// Leaves from late April to the end of October. Three shapes of each kind, turned at random.
+	int32 Month = FDateTime::Now().GetMonth();
+	FParse::Value(FCommandLine::Get(), TEXT("EarthMonth="), Month);
+	const bool bBare = Month < 5 || Month > 10;
+	Each(TEXT("trees"), [&](const TSharedPtr<FJsonObject>& O)
+	{
+		const FVector P = At(O);
+		const int32 Kind = FMath::Clamp(int32(O->GetNumberField(TEXT("kind"))), 0, 3);
+		const uint32 Seed = GetTypeHash(FIntPoint(int32(P.X), int32(P.Y)));
+		const float S = O->GetNumberField(TEXT("scale"));
+		Place(FString::Printf(TEXT("tree_%d_%d%s"), Kind, Seed % 3, bBare && Kind < 2 ? TEXT("_bare") : TEXT("")), P, (Seed / 3) % 360, FVector(S, S, S * (.9f + .2f * ((Seed / 1000) % 100) / 100.f)), Seed);
+	});
 	Each(TEXT("lamps"), [&](const TSharedPtr<FJsonObject>& O) { Place(TEXT("street_light"), At(O), O->GetNumberField(TEXT("yaw")), FVector::OneVector, 0); });
 	Each(TEXT("parked"), [&](const TSharedPtr<FJsonObject>& O)
 	{

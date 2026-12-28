@@ -11,6 +11,7 @@
 #define SHINGLE 4.
 #define PLASTER 5.
 #define SAND 6.
+#define BARK 7.
 
 static float3 vW, uCam;                                    // set by EARTH_START in every material
 static float uWet, uSnow, uNight, uLate, uWinter;

@@ -142,6 +142,8 @@ struct FMaker
 		B.bUseFullPrecisionUVs = Channels > 1;   // Walls keep metres in their UVs.
 		FMeshNaniteSettings Nanite = Mesh->GetNaniteSettings();
 		Nanite.bEnabled = bNanite;
+		const bool bTree = Name.StartsWith(TEXT("SM_tree_"));
+		if (bTree) Nanite.ShapePreservation = ENaniteShapePreservation::PreserveArea;   // Twigs grow thicker with distance; otherwise the crown fades away.
 		Mesh->SetNaniteSettings(Nanite);
 		Mesh->GetStaticMaterials().Reset();
 		for (const FString& Slot : Order)
@@ -155,6 +157,15 @@ struct FMaker
 		Mesh->CommitMeshDescription(0);
 		Mesh->CreateBodySetup();
 		Mesh->GetBodySetup()->CollisionTraceFlag = CTF_UseComplexAsSimple;
+		if (bTree)   // Bump into the trunk only.
+		{
+			UBodySetup* Body = Mesh->GetBodySetup();
+			Body->CollisionTraceFlag = CTF_UseSimpleAsComplex;
+			Body->AggGeom.EmptyElements();
+			FKSphylElem Trunk(22.f, 400.f);
+			Trunk.Center = FVector(0, 0, 200);
+			Body->AggGeom.SphylElems.Add(Trunk);
+		}
 		Mesh->Build(true);
 		Package->MarkPackageDirty();
 		FSavePackageArgs Args;
