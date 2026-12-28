@@ -123,7 +123,9 @@ export function waterMaterial() {
 }
 export const bankMaterial = () => patch(new THREE.MeshStandardMaterial({ color: 0x6e6a62, roughness: 0.95, side: THREE.DoubleSide }), 'bank', { color: 'vec4 n=texture2D(uNoise,vec2(vW.x+vW.z,vW.y*2.)*.21), n2=texture2D(uNoise,(vW.xz+vW.y)*.9); diffuseColor.rgb*=.45+.7*n.b+.4*(n2.b-.5);' });
 /** Cars, people, signs: ordinary materials that also catch the street lamps. */
-export const lit = (mat, key = 'lit', extra = {}) => patch(mat, key, extra);
+export const lit = (mat, key = 'lit', extra = {}) => patch(mat, key, { ...extra, calm: true });
+/** Lamps on cars: instance colour black means switched off. */
+export const lamp = (mat, key) => patch(mat, key, { color: '\n#ifdef USE_COLOR\n diffuseColor.rgb=diffuse; totalEmissiveRadiance*=vColor.r;\n#endif\n' });
 
 /** Materials that arrive inside a delivered building or street object keep their own colour. `reach` hides copies beyond MODEL_REACH. */
 export function modelMaterial(src, name, reach) {

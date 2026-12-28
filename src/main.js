@@ -44,8 +44,14 @@ class Game {
     w.setOrigin(lon, lat); this.input = createInput($('view'), { use: () => this.use(), camera: () => { this.player.first = !this.player.first; this.player.snap = true; }, menu: () => this.menu(), horn: () => { if (this.player.mode !== 'foot') this.audio.horn(); }, digit: (n) => this.ui.digit(n), any: () => this.audio.start(), talking: () => !!this.ui.opts, driving: () => this.player.mode === 'car' || this.player.mode === 'bike' }); this.hook(); this.setupMenu();
     step('Building the streets around you', 35); await new Promise((res, rej) => { const t0 = performance.now(); const tick = () => { w.stream({ x: 0, y: 0, z: 0 }, 0); const n = [...w.tiles.values()].filter((t) => t.ready).length; step('Building the streets around you', 35 + Math.min(55, n * 14)); if (w.centreReady && (n > 3 || performance.now() - t0 > 9000)) res(); else if (performance.now() - t0 > 60000) rej(new Error('The map data did not arrive.')); else setTimeout(tick, 120); }; tick(); });
     this.standSomewhere(); if (w.tileAt(0, 0)?.src === 'missing') this.ui.note('The live map service did not answer, so only the land is here. Try again in a minute, or explore Kenosha.', '', 12000);
-    step('Ready', 100); this.applyWeather(); $('hud').hidden = false; $('load').classList.add('done'); this.clock = performance.now(); this.renderer.setAnimationLoop(params.has('still') ? null : () => this.frame()); setInterval(() => this.refresh(), 600000); setInterval(() => this.applyWeather(), 30000);
+    step('Warming up', 95); this.applyWeather(); await this.warmUp();
+    step('Ready', 100); $('hud').hidden = false; $('load').classList.add('done'); this.clock = performance.now(); this.renderer.setAnimationLoop(params.has('still') ? null : () => this.frame()); setInterval(() => this.refresh(), 600000); setInterval(() => this.applyWeather(), 30000);
     this.quests.add(0); this.ui.note(this.input.touch ? 'Drag to look. Use the stick to walk.' : 'Click to look around. W A S D to move, E to talk or get in a car, M for the menu.', '', 9000); window.earth = this; document.documentElement.dataset.ready = '1';
+  }
+  /** Compiles every shader now, so none stalls the first drive. */
+  async warmUp() {
+    const r = this.renderer; r.setRenderTarget(this.comp ? this.comp.passes[0].rt : null);
+    const done = r.compileAsync(this.scene, this.camera).catch((e) => console.warn('shaders', e)); r.setRenderTarget(null); await Promise.race([done, new Promise((res) => setTimeout(res, 10000))]); this.frame(0.03); // the first frame adds shadows and effects
   }
   setupRenderer() {
     const q = this.quality, r = (this.renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: q === 0, powerPreference: 'high-performance', reversedDepthBuffer: true })); r.toneMapping = THREE.NeutralToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false; this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(62, 1, 0.15, 60000); this.sky = new Sky(r, this.scene);

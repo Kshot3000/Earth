@@ -43,7 +43,7 @@ vec3 lampLight(vec3 w){ vec2 q=(w.xz-uLightR.xy)/uLightR.z; if(q.x<0.||q.y<0.||q
 `;
 
 /** Patch a standard material: adds world position, the shared uniforms and custom code. */
-export function patch(mat, key, { vertHead = '', vert = '', fragHead = '', color = '', rough = '', normal = '', emissive = '', uniforms = {} } = {}) {
+export function patch(mat, key, { vertHead = '', vert = '', fragHead = '', color = '', rough = '', normal = '', emissive = '', calm = false, uniforms = {} } = {}) {
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform float uTime; uniform vec3 uCam; uniform vec2 uWind;\n${vertHead}`)
@@ -53,7 +53,8 @@ export function patch(mat, key, { vertHead = '', vert = '', fragHead = '', color
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n roughnessFactor=cRough; ${rough}`)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor=cMetal;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n normal=normalize(normal+(viewMatrix*vec4(cBump,0.)).xyz); ${normal}`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance+=cEmis+diffuseColor.rgb*lampLight(vW); ${emissive}`);
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance+=cEmis+diffuseColor.rgb*lampLight(vW); ${emissive}`)
+      .replace('#include <opaque_fragment>', `${calm ? 'float hi_=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)); if(hi_>1.)outgoingLight*=(1.+(hi_-1.)/(1.+(hi_-1.)*.8))/hi_;' : ''} // a low sun on polished paint must not bloom over the whole car\n#include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => key; return mat;
 }

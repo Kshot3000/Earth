@@ -99,9 +99,10 @@ export function buildTile(f, grid, S, tx, ty, opt) {
     const road = near(cx, cz, 75), seed = hash2(Math.round((cx * 2 * Q) / S) + tx * 7919, Math.round((cz * 2 * Q) / S) + ty * 104729), fit = fitModel(b, H, road, seed, opt.models, sideStreet), n0 = swap.n;
     const info = addBuilding(fit ? swap : cells[cj * CELLS + ci], b, H, road, seed, opt.models);
     if (fit) { for (let i = n0; i < swap.n; i++) swapAt.push(fit.x, fit.z); models.push(fit); } else if (info.model) { if (info.model.name === 'pier_light' && opt.waterLevel != null) info.model.y = Math.max(info.model.y, opt.waterLevel - 0.3); models.push(info.model); }
-    if (b.kind !== 'canopy') solids.push(info); info.road = road; if (info.door) yards.push(info);
+    if (b.kind !== 'canopy') solids.push(info); if (fit) info.porch = null; info.road = road; if (info.door) yards.push(info);
   }
   const cars = [], signs = signsFor(solids, f.places, H);
+  for (const s of [...solids]) if (s.porch) solids.push({ ring: s.porch, base: s.base, top: s.base + 3, wheels: true }); // cars bump into porches, people walk up to the door
   for (const y of yards) { // front walks, driveways and the car on them
     const d = y.door, rd = near(d.x, d.z, 45); if (!rd || y.kind === 'garage' && y.area > 200) continue; const [, , dist, half] = rd;
     if (y.kind === 'house' && dist - half < 30) { const e = dist - half - 0.2; pave.quad(d.x + d.nz * 0.55, d.z - d.nx * 0.55, d.x - d.nz * 0.55, d.z + d.nx * 0.55, d.x + d.nx * e - d.nz * 0.55, d.z + d.nz * e + d.nx * 0.55, d.x + d.nx * e + d.nz * 0.55, d.z + d.nz * e - d.nx * 0.55, [160, 156, 148, 255]); }

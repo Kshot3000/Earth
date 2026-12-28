@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { lit, modelMaterial } from '../render/materials.js';
+import { lit, lamp, modelMaterial } from '../render/materials.js';
 import { DELIVERED } from '../render/furniture.js';
 import { FITS } from '../worker/buildings.js';
 
@@ -11,7 +11,7 @@ export const MAT = {
   paint: lit(new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.06 }), 'paint', { color: 'diffuseColor.rgb*=1.-.25*smoothstep(.55,.8,texture2D(uNoise,vW.xz*.4+vW.y).g)*.4;' }),
   glass: lit(std({ color: 0x0a0d10, roughness: 0.05, metalness: 0.5 }), 'glass'), trim: lit(std({ color: 0x17181a, roughness: 0.6 }), 'trim'), tire: lit(std({ color: 0x101011, roughness: 0.92 }), 'tire'),
   window: lit(std({ color: 0x0a0d10, roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.48, depthWrite: false }), 'window'), // glass on models that have an interior
-  rim: lit(std({ color: 0xa8abb0, roughness: 0.3, metalness: 0.85 }), 'rim'), light_front: std({ color: 0xdfe6ea, roughness: 0.15, emissive: 0xfff1d6, emissiveIntensity: 0.05 }), light_rear: std({ color: 0x5a0808, roughness: 0.25, emissive: 0xff1408, emissiveIntensity: 0.05 }),
+  rim: lit(std({ color: 0xa8abb0, roughness: 0.3, metalness: 0.85 }), 'rim'), light_front: lamp(std({ color: 0xdfe6ea, roughness: 0.15, emissive: 0xfff1d6, emissiveIntensity: 0.05 }), 'lamp-front'), light_rear: lamp(std({ color: 0x5a0808, roughness: 0.25, emissive: 0xff1408, emissiveIntensity: 0.05 }), 'lamp-rear'),
 };
 export const setHeadlights = (night) => { MAT.light_front.emissiveIntensity = 0.05 + night * 9; MAT.light_rear.emissiveIntensity = 0.08 + night * 2.2; };
 export const COLORS = [0xdcdedf, 0x16181a, 0x8b9094, 0x55595e, 0x7a1518, 0x1f3a5f, 0x2f4a38, 0xb8b2a4, 0x3c4650, 0xc4c8cc, 0x5b2a20, 0xf0f0ee];
@@ -122,15 +122,16 @@ export class Fleet {
     this.sets = {}; this.M = new THREE.Matrix4(); this.W = new THREE.Matrix4(); this.c = new THREE.Color();
     const mk = (geo, mat, n, shadow) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; scene.add(m); return m; };
     for (const k of TRAFFIC) { const v = models[k], hi = Object.entries(v.parts).filter(([, g]) => g).map(([r, g]) => [r, mk(g, v.mats?.[r] || MAT[r], max, r === 'paint' || r === 'trim')]), lo = v.lod && Object.entries(v.lod.parts).filter(([, g]) => g).map(([r, g]) => [r, mk(g, r === 'window' ? MAT.glass : v.lod.mats?.[r] || MAT[r], max, r === 'paint')]); this.sets[k] = { v, hi, lo, wheels: ['tire', 'rim'].filter((r) => v.wheel?.[r]).map((r) => mk(v.wheel[r], MAT[r], max * 4, false)), n: 0, nl: 0, nw: 0, nd: 0, driver: v.seat && mk(DRIVER, DRIVER_MAT, 40, false) }; }
-    this.max = max;
+    this.max = max; for (const s of Object.values(this.sets)) for (const [r, m] of [...s.hi, ...(s.lo || [])]) if (/paint|light/.test(r)) m.setColorAt(0, ON); // so the right shader is made while loading
   }
   begin(cam) { this.cam = cam; for (const s of Object.values(this.sets)) s.n = s.nl = s.nw = s.nd = 0; }
   add(type, matrix, color, roll = 0, steer = 0, driven = false) {
     const s = this.sets[type], e = matrix.elements, d = Math.hypot(e[12] - this.cam.x, e[13] - this.cam.y, e[14] - this.cam.z), low = s.lo && d > 32, i = low ? s.nl : s.n; if (i >= this.max) return; if (low) s.nl++; else s.n++;
-    for (const [r, m] of low ? s.lo : s.hi) { m.setMatrixAt(i, matrix); if (r === 'paint') m.setColorAt(i, this.c.set(color)); }
+    for (const [r, m] of low ? s.lo : s.hi) { m.setMatrixAt(i, matrix); if (r === 'paint') m.setColorAt(i, this.c.set(color)); else if (r === 'light_front' || r === 'light_rear') m.setColorAt(i, driven ? ON : OFF); }
     if (driven && !low && s.driver && s.nd < 40) s.driver.setMatrixAt(s.nd++, this.W.makeTranslation(...s.v.seat).premultiply(matrix));
     if (d < 160 && !(low && s.v.lod.wheels.length === 0)) s.v.wheels.forEach((w, k) => { this.W.makeRotationY(k < 2 ? steer : 0); if (w.x < 0) this.W.multiply(R180); this.W.multiply(RX.makeRotationX(w.x < 0 ? -roll : roll)); this.W.setPosition(w.x, w.y, w.z); this.W.premultiply(matrix); for (const m of s.wheels) m.setMatrixAt(s.nw, this.W); s.nw++; });
   }
   end() { for (const s of Object.values(this.sets)) { for (const [n, l] of [[s.n, s.hi], [s.nl, s.lo || []]]) for (const [, m] of l) { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } if (s.driver) { s.driver.count = s.nd; s.driver.visible = s.nd > 0; s.driver.instanceMatrix.needsUpdate = true; } for (const m of s.wheels) { m.count = s.nw; m.visible = s.nw > 0; m.instanceMatrix.needsUpdate = true; } } }
 }
+const ON = new THREE.Color(1, 1, 1), OFF = new THREE.Color(0, 0, 0); // lamps of driven and parked cars
 const R180 = new THREE.Matrix4().makeRotationY(Math.PI), RX = new THREE.Matrix4();

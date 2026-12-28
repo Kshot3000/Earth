@@ -6,7 +6,7 @@ import { rng } from '../geo.js';
 export const KIND = { house: 0, garage: 1, apartment: 2, retail: 3, civic: 4, industrial: 5, church: 6, school: 7, barn: 8, canopy: 9, lighthouse: 10 };
 const FLAT = 20, SHINGLE = 21, METAL = 22, PLAIN = 23, LAMP = 24;
 const SIDING = [[226, 224, 216], [205, 208, 206], [178, 188, 194], [214, 204, 180], [168, 178, 160], [150, 160, 172], [198, 184, 160], [232, 230, 226], [140, 148, 152], [186, 172, 150], [122, 134, 124], [212, 212, 208]];
-const BRICK = [[138, 94, 80], [150, 103, 86], [176, 146, 118], [122, 82, 72], [196, 174, 142], [108, 76, 68]];
+const BRICK = [[138, 94, 80], [150, 103, 86], [176, 146, 118], [122, 82, 72], [196, 174, 142], [116, 78, 68]];
 const STONE = [[192, 184, 168], [176, 170, 160], [206, 200, 186], [160, 152, 140]];
 const PANEL = [[196, 198, 198], [172, 176, 178], [208, 204, 194], [150, 158, 164], [186, 180, 166]];
 const ROOF = [[74, 70, 68], [92, 84, 76], [64, 66, 70], [104, 88, 74], [84, 78, 80], [58, 56, 56], [110, 96, 84]];
@@ -124,24 +124,26 @@ export function addBuilding(m, b, H, toRoad, seed, fixed) {
     if (canopy) { for (const [u, w] of [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < n; i += 2) { x0 = Math.min(x0, ring[i]); x1 = Math.max(x1, ring[i]); z0 = Math.min(z0, ring[i + 1]); z1 = Math.max(z1, ring[i + 1]); } const x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * w; if (inside(x, z, ring)) m.box(x, lo - 0.2, z, 0.4, y0 - lo + 0.2, 0.4, 1, 0, [PLAIN, 0, 1, 1], [200, 200, 200]); } }
     else if (area > 220) for (let u = Math.min(9, 1 + Math.floor(area / 600)); u > 0; u--) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < n; i += 2) { x0 = Math.min(x0, ring[i]); x1 = Math.max(x1, ring[i]); z0 = Math.min(z0, ring[i + 1]); z1 = Math.max(z1, ring[i + 1]); } const x = x0 + (x1 - x0) * (0.15 + r() * 0.7), z = z0 + (z1 - z0) * (0.15 + r() * 0.7); if (inside(x + 1.5, z, ring) && inside(x - 1.5, z, ring)) m.box(x, top, z, 1.6 + r() * 1.6, 1 + r() * 0.8, 1.5 + r(), 1, 0, [METAL, r(), 1, 1], [176, 178, 178]); }
   }
-  if (door && (kind === 'house')) porch(m, door, floor, lo, s1, s2, roofCol);
+  const porchRing = door && kind === 'house' && porch(m, door, floor, lo, s1, s2, roofCol);
   if (door && kind === 'retail' && s2 < 0.6 && door.l > 5) { // awning
     const c = pick([[130, 34, 34], [30, 66, 50], [36, 48, 82], [60, 58, 56], [150, 120, 60]], s3), y = floor + 3.1, d = 1.3, { ax, az, bx, bz, nx, nz } = door, f = 0.06; const A = [ax + (bx - ax) * f, az + (bz - az) * f], B = [bx + (ax - bx) * f, bz + (az - bz) * f];
     m.face([[B[0] + nx * d, y - 0.5, B[1] + nz * d], [A[0] + nx * d, y - 0.5, A[1] + nz * d], [A[0], y + 0.3, A[1]], [B[0], y + 0.3, B[1]]], [PLAIN, 0.2, 1, 1], c);
     m.face([[B[0] + nx * d, y - 0.75, B[1] + nz * d], [A[0] + nx * d, y - 0.75, A[1] + nz * d], [A[0] + nx * d, y - 0.5, A[1] + nz * d], [B[0] + nx * d, y - 0.5, B[1] + nz * d]], [PLAIN, 0.2, 1, 1], c);
   }
-  return { ring, base, top, kind, cx, cz, door, area, seed: s1 };
+  return { ring, base, top, kind, cx, cz, door, area, seed: s1, porch: door && kind === 'house' ? porchRing : null };
 }
 
 function porch(m, d, floor, lo, s1, s2, roof) {
   const w = Math.min(d.l * (s1 < 0.5 ? 0.95 : 0.45), 7), dep = s1 < 0.7 ? 1.9 : 1.2, dx = -d.nz, dz = d.nx, x = d.x + (d.nx * dep) / 2, z = d.z + (d.nz * dep) / 2, wood = [PLAIN, 0.4, 1, 1], white = [218, 216, 210];
   m.box(x, lo - 0.3, z, w, floor - lo + 0.28, dep, dx, dz, wood, [150, 146, 138]);
   m.box(d.x + d.nx * (dep + 0.3), lo - 0.3, d.z + d.nz * (dep + 0.3), 1.3, (floor - lo) / 2 + 0.3, 0.6, dx, dz, wood, [158, 154, 148]);
-  if (s2 > 0.85) return;
+  const A = (a, o) => [x + dx * a * (w / 2) + d.nx * o * (dep / 2), z + dz * a * (w / 2) + d.nz * o * (dep / 2)], ring = [...A(-1, 1), ...A(1, 1), ...A(1, -1), ...A(-1, -1)];
+  if (s2 > 0.85) return ring;
   const y = floor + 2.45; for (const s of w > 4.5 ? [-1, -0.33, 0.33, 1] : [-1, 1]) m.box(x + dx * s * (w / 2 - 0.12) + d.nx * (dep / 2 - 0.12), floor - 0.05, z + dz * s * (w / 2 - 0.12) + d.nz * (dep / 2 - 0.12), 0.14, 2.5, 0.14, dx, dz, wood, white);
   m.box(x, y, z, w + 0.4, 0.16, dep + 0.3, dx, dz, wood, white, true);
   const P = (a, o, yy) => [d.x + dx * a + d.nx * o, yy, d.z + dz * a + d.nz * o], h = w / 2 + 0.25;
   m.face([P(-h, dep + 0.2, y + 0.16), P(h, dep + 0.2, y + 0.16), P(h, 0, y + 0.75), P(-h, 0, y + 0.75)], [SHINGLE, 0.3, 1, 1], roof);
+  return ring;
 }
 
 /** Kenosha's red north pier light, about 15 m tall. */
