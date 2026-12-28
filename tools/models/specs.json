@@ -741,9 +741,9 @@
  },
  "cape_cod": {
   "size": {
-   "length": 11,
+   "length": 11.2,
    "width": 9,
-   "height": 6.6
+   "height": 7.05
   },
   "max_tris": 4000,
   "nodes": [

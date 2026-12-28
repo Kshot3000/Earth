@@ -654,6 +654,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "cape_cod",
+      "file": "cape_cod.glb",
+      "kind": "building",
+      "size": [
+        9.06,
+        7.06,
+        11.38
+      ],
+      "triangles": 2194,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
