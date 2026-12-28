@@ -1514,6 +1514,48 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "garage_long",
+      "file": "garage_long.glb",
+      "kind": "building",
+      "size": [
+        4.77,
+        3.26,
+        13.29
+      ],
+      "triangles": 906,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "chain_fence",
+      "file": "chain_fence.glb",
+      "kind": "street",
+      "size": [
+        3.04,
+        3.0,
+        0.1
+      ],
+      "triangles": 248,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "tennis_net",
+      "file": "tennis_net.glb",
+      "kind": "street",
+      "size": [
+        12.82,
+        1.07,
+        0.1
+      ],
+      "triangles": 484,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
