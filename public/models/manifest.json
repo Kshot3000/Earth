@@ -1178,6 +1178,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "house_notch_back",
+      "file": "house_notch_back.glb",
+      "kind": "building",
+      "size": [
+        14.79,
+        5.21,
+        15.78
+      ],
+      "triangles": 1474,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
