@@ -755,9 +755,9 @@
  },
  "cottage": {
   "size": {
-   "length": 9,
-   "width": 8,
-   "height": 5
+   "length": 9.3,
+   "width": 8.1,
+   "height": 5.05
   },
   "max_tris": 4000,
   "nodes": [
@@ -797,9 +797,9 @@
  },
  "shop_single": {
   "size": {
-   "length": 18,
-   "width": 10,
-   "height": 5
+   "length": 19.3,
+   "width": 10.15,
+   "height": 5.2
   },
   "max_tris": 4000,
   "nodes": [
