@@ -420,6 +420,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "fishing_boat",
+      "file": "fishing_boat.glb",
+      "kind": "street",
+      "size": [
+        3.7,
+        5.2,
+        10.85
+      ],
+      "triangles": 4970,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
