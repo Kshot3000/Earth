@@ -10,7 +10,7 @@ const std = (o) => new THREE.MeshStandardMaterial(o);
 export const MAT = {
   paint: lit(new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.06 }), 'paint', { color: 'diffuseColor.rgb*=1.-.25*smoothstep(.55,.8,texture2D(uNoise,vW.xz*.4+vW.y).g)*.4;' }),
   glass: lit(std({ color: 0x0a0d10, roughness: 0.05, metalness: 0.5 }), 'glass'), trim: lit(std({ color: 0x17181a, roughness: 0.6 }), 'trim'), tire: lit(std({ color: 0x101011, roughness: 0.92 }), 'tire'),
-  window: lit(std({ color: 0x0a0d10, roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.48, depthWrite: false }), 'window'), // glass on models that have an interior
+  window: lit(std({ color: 0x0b1013, roughness: 0.04, metalness: 0.45, transparent: true, depthWrite: false }), 'window', { color: 'diffuseColor.a=mix(.7,.96,pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.));' }), pane: lit(std({ color: 0x0a0d10, roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.35, depthWrite: false }), 'pane'), // glass on models that have an interior
   rim: lit(std({ color: 0xa8abb0, roughness: 0.3, metalness: 0.85 }), 'rim'), light_front: lamp(std({ color: 0xdfe6ea, roughness: 0.15, emissive: 0xfff1d6, emissiveIntensity: 0.05 }), 'lamp-front'), light_rear: lamp(std({ color: 0x5a0808, roughness: 0.25, emissive: 0xff1408, emissiveIntensity: 0.05 }), 'lamp-rear'),
 };
 export const setHeadlights = (night) => { MAT.light_front.emissiveIntensity = 0.05 + night * 9; MAT.light_rear.emissiveIntensity = 0.08 + night * 2.2; };
@@ -94,7 +94,7 @@ export const TRAFFIC = ['sedan', 'suv', 'pickup', 'hatchback', 'van', 'bus'];
 const LANDMARK = /light/; // seen from anywhere, so never swapped for a plain building
 function fixedModel(scene, m) { // one mesh per material, nothing moves
   scene.updateMatrixWorld(true); const by = {}; scene.traverse((o) => { if (!o.isMesh) return; const n = String(o.material.name || 'trim').replace(/\.\d+$/, ''); (by[n] ||= { src: o.material, geos: [] }).geos.push(strip(o.geometry.clone().applyMatrix4(o.matrixWorld))); });
-  return { size: m.size, landmark: LANDMARK.test(m.name), kind: m.kind, parts: Object.entries(by).map(([n, p]) => ({ name: n, geo: mergeGeometries(p.geos), mat: m.kind === 'street' && n === 'glass' ? MAT.window : modelMaterial(p.src, n, m.kind === 'building' && !LANDMARK.test(m.name)) })) };
+  return { size: m.size, landmark: LANDMARK.test(m.name), kind: m.kind, parts: Object.entries(by).map(([n, p]) => ({ name: n, geo: mergeGeometries(p.geos), mat: m.kind === 'street' && n === 'glass' ? MAT.pane : modelMaterial(p.src, n, m.kind === 'building' && !LANDMARK.test(m.name)) })) };
 }
 export async function loadModels(base) {
   const M = {}; for (const k of TRAFFIC) M[k] = loft(SHAPES[k]); M.plane = plane(); M.airliner = airliner(); M.bicycle = bicycle(); M.fixed = {};

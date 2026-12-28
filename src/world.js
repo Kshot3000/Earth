@@ -36,6 +36,16 @@ export class World {
   city(tx, ty) { return this.cities.find((c) => tx >= c.tiles[0] && ty >= c.tiles[1] && tx <= c.tiles[2] && ty <= c.tiles[3]); }
   ask(z, x, y, S, city) { return new Promise((res) => { const id = ++this.seq, w = this.workers.reduce((a, b) => (b.busy < a.busy ? b : a)); w.busy++; this.pending.set(id, res); w.postMessage({ id, z, x, y, S, baked: city && new URL(`data/${city.id}`, document.baseURI).href, waterLevel: city?.waterLevel, lat: this.frame.lat, dry: isDry(this.frame.lon, this.frame.lat), models: this.modelSizes(z, x, y) }); }); }
 
+  /** Once the player is moving about, new map pieces take turns, one step per frame, so none of them holds up the picture. */
+  turn() {
+    if (!this.centreReady) return Promise.resolve();
+    return (this.queue = (this.queue || Promise.resolve()).then(() => new Promise((res) => { const late = setTimeout(res, 100); requestAnimationFrame(() => { clearTimeout(late); res(); }); })));
+  }
+  /** Adds a mesh and draws it once even off screen, so its data reaches the graphics card now and not when the player turns. */
+  place(t, m) { m.frustumCulled = false; m.onAfterRender = () => { m.frustumCulled = true; m.onAfterRender = () => {}; }; t.group.add(m); m.updateMatrixWorld(); }
+
+  async trickle(t, k, list) { if (!this.centreReady) return list.forEach((m) => m.isMesh && m.frustumCulled && this.place(t, m)); for (const m of list) m.visible = false; for (let i = 0; i < list.length; i += 3) { await this.turn(); if (this.tiles.get(k) !== t) return; for (const m of list.slice(i, i + 3)) { m.visible = true; if (m.isMesh && m.frustumCulled) this.place(t, m); } } }
+
   /** Load what is close, forget what is far. */
   stream(pos, altitude) {
     const f = this.frame, tx = Math.floor(f.ox + pos.x / f.S), ty = Math.floor(f.oy + pos.z / f.S), want = new Set(), R = 1;
@@ -55,17 +65,20 @@ export class World {
     const [tx, ty] = k.split('/').map(Number), f = this.frame, S = f.S, [x, z] = f.tileOrigin(tx, ty), t = { k, tx, ty, x, z, S, ready: false, group: new THREE.Group() }; this.tiles.set(k, t);
     const { out, src, error } = await this.ask(Z, tx, ty, S, this.city(tx, ty)); if (this.tiles.get(k) !== t) return; if (error) { console.warn('tile', k, error); this.status.missing++; } if (!out) { this.tiles.delete(k); return; }
     t.src = src; Object.assign(t, { grid: out.grid, H: sampler(out.grid, S), trees: out.trees, lamps: out.lamps, signals: out.signals, stops: out.stops, cars: out.cars, edges: out.edges, places: out.places, runways: out.runways, footways: out.footways, waters: out.waters, beaches: out.beaches, misc: out.misc, signs: out.signs, deckList: out.deckList });
-    t.group.position.set(x, 0, z); this.flatten(t, out, 1024);
-    t.ground = groundMaterial(t.tex.texture, S); const g = new THREE.Mesh(geo({ position: [out.terrain.pos, 3], normal: [out.terrain.nor, 4, true] }, out.terrain.idx), t.ground); g.receiveShadow = true; t.group.add(g); this.addWater(t, out.water);
+    const gone = async () => { await this.turn(); return this.tiles.get(k) !== t; };
+    if (await gone()) return; t.group.position.set(x, 0, z); t.group.updateMatrixWorld(); this.flatten(t, out, 1024); if (await gone()) return;
+    t.ground = groundMaterial(t.tex.texture, S); const g = new THREE.Mesh(geo({ position: [out.terrain.pos, 3], normal: [out.terrain.nor, 4, true] }, out.terrain.idx), t.ground); g.receiveShadow = true; this.place(t, g); this.addWater(t, out.water); this.scene.add(t.group);
     t.wall = buildingMaterial(S, x, z); t.swapWall = buildingMaterial(S, x, z, true); t.models = out.models || [];
-    for (const b of [...out.buildings, out.decks, out.swap]) { if (!b.idx.length) continue; const nor = new Int8Array((b.nor.length / 3) * 4); for (let i = 0, j = 0; i < b.nor.length; i += 3, j += 4) { nor[j] = b.nor[i]; nor[j + 1] = b.nor[i + 1]; nor[j + 2] = b.nor[i + 2]; } const m = new THREE.Mesh(geo({ position: [b.pos, 3], normal: [nor, 4, true], aF: [b.uv, 2], aI: [b.info, 4], aC: [b.col, 3, true], ...(b.at && { aAt: [b.at, 2] }) }, b.idx), b.at ? t.swapWall : t.wall); m.castShadow = !b.at; m.receiveShadow = true; m.geometry.computeBoundingSphere(); t.group.add(m); }
-    this.indexSolids(t, out.solids); t.group.traverse((o) => { o.updateMatrixWorld(); }); this.scene.add(t.group); t.ready = true; this.version++; this.near.x = this.mid.x = 1e9; this.onTile?.(t);
+    for (const b of [...out.buildings, out.decks, out.swap]) { if (!b.idx.length) continue; if (await gone()) return; const nor = new Int8Array((b.nor.length / 3) * 4); for (let i = 0, j = 0; i < b.nor.length; i += 3, j += 4) { nor[j] = b.nor[i]; nor[j + 1] = b.nor[i + 1]; nor[j + 2] = b.nor[i + 2]; } const m = new THREE.Mesh(geo({ position: [b.pos, 3], normal: [nor, 4, true], aF: [b.uv, 2], aI: [b.info, 4], aC: [b.col, 3, true], ...(b.at && { aAt: [b.at, 2] }) }, b.idx), b.at ? t.swapWall : t.wall); m.castShadow = !b.at; m.receiveShadow = true; m.geometry.computeBoundingSphere(); this.place(t, m); }
+    if (await gone()) return; this.indexSolids(t, out.solids); t.group.updateMatrixWorld(true); t.ready = true; this.version++; const own = t.group.children.length; this.onTile?.(t);
+    this.trickle(t, k, t.group.children.slice(own)); // trees and signs, a few at a time
+    for (const c of [this.near, this.mid]) { const r = c.size / 2; if (c.x > x - r && c.z > z - r && c.x < x + S + r && c.z < z + S + r) c.x = 1e9; } // redraw a close-up only if this tile is in it
     const [lon, lat] = f.toLonLat(x + S / 2, z + S / 2); if (inUS(lon, lat)) this.photo(tx, ty, Z, 2, (tex) => { if (this.tiles.get(k) !== t) return tex.dispose(); t.photo = tex; for (const m of [t.ground, t.wall, t.swapWall]) { m.userData.img.value = tex; m.userData.has.value = 1; } });
   }
   async loadFar(k) {
     const [tx, ty] = k.split('/').map(Number), f = this.frame, S = f.S * 4, [x, z] = f.tileOrigin(tx * 4, ty * 4), t = { k, x, z, S, group: new THREE.Group(), ready: false }; this.far.set(k, t);
     const city = this.cities.find((c) => tx >= c.tiles[0] >> 2 && ty >= c.tiles[1] >> 2 && tx <= c.tiles[2] >> 2 && ty <= c.tiles[3] >> 2);
-    const { out } = await this.ask(FAR_Z, tx, ty, S, city); if (this.far.get(k) !== t || !out) return;
+    const { out } = await this.ask(FAR_Z, tx, ty, S, city); if (this.far.get(k) !== t || !out) return; await this.turn(); if (this.far.get(k) !== t) return;
     this.flatten(t, out, 512); t.ground = groundMaterial(t.tex.texture, S, true); const p = out.terrain.pos; for (let i = 1; i < p.length; i += 3) p[i] -= 1.5;
     t.group.position.set(x, 0, z); const g = new THREE.Mesh(geo({ position: [p, 3], normal: [out.terrain.nor, 4, true] }, out.terrain.idx), t.ground); t.group.add(g); this.addWater(t, out.water, -0.6); this.scene.add(t.group); t.ready = true;
     const [lon, lat] = f.toLonLat(x + S / 2, z + S / 2); if (inUS(lon, lat)) this.photo(tx, ty, FAR_Z, 2, (tex) => { if (this.far.get(k) !== t) return tex.dispose(); t.photo = tex; t.ground.userData.img.value = tex; t.ground.userData.has.value = 1; });
@@ -84,7 +97,7 @@ export class World {
     const r = this.renderer, old = r.getRenderTarget(), cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), tm = r.toneMapping; cam.up.set(0, 0, 1); cam.position.set(x, 100, z); cam.lookAt(x, 0, z); cam.updateMatrixWorld();r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(rt); r.setClearColor(new THREE.Color().setRGB(...(scene === this.lightScene ? [0, 0, 0] : this.base), THREE.LinearSRGBColorSpace), scene === this.lightScene ? 1 : 128 / 255); r.clear(); r.render(scene, cam); r.setRenderTarget(old); r.setClearColor(cc, ca); r.toneMapping = tm;
   }
   updateClips(pos) {
-    for (const [c, u] of [[this.near, U.uNearR], [this.mid, U.uMidR]]) if (Math.abs(pos.x - c.x) > c.step || Math.abs(pos.z - c.z) > c.step) { const px = c.size / c.rt.width; c.x = Math.round(pos.x / px) * px; c.z = Math.round(pos.z / px) * px; this.shoot(this.flat, c.cam, c.x, c.z, c.rt); u.value.set(c.x - c.size / 2, c.z - c.size / 2, c.size); }
+    for (const [c, u] of [[this.near, U.uNearR], [this.mid, U.uMidR]]) if (Math.abs(pos.x - c.x) > c.step || Math.abs(pos.z - c.z) > c.step) { const px = c.size / c.rt.width; c.x = Math.round(pos.x / px) * px; c.z = Math.round(pos.z / px) * px; this.shoot(this.flat, c.cam, c.x, c.z, c.rt); u.value.set(c.x - c.size / 2, c.z - c.size / 2, c.size); break; } // at most one a frame
   }
   /** `list` holds [x, z, radius, heading, r, g, b, beam] rows for this frame's lights. */
   updateLights(pos, n) { this.poolMesh.geometry.instanceCount = n; this.poolBuf.needsUpdate = true; this.shoot(this.lightScene, this.lightCam, pos.x, pos.z, this.lightRT); U.uLightR.value.set(pos.x - 210, pos.z - 210, 420); }

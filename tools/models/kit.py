@@ -31,6 +31,11 @@ MATS = {
     'siding':      ((.66, .66, .62), .7, 0, 0, 1),
     'shingle':     ((.065, .06, .058), .95, 0, 0, 1),
     'leaf':        ((.07, .16, .03), .9, 0, 0, 1),
+    'skin':        ((.62, .36, .24), .55, 0, 0, 1),       # people: the game recolours these five
+    'hair':        ((.06, .035, .02), .7, 0, 0, 1),
+    'jacket':      ((.03, .07, .13), .75, 0, 0, 1),
+    'trousers':    ((.035, .04, .055), .85, 0, 0, 1),
+    'shoes':       ((.02, .017, .015), .5, 0, 0, 1),
     'bark':        ((.10, .07, .045), .95, 0, 0, 1),
 }
 
@@ -159,6 +164,42 @@ class Model:
                 bm.faces.new(r)
         self._add(bm, mat, sharp=sharp)
 
+    def limb(self, rows, mat, seg=14, smooth=1, power=2.0, caps=True, sharp=70):
+        """A smooth skin round a body part, from the bottom ring to the top ring: legs, arms, torso, head, hair, shoes.
+        rows: list of (x, y, z, rx, ry): middle of the ring, half its depth (forward) and half its width (sideways).
+        smooth: extra rings between the rows. power 2 is an oval, 2.6 is a rounded box (shoes, chest).
+        Returns the skin, so that area() can colour parts of it."""
+        if LOD:
+            seg, smooth = max(5, seg // 3), 0
+            if len(rows) > 5:
+                rows = rows[:1] + rows[1:-1:2] + rows[-1:]
+        fine = []
+        for i in range(len(rows) - 1):
+            p = [rows[max(i - 1, 0)], rows[i], rows[i + 1], rows[min(i + 2, len(rows) - 1)]]
+            for k in range(smooth + 1):
+                t = k / (smooth + 1)
+                r = []
+                for a, b, c, d in zip(*p):
+                    v = .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)
+                    r.append(min(max(v, min(b, c)), max(b, c)))
+                fine.append(r)
+        fine.append(rows[-1])
+        bm, e, rings = bmesh.new(), 2 / power, []
+        for x, y, z, rx, ry in fine:
+            ring = []
+            for i in range(seg):
+                c, s = math.cos(2 * math.pi * i / seg), math.sin(2 * math.pi * i / seg)
+                ring.append(bm.verts.new((x + math.copysign(abs(c) ** e, c) * rx, y + math.copysign(abs(s) ** e, s) * ry, z)))
+            rings.append(ring)
+        for a, b in zip(rings, rings[1:]):
+            for i in range(seg):
+                j = (i + 1) % seg
+                bm.faces.new((a[i], a[j], b[j], b[i]))
+        if caps:
+            bm.faces.new(rings[0][::-1])
+            bm.faces.new(rings[-1])
+        return self._add(bm, mat, sharp=sharp)
+
     def rod(self, a, b, r, mat, r2=None, seg=10):
         """A round bar from point a to point b."""
         a, b = Vector(a), Vector(b)
@@ -166,6 +207,8 @@ class Model:
 
     def ball(self, x, y, z, sx, sy, sz, mat, seg=16):
         if LOD:
+            if max(sx, sy, sz) < .07:
+                return
             seg = 7
         bm = bmesh.new()
         bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=max(6, seg // 2), radius=.5, matrix=Matrix.Translation((x, y, z)) @ Matrix.Diagonal((sx, sy, sz, 1)))

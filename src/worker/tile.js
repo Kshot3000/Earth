@@ -174,7 +174,7 @@ export function buildTile(f, grid, S, tx, ty, opt) {
 /** Real business names go on the front of the building they are in. */
 function signsFor(solids, places, H) {
   const fronts = solids.filter((s) => s.door && s.door.l > 3 && !/house|garage|barn/.test(s.kind)), by = new Map();
-  for (const p of places) { const s = fronts.find((q) => Math.abs(q.cx - p.x) < 120 && Math.abs(q.cz - p.z) < 120 && inside(p.x, p.z, q.ring)); if (s) (by.get(s) || by.set(s, []).get(s)).push(p); }
+  for (const p of places) { const s = fronts.find((q) => Math.abs(q.cx - p.x) < 120 && Math.abs(q.cz - p.z) < 120 && inside(p.x, p.z, q.ring) && (q.kind !== 'church' || /church|worship|relig|temple|mosque|synagogue/.test(p.cat))); if (s) (by.get(s) || by.set(s, []).get(s)).push(p); }
   const out = [];
   for (const [s, list] of by) { const d = s.door, n = Math.max(1, Math.min(list.length, Math.floor(d.l / 6.5))), slot = d.l / n, ux = d.nz, uz = -d.nx; for (let i = 0; i < n; i++) { const o = (i + 0.5) * slot - d.l / 2, x = d.x + ux * o, z = d.z + uz * o; out.push({ t: list[i].name, x: x + d.nx * 0.12, y: H(x, z) + (s.top - s.base < 4.6 ? 2.95 : s.top - s.base > 6 ? 3.75 : 3.42), z: z + d.nz * 0.12, nx: d.nx, nz: d.nz, w: Math.min(slot - 0.6, 7.5) }); } }
   return out;
