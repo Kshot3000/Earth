@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Earth: exploring</title>
+<meta name="theme-color" content="#0f1518">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/src/ui/game.css">
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="load"><div class="blade" id="loadPlace">Finding the place</div><p id="loadStep">Reading the map</p><div class="bar"><i id="loadBar"></i></div><p class="tip" id="loadTip"></p></div>
+<div id="hud" hidden>
+  <header>
+    <div class="blade" id="street">&nbsp;</div>
+    <div id="wx"><b id="wxT"></b><span id="wxL"></span><time id="clock"></time></div>
+  </header>
+  <div id="job" hidden><span id="jobText"></span><b id="jobDist"></b><button id="jobX" aria-label="Give up this errand">×</button></div>
+  <div id="notes" aria-live="polite"></div>
+  <div id="prompt" hidden><kbd id="promptKey">E</kbd><span id="promptText"></span></div>
+  <canvas id="mini" width="360" height="360" aria-label="Map"></canvas>
+  <div id="good"><b id="goodN">0</b><span>Goodwill</span></div>
+  <div id="dash" hidden><b id="speed">0</b><span id="unit">mph</span><i id="extra"></i></div>
+  <div id="marker" hidden><span></span></div>
+  <div id="touch" hidden><div id="stick"><i></i></div><button id="tE">Use</button><button id="tJ">Jump</button><button id="tM">Menu</button></div>
+</div>
+<div id="talk" hidden role="dialog" aria-labelledby="talkName"><h2 id="talkName"></h2><p id="talkText"></p><div id="talkOpts"></div></div>
+<dialog id="menu">
+  <div class="cols">
+    <section>
+      <h2>Get around</h2>
+      <div class="grid" id="rides"></div>
+      <h2>Weather and time</h2>
+      <div class="row"><select id="wxSel" aria-label="Weather"><option value="live">Live weather</option><option value="clear">Clear</option><option value="cloudy">Cloudy</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="fog">Fog</option></select>
+      <select id="timeSel" aria-label="Time of day"><option value="live">Live time</option><option value="7">Early morning</option><option value="12">Noon</option><option value="16">Late afternoon</option><option value="19">Evening</option><option value="23">Night</option></select></div>
+      <h2>Settings</h2>
+      <div class="row"><select id="qSel" aria-label="Graphics"><option value="0">Graphics: light</option><option value="1">Graphics: standard</option><option value="2">Graphics: high</option></select><button id="sndBtn">Sound on</button><button id="unitBtn">Miles</button></div>
+    </section>
+    <section>
+      <h2>Controls</h2>
+      <dl class="keys"><dt>W A S D</dt><dd>Move, steer, fly</dd><dt>Mouse</dt><dd>Look around</dd><dt>E</dt><dd>Talk, get in, get out, pick up</dd><dt>Shift</dt><dd>Run, more throttle</dd><dt>Space</dt><dd>Jump, brake</dd><dt>C</dt><dd>Change camera</dd><dt>H</dt><dd>Horn</dd><dt>M or Esc</dt><dd>This menu</dd></dl>
+      <p>Flying: hold W on the runway until about 60 mph, then S to lift off. In the air S climbs, W dives, A and D bank.</p>
+      <div class="row"><a class="btn" id="svLink" target="_blank" rel="noopener">Compare in Street View</a><a class="btn" href="./">Pick another place</a></div>
+      <p class="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Overture Maps, <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © OpenMapTiles. Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Photos: USGS The National Map. Terrain: Mapzen Terrain Tiles.</p>
+    </section>
+  </div>
+  <button id="resume" class="go">Keep exploring</button>
+</dialog>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
