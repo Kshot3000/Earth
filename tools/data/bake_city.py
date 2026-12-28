@@ -94,6 +94,7 @@ def main():
     ap.add_argument('--bbox', nargs=4, type=float, required=True, metavar=('W', 'S', 'E', 'N'))
     ap.add_argument('--spawn', nargs=2, type=float, required=True, metavar=('LON', 'LAT'))
     ap.add_argument('--water-level', type=float, help='metres, for a big lake on the city shore')
+    ap.add_argument('--lighthouse', nargs=2, type=float, metavar=('LON', 'LAT'), help='an old tower whose footprint the source does not label')
     ap.add_argument('--release', default='2026-12-16.0'); ap.add_argument('--cache')
     a = ap.parse_args()
     x0, y1 = (math.floor(v) for v in merc(a.bbox[0], a.bbox[1], 14))
@@ -139,6 +140,7 @@ def main():
     zone = [(k, p) for k, p in areas if k in ('residential', 'commercial', 'industrial', 'farm')]
     zone_tree = st.STRtree([p for _, p in zone])
     zones = lambda pt: {zone[i][0] for i in zone_tree.query(pt, 'intersects')}
+    tower = proj(sg.Point(a.lighthouse)) if a.lighthouse else None
     def put_areas(z, target, tol):
         f = 2 ** (14 - z)
         for k, p in areas:
@@ -189,6 +191,7 @@ def main():
             else: kind = 'apartment' if 'residential' in z or not z else 'retail'
         h = b['height'] or (b['num_floors'] or 0) * 3.2
         if b['names'] and 'Pierhead Light' in (b['names']['primary'] or ''): kind, h = 'lighthouse', 15
+        if tower is not None and m2 < 25 and g.distance(tower) * mpu < 3: kind, h = 'lighthouse', 17
         d, k = delta(shapely.geometry.polygon.orient(g).exterior.coords, math.floor(c.x / Q) * Q, math.floor(c.y / Q) * Q, True)
         if k > 2: t['b'].append([kind, round(h * 10), round((b['min_height'] or 0) * 10), d])
 

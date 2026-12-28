@@ -65,12 +65,14 @@ function gable(m, r, c, s, y, pitch, over, info, wallInfo, col, wall, hip) {
 }
 
 /** Adds one building to the mesh. `toRoad` is [dx, dz, distance, roadHalfWidth, name] or null. Returns what other systems need. */
-export function addBuilding(m, b, H, toRoad, seed) {
+export function addBuilding(m, b, H, toRoad, seed, fixed) {
   const r = rng(seed); let ring = b.ring; if (ringArea(ring) < 0) { const f = []; for (let i = ring.length - 2; i >= 0; i -= 2) f.push(ring[i], ring[i + 1]); ring = f; }
   const n = ring.length, area = ringArea(ring); let lo = Infinity, hi = -Infinity, cx = 0, cz = 0;
   for (let i = 0; i < n; i += 2) { const h = H(ring[i], ring[i + 1]); lo = Math.min(lo, h); hi = Math.max(hi, h); cx += ring[i]; cz += ring[i + 1]; }
   cx /= n / 2; cz /= n / 2;
   const kind = b.kind, base = lo - 0.4, floor = hi + (kind === 'house' ? 0.35 : 0.05), s1 = r(), s2 = r(), s3 = r();
+  if (kind === 'lighthouse' && b.h >= 16 && fixed?.lighthouse) return { ring, base, top: lo + 17, kind, cx, cz, model: { name: 'lighthouse', x: cx + 3, y: H(cx, cz), z: cz, h: Math.PI / 2, s: [1, 1, 1] } }; // the tower stands 3 m behind the model's centre
+  if (kind === 'lighthouse' && fixed?.pier_light) return { ring, base, top: lo + 15, kind, cx, cz, model: { name: 'pier_light', x: cx, y: H(cx, cz), z: cz, h: 0, s: [1, 1, 1] } };
   if (kind === 'lighthouse') { lighthouse(m, cx, H(cx, cz), cz); return { ring, base, top: lo + 15, kind, cx, cz }; }
 
   let floors, wallH, pitched = false, pitch = 0.6, col, fh = 2.9;
@@ -86,7 +88,7 @@ export function addBuilding(m, b, H, toRoad, seed) {
     col = kind === 'industrial' ? pick(PANEL, r()) : kind === 'apartment' ? pick(s3 < 0.6 ? BRICK : SIDING, r()) : pick(s3 < 0.55 ? BRICK : s3 < 0.8 ? STONE : PANEL, r());
   }
   const canopy = kind === 'canopy', y0 = b.min ? floor + b.min : canopy ? floor + Math.max(3.4, (b.h || 5) - 0.8) : base, top = canopy ? y0 + 0.8 : floor + wallH;
-  const shape = pitched ? rectangles(ring) : null; if (pitched && shape.cover < 0.82) pitched = false;
+  const shape = pitched ? rectangles(ring) : null; if (pitched && !(shape.cover >= 0.82)) pitched = false; // cover is NaN when nothing fits
   const k = KIND[kind], parapet = pitched || canopy ? 0 : kind === 'house' || kind === 'garage' ? 0.15 : 0.7;
 
   // the wall most square to the street is the front
@@ -143,4 +145,21 @@ function lighthouse(m, x, y, z) {
   const o = m.n; m.v(x, y + 11.2, z, 0, 1, 0, 0, 0, p, dark); for (let k = 0; k <= 24; k++) { m.v(x + Math.cos(k / 3.8197) * 2.4, y + 11.2, z + Math.sin(k / 3.8197) * 2.4, 0, 1, 0, 0, 0, p, dark); if (k) m.tri(o, o + k + 1, o + k); }
   m.tube(x, y + 11.2, z, 1.15, 1.15, 0.7, p, red, 16); m.tube(x, y + 11.9, z, 1.1, 1.1, 1.5, [LAMP, 0, 1, 1], [255, 226, 170], 16); m.tube(x, y + 13.4, z, 1.35, 0.1, 1.1, p, red, 16); m.tube(x, y + 14.4, z, 0.16, 0.16, 0.5, p, dark, 8);
   m.box(x + 2.3, y + 0.6, z, 0.12, 2.1, 1, 1, 0, p, [120, 24, 22]);
+}
+
+/** Which delivered house or shop model fits this footprint, if any. The size on the map decides, stretched by at most a sixth. */
+const FITS = { bungalow: { kinds: ['house'], share: 0.6, floors: 1 }, two_flat: { kinds: ['house', 'apartment'], share: 0.6, floors: 2 }, storefront: { kinds: ['retail'], share: 0.75, floors: 0 } };
+export function fitModel(b, H, toRoad, seed, sizes) {
+  if (!toRoad || !sizes) return null; const p = b.ring, n = p.length; let best = 0, nx = 0, nz = 0, lo = Infinity, hi = -Infinity;
+  const flip = ringArea(p) < 0 ? -1 : 1;
+  for (let i = 0; i < n; i += 2) { const j = (i + 2) % n, dx = p[j] - p[i], dz = p[j + 1] - p[i + 1], l = Math.hypot(dx, dz) || 1, dot = ((dz * toRoad[0] - dx * toRoad[1]) / l) * flip; if (dot > 0.8 && l * dot > best) { best = l * dot; nx = (dz / l) * flip; nz = (-dx / l) * flip; } const h = H(p[i], p[i + 1]); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+  if (!best || hi - lo > 0.5) return null;
+  let a0 = Infinity, a1 = -Infinity, d0 = Infinity, d1 = -Infinity; for (let i = 0; i < n; i += 2) { const a = p[i] * nz - p[i + 1] * nx, d = p[i] * nx + p[i + 1] * nz; a0 = Math.min(a0, a); a1 = Math.max(a1, a); d0 = Math.min(d0, d); d1 = Math.max(d1, d); }
+  const w = a1 - a0, d = d1 - d0; if (Math.abs(ringArea(p)) < w * d * 0.86) return null;
+  for (const [name, f] of Object.entries(FITS)) {
+    const m = sizes[name]; if (!m || !f.kinds.includes(b.kind)) continue; if (f.floors === 1 && b.h > 5.4 || f.floors === 2 && b.h && (b.h < 5.4 || b.h > 11) || !f.floors && b.h > 11) continue;
+    const sx = w / m[0], sz = d / m[2]; if (Math.min(sx, sz) < 0.84 || Math.max(sx, sz) > 1.18 || (seed % 1000) / 1000 > f.share) continue;
+    const a = (a0 + a1) / 2, c = (d0 + d1) / 2; return { name, x: a * nz + c * nx, y: (lo + hi) / 2, z: -a * nx + c * nz, h: Math.atan2(nx, nz), s: [sx, 1, sz] };
+  }
+  return null;
 }

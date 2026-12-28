@@ -78,11 +78,13 @@ void facade(inout vec3 col,inout float rough,inout float metal,inout vec3 emis){
   float cur=k<3.?smoothstep(.25,.6,h21(cell*3.1+seed*7.)):.15; vec3 pane=mix(vec3(.018,.022,.026),vec3(.3,.29,.27),cur*.45);
   base=mix(base,pane,glass); rough=mix(rough,.06,glass); metal=mix(metal,.35,glass); emis+=glass*lit*room*(.8+.4*n.b)*(k==3.&&v<fh?.42:.62); col=base;
 }`;
-export function buildingMaterial(S, ox, oz) {
+/** Delivered house and shop models stand in for the generated ones inside this distance. */
+export const MODEL_REACH = 170;
+export function buildingMaterial(S, ox, oz, swap = false) {
   const img = { value: blackTexture }, has = { value: 0 };
-  const m = patch(new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, side: THREE.DoubleSide }), 'facade', {
+  const m = patch(new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, side: THREE.DoubleSide }), swap ? 'facade-swap' : 'facade', {
     uniforms: { uImg: img, uHasImg: has, uTileR: { value: new THREE.Vector4(ox, oz, S, 0) } },
-    vertHead: 'attribute vec2 aF; attribute vec4 aI; attribute vec3 aC; varying vec2 vF; flat varying vec4 vI; varying vec3 vWN; varying vec3 vC;', vert: 'vF=aF; vI=aI; vC=aC; vWN=normal;',
+    vertHead: `${swap ? 'attribute vec2 aAt;' : ''} attribute vec2 aF; attribute vec4 aI; attribute vec3 aC; varying vec2 vF; flat varying vec4 vI; varying vec3 vWN; varying vec3 vC;`, vert: `vF=aF; vI=aI; vC=aC; vWN=normal; ${swap ? `if(distance((modelMatrix*vec4(aAt.x,0.,aAt.y,1.)).xz,uCam.xz)<${MODEL_REACH}.)transformed*=0.;` : ''}`,
     fragHead: `varying vec3 vC;\n${FACADE}`,
     color: `vec3 fc=vC; if(vI.x>=20.)fc=toLin(fc); facade(fc,cRough,cMetal,cEmis);
       if(vWN.y>.35){ float s=texture2D(uNoise,vW.xz*.09).g; float sn=clamp(uSnow*1.5,0.,1.); fc=mix(fc,vec3(.74,.78,.84),smoothstep(1.-sn,1.2-sn,s*.8+.15)); fc*=1.-.25*uWet; cRough=mix(cRough,.45,uWet*.6); }
@@ -102,3 +104,17 @@ export function waterMaterial() {
 export const bankMaterial = () => patch(new THREE.MeshStandardMaterial({ color: 0x6e6a62, roughness: 0.95, side: THREE.DoubleSide }), 'bank', { color: 'vec4 n=texture2D(uNoise,vec2(vW.x+vW.z,vW.y*2.)*.21), n2=texture2D(uNoise,(vW.xz+vW.y)*.9); diffuseColor.rgb*=.45+.7*n.b+.4*(n2.b-.5);' });
 /** Cars, people, signs: ordinary materials that also catch the street lamps. */
 export const lit = (mat, key = 'lit', extra = {}) => patch(mat, key, extra);
+
+/** Materials that arrive inside a delivered building or street object keep their own colour. `reach` hides copies beyond MODEL_REACH. */
+export function modelMaterial(src, name, reach) {
+  const glass = name === 'glass', lamp = /^light/.test(name), m = new THREE.MeshStandardMaterial({ color: src.color, roughness: src.roughness ?? 0.8, metalness: src.metalness ?? 0, side: THREE.DoubleSide });
+  const row = /brick/.test(name) ? 0.075 : name === 'shingle' ? 0.13 : name === 'siding' ? 0.16 : 0;
+  const color = `vec4 n0=texture2D(uNoise,vW.xz*.11+vW.y*.07); float dist=distance(vW,uCam);
+    ${glass ? 'float q=h21(floor(vW.xz*.29)+floor(vW.y*.34)*7.); cEmis+=vec3(1.,.64,.34)*step(.58,q)*uNight*mix(.55,.2,uLate); cRough=.06; cMetal=.35; diffuseColor=vec4(.02,.025,.03,1.);' : lamp ? 'cEmis+=vec3(1.,.8,.5)*uNight*7.;' : `diffuseColor.rgb*=.78+.42*n0.g;
+    ${row ? `float r=vW.y/${row}, fine=1.-smoothstep(10.,45.,dist); diffuseColor.rgb*=mix(1.,.72+.5*h21(vec2(floor(r),floor((vW.x+vW.z)/.22+.5*mod(floor(r),2.)))),fine*.7); diffuseColor.rgb*=1.-.3*fine*smoothstep(.8,.95,fract(r));` : ''}
+    float up=dot(normalize(vNormal)*(gl_FrontFacing?1.:-1.),(viewMatrix*vec4(0.,1.,0.,0.)).xyz); float sn=clamp(uSnow*1.5,0.,1.)*smoothstep(.3,.6,up); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.78,.84),smoothstep(1.-sn,1.2-sn,n0.g*.8+.15));`}`;
+  return patch(m, `model-${glass ? 'glass' : lamp ? 'lamp' : row}-${reach ? 1 : 0}`, { color, vert: reach ? `
+#ifdef USE_INSTANCING
+ if(distance(instanceMatrix[3].xz,uCam.xz)>${MODEL_REACH}.)transformed*=0.;
+#endif` : '' });
+}

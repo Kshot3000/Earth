@@ -19,6 +19,237 @@
       ],
       "lod": "sedan_lod.glb",
       "lod_triangles": 1425
+    },
+    {
+      "name": "suv",
+      "file": "suv.glb",
+      "kind": "vehicle",
+      "size": [
+        2.18,
+        1.77,
+        4.79
+      ],
+      "triangles": 7590,
+      "nodes": [
+        "body",
+        "wheel_FL",
+        "wheel_FR",
+        "wheel_RL",
+        "wheel_RR"
+      ],
+      "lod": "suv_lod.glb",
+      "lod_triangles": 1424
+    },
+    {
+      "name": "pickup",
+      "file": "pickup.glb",
+      "kind": "vehicle",
+      "size": [
+        2.4,
+        1.93,
+        5.95
+      ],
+      "triangles": 7948,
+      "nodes": [
+        "body",
+        "wheel_FL",
+        "wheel_FR",
+        "wheel_RL",
+        "wheel_RR"
+      ],
+      "lod": "pickup_lod.glb",
+      "lod_triangles": 1424
+    },
+    {
+      "name": "hatchback",
+      "file": "hatchback.glb",
+      "kind": "vehicle",
+      "size": [
+        2.03,
+        1.47,
+        4.21
+      ],
+      "triangles": 7136,
+      "nodes": [
+        "body",
+        "wheel_FL",
+        "wheel_FR",
+        "wheel_RL",
+        "wheel_RR"
+      ],
+      "lod": "hatchback_lod.glb",
+      "lod_triangles": 1425
+    },
+    {
+      "name": "light_plane",
+      "file": "light_plane.glb",
+      "kind": "aircraft",
+      "size": [
+        11.0,
+        2.7,
+        8.39
+      ],
+      "triangles": 3626,
+      "nodes": [
+        "body",
+        "prop"
+      ]
+    },
+    {
+      "name": "pier_light",
+      "file": "pier_light.glb",
+      "kind": "building",
+      "size": [
+        4.0,
+        15.0,
+        4.0
+      ],
+      "triangles": 3794,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "bungalow",
+      "file": "bungalow.glb",
+      "kind": "building",
+      "size": [
+        8.0,
+        6.2,
+        13.04
+      ],
+      "triangles": 2256,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "two_flat",
+      "file": "two_flat.glb",
+      "kind": "building",
+      "size": [
+        7.6,
+        9.5,
+        14.99
+      ],
+      "triangles": 4988,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "storefront",
+      "file": "storefront.glb",
+      "kind": "building",
+      "size": [
+        8.0,
+        8.5,
+        18.16
+      ],
+      "triangles": 2112,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "lighthouse",
+      "file": "lighthouse.glb",
+      "kind": "building",
+      "size": [
+        8.0,
+        17.0,
+        12.0
+      ],
+      "triangles": 6182,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "streetcar",
+      "file": "streetcar.glb",
+      "kind": "vehicle",
+      "size": [
+        2.54,
+        3.6,
+        14.19
+      ],
+      "triangles": 6848,
+      "nodes": [
+        "body"
+      ],
+      "lod": "streetcar_lod.glb",
+      "lod_triangles": 1424
+    },
+    {
+      "name": "city_bus",
+      "file": "city_bus.glb",
+      "kind": "vehicle",
+      "size": [
+        2.71,
+        3.2,
+        12.22
+      ],
+      "triangles": 5268,
+      "nodes": [
+        "body",
+        "wheel_FL",
+        "wheel_FR",
+        "wheel_RL",
+        "wheel_RR"
+      ],
+      "lod": "city_bus_lod.glb",
+      "lod_triangles": 1424
+    },
+    {
+      "name": "school_bus",
+      "file": "school_bus.glb",
+      "kind": "vehicle",
+      "size": [
+        2.59,
+        3.15,
+        11.05
+      ],
+      "triangles": 5916,
+      "nodes": [
+        "body",
+        "wheel_FL",
+        "wheel_FR",
+        "wheel_RL",
+        "wheel_RR"
+      ],
+      "lod": "school_bus_lod.glb",
+      "lod_triangles": 1424
+    },
+    {
+      "name": "helicopter",
+      "file": "helicopter.glb",
+      "kind": "aircraft",
+      "size": [
+        10.2,
+        3.2,
+        11.76
+      ],
+      "triangles": 4284,
+      "nodes": [
+        "body",
+        "rotor",
+        "tail_rotor"
+      ]
+    },
+    {
+      "name": "airliner",
+      "file": "airliner.glb",
+      "kind": "aircraft",
+      "size": [
+        35.8,
+        12.5,
+        39.48
+      ],
+      "triangles": 10420,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }

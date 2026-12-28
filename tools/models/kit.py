@@ -299,6 +299,45 @@ class Model:
             bm.to_mesh(skin.data)
             bm.free()
 
+    def arch(self, x, y, z, r, wide=.055, thick=.05, mat='trim'):
+        """A smooth lip round the top half of a wheel well. x,z,r = the same numbers as the round cut in the skin,
+        y = the outside of the skin there (negative on the right side). It sticks out about 1.5 cm."""
+        s = 1 if y > 0 else -1
+        n = 6 if LOD else 18
+        ys = (y - s * thick, y + s * .015)
+        bm = bmesh.new()
+        rows = []
+        for i in range(n + 1):
+            a = math.radians(-12 + 204 * i / n)
+            rows.append([bm.verts.new((x + math.cos(a) * q, yy, z + math.sin(a) * q)) for q, yy in ((r - .01, ys[0]), (r - .01, ys[1]), (r + wide, ys[1] - s * .008), (r + wide, ys[0]))])
+        for a, b in zip(rows, rows[1:]):
+            for k in range(4):
+                bm.faces.new((a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]))
+        bm.faces.new(rows[0])
+        bm.faces.new(rows[-1])
+        self._add(bm, mat)
+
+    def wing(self, sections, mat, up=(0, 0, 1), sharp=40):
+        """A smooth aerofoil skin: wings, tailplanes, fins, propeller and rotor blades.
+        sections: list of (x, y, z, chord, thickness) from one tip to the other. x,y,z is the FRONT edge of that section,
+        the chord runs backward from there. up=(0,0,1) for wings, (0,1,0) for upright fins. A tilted up twists the blade."""
+        up = Vector(up).normalized()
+        back = Vector((-1, 0, 0))
+        back = (back - up * back.dot(up)).normalized()
+        P = [(0, 0), (.04, .55), (.15, .9), (.32, 1), (.65, .62), (1, .04)]
+        if LOD:
+            P = [(0, 0), (.25, 1), (1, .04)]
+        shape = P + [(a, -b * .55) for a, b in P[:0:-1]]
+        bm = bmesh.new()
+        rings = [[bm.verts.new(Vector((x, y, z)) + back * c * a + up * t * b * .62) for a, b in shape] for x, y, z, c, t in sections]
+        for r, q in zip(rings, rings[1:]):
+            for i in range(len(shape)):
+                k = (i + 1) % len(shape)
+                bm.faces.new((r[i], r[k], q[k], q[i]))
+        bm.faces.new(rings[0])
+        bm.faces.new(rings[-1][::-1])
+        self._add(bm, mat, sharp=sharp)
+
     def seat(self, x, y, z, w=.52):
         """A car seat facing forward. z is the height of the cushion."""
         if not LOD:
@@ -314,7 +353,7 @@ class Model:
         ax, c = (0, s, 0), (x, y, r)
         self.lathe([(-w * .42, r * .62), (-w / 2, r * .72), (-w / 2, r * .9), (-w * .36, r), (w * .36, r), (w / 2, r * .9), (w / 2, r * .72), (w * .42, r * .62)], 'tire', c, ax, 28, caps=False)
         self.lathe([(-w * .3, r * .64), (w * .43, r * .66), (w * .45, r * .63), (w * .36, r * .57)], rim, c, ax, 28, caps=False)
-        self.lathe([(w * .08, 0), (w * .1, r * .6)], 'trim', c, ax, 20)
+        self.lathe([(w * .08, 0), (w * .1, r * .6)], 'tire', c, ax, 20)
         if LOD:
             self.lathe([(w * .34, r * .6), (w * .36, 0)], rim, c, ax, 14)
         else:

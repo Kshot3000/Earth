@@ -15,6 +15,7 @@ import { Crowd } from './sim/people.js';
 import { Network, Traffic, Pedestrians, parkedType, signalState } from './sim/traffic.js';
 import { AirTraffic } from './sim/air.js';
 import { Furniture } from './render/furniture.js';
+import { Fixed } from './render/fixed.js';
 import { addSigns } from './render/signs.js';
 import { Player } from './sim/player.js';
 import { Quests } from './sim/quests.js';
@@ -36,9 +37,9 @@ class Game {
     step('Checking the weather', 8); const wxp = fetchWeather(lon, lat).catch((e) => { console.warn(e); return fallbackWeather(lon); });
     this.setupRenderer(); step('Getting the vehicles ready', 18); this.models = await loadModels(base); this.live = this.weather = await wxp; this.applyWeather();
     const scene = this.scene, w = (this.world = new World(this.renderer, scene, cities, this.quality)); this.net = new Network(); this.quests = new Quests(this); this.ui = new Hud(this); this.audio = new Audio(); if (store.mute) this.audio.on = false;
-    this.trees = new Trees(this.renderer, scene, this.winter > 0.5); this.fleet = new Fleet(scene, this.models); this.crowd = new Crowd(scene); this.furniture = new Furniture(scene); this.traffic = new Traffic(this.net, w, this.models); this.peds = new Pedestrians(this.net, w); this.air = new AirTraffic(scene, this.models, w); this.grass = this.quality ? new Grass(scene, w, this.quality > 1 ? 34000 : 18000) : null; this.precip = new Precipitation(scene, this.quality ? 7000 : 2500); this.player = new Player(scene, w, this.models, this.camera);
-    w.onTile = (t) => { this.net.add(t); this.trees.addTile(t.trees, t.group, t.S); this.air.addTile(t); this.quests.scatter(t, (x, z) => w.height(x, z)); this.furniture.dirty = true; this.addCars(t); addSigns(t); this.trees.last.x = 1e9; };
-    w.offTile = (t) => { this.net.remove(t); this.air.dropTile(t); this.quests.drop(t); this.furniture.dirty = true; };
+    this.trees = new Trees(this.renderer, scene, this.winter > 0.5); this.fleet = new Fleet(scene, this.models); this.crowd = new Crowd(scene); this.furniture = new Furniture(scene, this.models.fixed); this.fixed = new Fixed(scene, this.models.fixed); w.sizes = Object.fromEntries(Object.entries(this.models.fixed).map(([k, m]) => [k, m.size])); this.traffic = new Traffic(this.net, w, this.models); this.peds = new Pedestrians(this.net, w); this.air = new AirTraffic(scene, this.models, w); this.grass = this.quality ? new Grass(scene, w, this.quality > 1 ? 34000 : 18000) : null; this.precip = new Precipitation(scene, this.quality ? 7000 : 2500); this.player = new Player(scene, w, this.models, this.camera);
+    w.onTile = (t) => { this.net.add(t); this.trees.addTile(t.trees, t.group, t.S); this.air.addTile(t); this.quests.scatter(t, (x, z) => w.height(x, z)); this.furniture.dirty = this.fixed.dirty = true; this.addCars(t); addSigns(t); this.trees.last.x = 1e9; };
+    w.offTile = (t) => { this.net.remove(t); this.air.dropTile(t); this.quests.drop(t); this.furniture.dirty = this.fixed.dirty = true; };
     w.setOrigin(lon, lat); this.input = createInput($('view'), { use: () => this.use(), camera: () => { this.player.first = !this.player.first; this.player.snap = true; }, menu: () => this.menu(), horn: () => { if (this.player.mode !== 'foot') this.audio.horn(); }, digit: (n) => this.ui.digit(n), any: () => this.audio.start(), talking: () => !!this.ui.opts, driving: () => this.player.mode === 'car' || this.player.mode === 'bike' }); this.hook(); this.setupMenu();
     step('Building the streets around you', 35); await new Promise((res, rej) => { const t0 = performance.now(); const tick = () => { w.stream({ x: 0, y: 0, z: 0 }, 0); const n = [...w.tiles.values()].filter((t) => t.ready).length; step('Building the streets around you', 35 + Math.min(55, n * 14)); if (w.centreReady && (n > 3 || performance.now() - t0 > 9000)) res(); else if (performance.now() - t0 > 60000) rej(new Error('The map data did not arrive.')); else setTimeout(tick, 120); }; tick(); });
     this.standSomewhere(); if (w.tileAt(0, 0)?.src === 'missing') this.ui.note('The live map service did not answer, so only the land is here. Try again in a minute, or explore Kenosha.', '', 12000);
@@ -127,7 +128,7 @@ class Game {
     U.uLightY.value = this.world.height(p.x, p.z); this.world.updateLights(p, n);
   }
   draw() {
-    const p = this.player, w = this.world, c = this.camera; U.uCam.value.copy(c.position); w.updateClips(p); this.trees.update(p, w.tiles.values()); this.grass?.update(p); this.lights();
+    const p = this.player, w = this.world, c = this.camera; U.uCam.value.copy(c.position); w.updateClips(p); this.fixed.update(c.position, w.tiles.values()); this.trees.update(p, w.tiles.values()); this.grass?.update(p); this.lights();
     const L = this.lookM ||= new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0); this.fleet.begin(c.position); this.traffic.draw(this.fleet); const reach = this.quality ? 230 : 130; const bikes = (this.bikes ||= new THREE.Group()); if (!bikes.parent) this.scene.add(bikes);
     for (const t of w.tiles.values()) { if (!t.parked || p.x < t.x - reach || p.z < t.z - reach || p.x > t.x + t.S + reach || p.z > t.z + t.S + reach) continue; for (const k of t.parked) { if (Math.abs(k.x - p.x) > reach || Math.abs(k.z - p.z) > reach || !TRAFFIC.includes(k.type)) continue; L.compose(v.set(k.x, k.y + 0.02, k.z), q.setFromAxisAngle(up, k.h), one); this.fleet.add(k.type, L, k.color); } } this.fleet.end();
     this.crowd.begin(); this.peds.draw(this.crowd); if (!p.first) { if (p.mode === 'foot') this.crowd.add(p.x, p.y - (p.swim ? 0 : 0), p.z, p.h, p.look, p.phase, p.stride, 0, p.swim ? 0.5 : 0); else if (p.mode === 'bike') this.crowd.add(p.x - Math.sin(p.h) * 0.25, p.y + 0.02, p.z - Math.cos(p.h) * 0.25, p.h, p.look, p.phase, 0, 3); } this.crowd.end(); this.furniture.update(p, w, this.quests.litter, U.uNight.value);

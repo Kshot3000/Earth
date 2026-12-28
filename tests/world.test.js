@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import { Frame, lonLatToTile, tileToLonLat, sunPosition } from '../src/geo.js';
 import { fromBaked, clipLine, splitAtJunctions } from '../src/worker/source.js';
 import { buildTile } from '../src/worker/tile.js';
-import { rectangles, ringArea } from '../src/worker/buildings.js';
+import { addBuilding, fitModel, rectangles, ringArea } from '../src/worker/buildings.js';
+import { Mesh } from '../src/worker/mesh.js';
 import { N, sampler } from '../src/worker/dem.js';
 import { toScene } from '../src/weather.js';
 
@@ -35,5 +36,13 @@ for (const id of ['4193/6046', '4194/6045', '4195/6046', '4196/6044']) test(`Ken
   const S = 1801, [x, y] = id.split('/').map(Number), f = fromBaked(JSON.parse(fs.readFileSync(new URL(`../public/data/us/wi/kenosha/14/${id}.json`, import.meta.url))), S), g = new Float32Array((N + 3) ** 2).fill(180), t = buildTile(f, g, S, x, y, { waterLevel: 176.3, lat: 42.58 });
   for (const b of [...t.buildings, t.decks]) { assert.ok(!b.pos.some(Number.isNaN)); assert.ok(b.idx.every((i) => i < b.pos.length / 3)); } assert.ok(!t.pave.pos.some(Number.isNaN)); for (const s of t.solids) assert.ok(ringArea(s.ring) > 0 && s.top > s.base);
   const keys = new Map(); for (const e of t.edges) for (const k of [e.a, e.b]) keys.set(k, (keys.get(k) || 0) + 1); if (t.edges.length > 50) assert.ok([...keys.values()].filter((v) => v > 2).length > t.edges.length * 0.15, 'streets connect');
+});
+test('a building no roof fits still builds', () => { // Paris has footprints with too many corners to split into roofs
+  const ring = []; for (let k = 0; k < 64; k++) ring.push(Math.cos((k / 64) * 6.283) * 25 + 50, Math.sin((k / 64) * 6.283) * 25 + 50);
+  assert.equal(rectangles(ring).rects.length, 0); for (const kind of ['house', 'church', 'garage']) addBuilding(new Mesh(), { kind, ring, h: 0, min: 0 }, () => 0, null, 5);
+});
+test('a delivered house stands on a footprint of its size, facing the street', () => {
+  const m = fitModel({ kind: 'house', ring: [0, 0, 8, 0, 8, 13, 0, 13], h: 0 }, () => 5, [0, 1], 1, { bungalow: [8, 6.2, 13] }); assert.equal(m.name, 'bungalow'); assert.ok(Math.abs(m.x - 4) < 1e-6 && Math.abs(m.z - 6.5) < 1e-6 && Math.abs(m.h) < 1e-6 && m.y === 5);
+  assert.equal(fitModel({ kind: 'house', ring: [0, 0, 20, 0, 20, 13, 0, 13], h: 0 }, () => 5, [0, 1], 1, { bungalow: [8, 6.2, 13] }), null);
 });
 test('height lookup matches grid corners', () => { const g = new Float32Array((N + 3) ** 2).map((_, i) => i % 97), H = sampler(g, 1280); assert.equal(H(10, 20), g[3 * (N + 3) + 2]); });

@@ -31,8 +31,10 @@ export class World {
     for (const k of [...this.tiles.keys()]) this.drop(k); for (const k of [...this.far.keys()]) this.dropFar(k);
     this.frame = new Frame(lon, lat); this.near.x = this.mid.x = 1e9; this.base = [92 / 255, 106 / 255, 62 / 255];
   }
+  /** Midwest houses and shops only suit the north-eastern United States and its neighbours. */
+  modelSizes(z, x, y) { if (!this.sizes || z !== Z) return null; const [lon, lat] = this.frame.toLonLat((x + 0.5 - this.frame.ox) * this.frame.S, (y + 0.5 - this.frame.oy) * this.frame.S); return lon > -98 && lon < -71 && lat > 37.5 && lat < 47.5 ? this.sizes : null; }
   city(tx, ty) { return this.cities.find((c) => tx >= c.tiles[0] && ty >= c.tiles[1] && tx <= c.tiles[2] && ty <= c.tiles[3]); }
-  ask(z, x, y, S, city) { return new Promise((res) => { const id = ++this.seq, w = this.workers.reduce((a, b) => (b.busy < a.busy ? b : a)); w.busy++; this.pending.set(id, res); w.postMessage({ id, z, x, y, S, baked: city && new URL(`data/${city.id}`, document.baseURI).href, waterLevel: city?.waterLevel, lat: this.frame.lat, dry: isDry(this.frame.lon, this.frame.lat) }); }); }
+  ask(z, x, y, S, city) { return new Promise((res) => { const id = ++this.seq, w = this.workers.reduce((a, b) => (b.busy < a.busy ? b : a)); w.busy++; this.pending.set(id, res); w.postMessage({ id, z, x, y, S, baked: city && new URL(`data/${city.id}`, document.baseURI).href, waterLevel: city?.waterLevel, lat: this.frame.lat, dry: isDry(this.frame.lon, this.frame.lat), models: this.modelSizes(z, x, y) }); }); }
 
   /** Load what is close, forget what is far. */
   stream(pos, altitude) {
@@ -55,10 +57,10 @@ export class World {
     t.src = src; Object.assign(t, { grid: out.grid, H: sampler(out.grid, S), trees: out.trees, lamps: out.lamps, signals: out.signals, stops: out.stops, cars: out.cars, edges: out.edges, places: out.places, runways: out.runways, footways: out.footways, waters: out.waters, beaches: out.beaches, misc: out.misc, signs: out.signs, deckList: out.deckList });
     t.group.position.set(x, 0, z); this.flatten(t, out, 1024);
     t.ground = groundMaterial(t.tex.texture, S); const g = new THREE.Mesh(geo({ position: [out.terrain.pos, 3], normal: [out.terrain.nor, 4, true] }, out.terrain.idx), t.ground); g.receiveShadow = true; t.group.add(g); this.addWater(t, out.water);
-    t.wall = buildingMaterial(S, x, z);
-    for (const b of [...out.buildings, out.decks]) { if (!b.idx.length) continue; const nor = new Int8Array((b.nor.length / 3) * 4); for (let i = 0, j = 0; i < b.nor.length; i += 3, j += 4) { nor[j] = b.nor[i]; nor[j + 1] = b.nor[i + 1]; nor[j + 2] = b.nor[i + 2]; } const m = new THREE.Mesh(geo({ position: [b.pos, 3], normal: [nor, 4, true], aF: [b.uv, 2], aI: [b.info, 4], aC: [b.col, 3, true] }, b.idx), t.wall); m.castShadow = m.receiveShadow = true; m.geometry.computeBoundingSphere(); t.group.add(m); }
+    t.wall = buildingMaterial(S, x, z); t.swapWall = buildingMaterial(S, x, z, true); t.models = out.models || [];
+    for (const b of [...out.buildings, out.decks, out.swap]) { if (!b.idx.length) continue; const nor = new Int8Array((b.nor.length / 3) * 4); for (let i = 0, j = 0; i < b.nor.length; i += 3, j += 4) { nor[j] = b.nor[i]; nor[j + 1] = b.nor[i + 1]; nor[j + 2] = b.nor[i + 2]; } const m = new THREE.Mesh(geo({ position: [b.pos, 3], normal: [nor, 4, true], aF: [b.uv, 2], aI: [b.info, 4], aC: [b.col, 3, true], ...(b.at && { aAt: [b.at, 2] }) }, b.idx), b.at ? t.swapWall : t.wall); m.castShadow = !b.at; m.receiveShadow = true; m.geometry.computeBoundingSphere(); t.group.add(m); }
     this.indexSolids(t, out.solids); t.group.traverse((o) => { o.updateMatrixWorld(); }); this.scene.add(t.group); t.ready = true; this.version++; this.near.x = this.mid.x = 1e9; this.onTile?.(t);
-    const [lon, lat] = f.toLonLat(x + S / 2, z + S / 2); if (inUS(lon, lat)) this.photo(tx, ty, Z, 2, (tex) => { if (this.tiles.get(k) !== t) return tex.dispose(); t.photo = tex; for (const m of [t.ground, t.wall]) { m.userData.img.value = tex; m.userData.has.value = 1; } });
+    const [lon, lat] = f.toLonLat(x + S / 2, z + S / 2); if (inUS(lon, lat)) this.photo(tx, ty, Z, 2, (tex) => { if (this.tiles.get(k) !== t) return tex.dispose(); t.photo = tex; for (const m of [t.ground, t.wall, t.swapWall]) { m.userData.img.value = tex; m.userData.has.value = 1; } });
   }
   async loadFar(k) {
     const [tx, ty] = k.split('/').map(Number), f = this.frame, S = f.S * 4, [x, z] = f.tileOrigin(tx * 4, ty * 4), t = { k, x, z, S, group: new THREE.Group(), ready: false }; this.far.set(k, t);
@@ -91,7 +93,7 @@ export class World {
     await Promise.all(Array.from({ length: n * n }, async (_, i) => { try { const r = await fetch(`${PHOTO}/${z + dz}/${ty * n + ((i / n) | 0)}/${tx * n + (i % n)}`); if (!r.ok) return; const b = await createImageBitmap(await r.blob()); g.drawImage(b, (i % n) * 256, ((i / n) | 0) * 256); ok++; } catch { /* the drawn ground stays */ } }));
     if (ok < n * n) return; const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; done(t);
   }
-  drop(k) { const t = this.tiles.get(k); this.tiles.delete(k); if (!t) return; this.offTile?.(t); this.scene.remove(t.group); t.group.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.userData.own) { o.material.map.dispose(); o.material.dispose(); } }); t.flat?.forEach((m) => { this.flat.remove(m); m.geometry.dispose(); }); t.tex?.dispose(); t.photo?.dispose(); t.ground?.dispose(); t.wall?.dispose(); }
+  drop(k) { const t = this.tiles.get(k); this.tiles.delete(k); if (!t) return; this.offTile?.(t); this.scene.remove(t.group); t.group.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.userData.own) { o.material.map.dispose(); o.material.dispose(); } }); t.flat?.forEach((m) => { this.flat.remove(m); m.geometry.dispose(); }); t.tex?.dispose(); t.photo?.dispose(); t.ground?.dispose(); t.wall?.dispose(); t.swapWall?.dispose(); }
   dropFar(k) { const t = this.far.get(k); this.far.delete(k); if (!t) return; this.scene.remove(t.group); t.group.traverse((o) => o.geometry?.dispose()); t.tex?.dispose(); t.photo?.dispose(); t.ground?.dispose(); }
 
   // --- questions
@@ -114,7 +116,7 @@ export class World {
     return { x, z, hit };
   }
   blocked(x, z, y) { const t = this.tileAt(x, z); if (!t) return false; const lx = x - t.x, lz = z - t.z; return (t.solid.get(Math.floor(lx / 24) * 1000 + Math.floor(lz / 24)) || []).some((s) => y < s.top && inRing(lx, lz, s.ring)); }
-  nearestStreet(x, z, reach = 60, test = (e) => e.name) {
+  nearestStreet(x, z, reach = 60, test = (e) => e.name && !/service|alley/.test(e.cls)) {
     let best = null, bd = reach; const t = this.tileAt(x, z); if (!t) return null; const lx = x - t.x, lz = z - t.z;
     for (const e of t.edges) { if (!test(e)) continue; if (!e.box) e.box = ringBox(e.pts); const b = e.box; if (lx < b[0] - bd || lz < b[1] - bd || lx > b[2] + bd || lz > b[3] + bd) continue; const p = e.pts; for (let i = 2; i < p.length; i += 2) { const dx = p[i] - p[i - 2], dz = p[i + 1] - p[i - 1], u = Math.max(0, Math.min(1, ((lx - p[i - 2]) * dx + (lz - p[i - 1]) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(lx - p[i - 2] - dx * u, lz - p[i - 1] - dz * u); if (d < bd) { const l = Math.hypot(dx, dz) || 1; bd = d; best = { e, d, x: p[i - 2] + dx * u + t.x, z: p[i - 1] + dz * u + t.z, dx: dx / l, dz: dz / l }; } } }
     return best;

@@ -51,7 +51,7 @@ export class Traffic {
       const y0 = this.world.floor(c.x - fx * 1.4, c.z - fz * 1.4, c.y), y1 = this.world.floor(c.x + fx * 1.4, c.z + fz * 1.4, c.y); c.y = lerp(c.y, (y0 + y1) / 2, Math.min(1, dt * 12)); c.pitch = Math.atan2(y0 - y1, 2.8);
     }
   }
-  draw(fleet) { const e = new THREE.Euler(0, 0, 0, 'YXZ'), q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1); for (const c of this.cars) { this.M.compose(v.set(c.x, c.y + 0.03, c.z), q.setFromEuler(e.set(c.pitch, c.h, 0)), one); fleet.add(c.type, this.M, c.color, c.roll, c.steer); } }
+  draw(fleet) { const e = new THREE.Euler(0, 0, 0, 'YXZ'), q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1); for (const c of this.cars) { this.M.compose(v.set(c.x, c.y + 0.03, c.z), q.setFromEuler(e.set(c.pitch, c.h, 0)), one); fleet.add(c.type, this.M, c.color, c.roll, c.steer, true); } }
 }
 function pickType() { const r = Math.random(); return r < 0.3 ? 'sedan' : r < 0.62 ? 'suv' : r < 0.8 ? 'pickup' : r < 0.92 ? 'hatchback' : r < 0.985 ? 'van' : 'bus'; }
 export const parkedType = (r) => (r < 0.32 ? 'sedan' : r < 0.66 ? 'suv' : r < 0.82 ? 'pickup' : r < 0.95 ? 'hatchback' : 'van');
