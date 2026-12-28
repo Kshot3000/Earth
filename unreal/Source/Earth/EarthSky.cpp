@@ -98,8 +98,13 @@ void AEarthSky::SetWeather(float Cloud, float Visibility)
 	Overcast = FMath::Clamp(Cloud, 0.f, 1.f);
 	Clouds->SetVisibility(Overcast > .08f);
 	if (FMath::Abs(Overcast - Shown) > .01f) { Shown = Overcast; LookOfClouds(); }
-	// In clear air the haze ends before the sky does. Otherwise it lies over the lowest five degrees of the sky as a dark blue band.
-	Haze->SetFogCutoffDistance(Visibility > 9000.f ? 1.2e7f : 0.f);
+	// Haze as bright as the sky behind it. The engine's own value leaves it dark blue: a band over the horizon, and dark fog. -EarthHaze=2,2,2 tries others.
+	FLinearColor Glow = FMath::Lerp(FLinearColor(4.f, 3.4f, 2.8f), FLinearColor(6.f, 5.f, 4.f), FMath::Max(Grey(), Visibility < 9000.f ? 1.f : 0.f));
+	// A low sun would dye the whole land pink.
+	Glow *= FMath::GetMappedRangeValueClamped(FVector2f(0.f, 14.f), FVector2f(.3f, 1.f), -Sun->GetComponentRotation().Pitch);
+	FString Given;
+	if (FParse::Value(FCommandLine::Get(), TEXT("EarthHaze="), Given, false)) { TArray<FString> N; if (Given.ParseIntoArray(N, TEXT(",")) == 3) Glow = FLinearColor(FCString::Atof(*N[0]), FCString::Atof(*N[1]), FCString::Atof(*N[2])); }
+	Haze->SetSkyAtmosphereAmbientContributionColorScale(Glow);
 	Haze->SetFogDensity(FMath::Clamp(.004f * 20000.f / FMath::Max(150.f, Visibility), .002f, .5f));
 }
 
