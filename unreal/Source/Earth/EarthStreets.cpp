@@ -31,7 +31,7 @@ void AEarthStreets::BeginPlay()
 {
 	Super::BeginPlay();
 	while (!Follow());
-	for (const TCHAR* Name : { TEXT("sedan"), TEXT("suv"), TEXT("pickup"), TEXT("hatchback"), TEXT("van"), TEXT("police"), TEXT("semi"), TEXT("ambulance"), TEXT("fire_engine"), TEXT("box_truck"), TEXT("motorcycle"), TEXT("city_bus"), TEXT("bicycle"), TEXT("man"), TEXT("woman"), TEXT("man_2"), TEXT("woman_2"), TEXT("man_3"), TEXT("man_4"), TEXT("dog"), TEXT("dog_small") }) FEarthParts::Load(Name, Ready);
+	for (const TCHAR* Name : { TEXT("sedan"), TEXT("suv"), TEXT("pickup"), TEXT("hatchback"), TEXT("minivan"), TEXT("van"), TEXT("police"), TEXT("semi"), TEXT("ambulance"), TEXT("fire_engine"), TEXT("box_truck"), TEXT("motorcycle"), TEXT("city_bus"), TEXT("bicycle"), TEXT("man"), TEXT("woman"), TEXT("man_2"), TEXT("woman_2"), TEXT("man_3"), TEXT("man_4"), TEXT("dog"), TEXT("dog_small") }) FEarthParts::Load(Name, Ready);
 }
 
 // ---------------------------------------------------------------- the map
@@ -318,7 +318,7 @@ void AEarthStreets::AddCar(const FVector2D& Me, float Min)
 	const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>();
 	C.Z = G && G->City ? G->City->GroundAt(C.Spot * 100.0) : 0;
 	C.Z0 = C.Z1 = C.Z;
-	static const TArray<TPair<const TCHAR*, float>> Mix = { { TEXT("sedan"), .30f }, { TEXT("suv"), .61f }, { TEXT("pickup"), .78f }, { TEXT("hatchback"), .90f }, { TEXT("van"), .93f }, { TEXT("box_truck"), .957f }, { TEXT("police"), .97f }, { TEXT("ambulance"), .976f }, { TEXT("fire_engine"), .98f }, { TEXT("city_bus"), .99f }, { TEXT("semi"), 1.f } };
+	static const TArray<TPair<const TCHAR*, float>> Mix = { { TEXT("sedan"), .28f }, { TEXT("suv"), .55f }, { TEXT("minivan"), .64f }, { TEXT("pickup"), .79f }, { TEXT("hatchback"), .90f }, { TEXT("van"), .93f }, { TEXT("box_truck"), .957f }, { TEXT("police"), .97f }, { TEXT("ambulance"), .976f }, { TEXT("fire_engine"), .98f }, { TEXT("city_bus"), .99f }, { TEXT("semi"), 1.f } };
 	const float Pick = FMath::FRand();
 	FString Kind = TEXT("sedan");
 	for (const TPair<const TCHAR*, float>& M : Mix) if (Pick <= M.Value) { Kind = M.Key; break; }
