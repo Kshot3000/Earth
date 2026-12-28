@@ -70,7 +70,7 @@ export function extras(f, fitted, S, seed) {
 
   for (const b of f.buildings) {
     const q = tightBox(b.ring); if (!q) continue;
-    if (b.kind === 'barn' && q.l * q.w > 120 && R() < 0.75) {
+    if (b.kind === 'barn' && q.l * q.w > 120 && R() < 0.5) {
       const silo = R() < 0.55, n = silo ? 1 : 1 + Math.floor(R() * 2.5), r = silo ? 2.6 : 3.3;
       search: for (const e of [1, -1]) for (const [u, v, s, t] of [[e * (q.l / 2 + r + 1.2), 0, 0, 1], [0, e * (q.w / 2 + r + 1.2), 1, 0]]) { const spots = Array.from({ length: n }, (_, k) => at(q, u + s * k * 7.2, v + t * k * 7.2)); if (!spots.every(([x, z]) => free(x, z, r, b.ring))) continue; for (const [x, z] of spots) put(silo ? 'silo' : 'grain_bin', x, z, x - q.x, z - q.z); break search; }
     }
