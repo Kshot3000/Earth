@@ -4,6 +4,7 @@
 	"Category": "Games",
 	"Description": "Explore the real world, starting with Kenosha, Wisconsin",
 	"Modules": [
+		{ "Name": "EarthShaders", "Type": "Runtime", "LoadingPhase": "PostConfigInit" },
 		{ "Name": "Earth", "Type": "Runtime", "LoadingPhase": "Default" },
 		{ "Name": "EarthEditor", "Type": "Editor", "LoadingPhase": "Default" }
 	],

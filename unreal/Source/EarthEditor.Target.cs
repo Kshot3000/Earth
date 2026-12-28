@@ -7,7 +7,7 @@ public class EarthEditorTarget : TargetRules
 		Type = TargetType.Editor;
 		DefaultBuildSettings = BuildSettingsVersion.V8;
 		IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_9;
-		ExtraModuleNames.Add("Earth");
+		ExtraModuleNames.AddRange(new string[] { "Earth", "EarthShaders" });
 		ExtraModuleNames.Add("EarthEditor");
 	}
 }
