@@ -724,6 +724,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "fuel_island",
+      "file": "fuel_island.glb",
+      "kind": "street",
+      "size": [
+        1.2,
+        1.9,
+        5.0
+      ],
+      "triangles": 1404,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
