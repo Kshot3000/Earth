@@ -738,6 +738,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "house_l_ranch",
+      "file": "house_l_ranch.glb",
+      "kind": "building",
+      "size": [
+        16.09,
+        5.12,
+        16.08
+      ],
+      "triangles": 1346,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
