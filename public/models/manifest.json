@@ -150,6 +150,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "lighthouse",
+      "file": "lighthouse.glb",
+      "kind": "building",
+      "size": [
+        8.0,
+        17.0,
+        12.0
+      ],
+      "triangles": 6182,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
