@@ -144,6 +144,13 @@ struct FMaker
 		Nanite.bEnabled = bNanite;
 		const bool bTree = Name.StartsWith(TEXT("SM_tree_"));
 		if (bTree) Nanite.ShapePreservation = ENaniteShapePreservation::PreserveArea;   // Twigs grow thicker with distance; otherwise the crown fades away.
+		// Feet and wheels stand on the fallback mesh. Left to itself the engine thins it out, and cars sink up to a metre into the street that is drawn.
+		if (Name.EndsWith(TEXT("_terrain")) || Name.EndsWith(TEXT("_decks")) || Name.EndsWith(TEXT("_bank")))
+		{
+			Nanite.GenerateFallback = ENaniteGenerateFallback::Enabled;
+			Nanite.FallbackTarget = ENaniteFallbackTarget::RelativeError;
+			Nanite.FallbackRelativeError = 0.f;
+		}
 		Mesh->SetNaniteSettings(Nanite);
 		Mesh->GetStaticMaterials().Reset();
 		for (const FString& Slot : Order)
