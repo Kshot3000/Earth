@@ -129,7 +129,13 @@ bool AEarthTile::Step()
 		if (!Reading.IsReady()) return false;
 		Data = Reading.Get();
 		Doing = TEXT("list of meshes");
-		Request();
+		List();
+		Stage = EStage::List;
+		break;
+	case EStage::List:
+		Doing = TEXT("looking for meshes");
+		if (Look()) break;
+		if (Wanted.Num()) Meshes = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Wanted), FStreamableDelegate());
 		Stage = EStage::Load;
 		break;
 	case EStage::Load:
@@ -182,24 +188,28 @@ void AEarthTile::Leave()
 	LongestWas.Empty();
 }
 
-/** Asks for every mesh this tile needs. They load in the background. */
-void AEarthTile::Request()
+/** Everything this tile may have a mesh for. */
+void AEarthTile::List()
 {
-	TArray<FSoftObjectPath> Wanted;
-	TArray<FString> Names = { TEXT("terrain"), TEXT("decks"), TEXT("water"), TEXT("bank"), TEXT("marks") };
-	for (int32 I = 0; I < 16; ++I) Names.Add(FString::Printf(TEXT("buildings_%d"), I));
-	for (const FString& Part : Names)
+	Parts = { TEXT("terrain"), TEXT("decks"), TEXT("water"), TEXT("bank"), TEXT("marks") };
+	for (int32 I = 0; I < 16; ++I) Parts.Add(FString::Printf(TEXT("buildings_%d"), I));
+	Data->Placed.GetKeys(Models);
+	Next = 0;
+}
+
+/** Drops the ones that were not imported, a few at a time because each needs a look at the disk. False when all are checked. */
+bool AEarthTile::Look()
+{
+	for (int32 Some = 0; Some < 8; ++Some)
 	{
-		const FString Path = PartPath(Id, Part);
-		if (FPackageName::DoesPackageExist(Path)) { Parts.Add(Part); Wanted.Add(MeshAt(Path)); }
+		const int32 M = Next - Parts.Num();
+		if (M >= Models.Num()) return false;
+		const FString Path = M < 0 ? PartPath(Id, Parts[Next]) : ModelPath(Models[M]);
+		if (FPackageName::DoesPackageExist(Path)) { Wanted.Add(MeshAt(Path)); ++Next; }
+		else if (M < 0) Parts.RemoveAt(Next);
+		else { Missing.Add(Models[M]); Models.RemoveAt(M); }
 	}
-	for (const auto& [Model, List] : Data->Placed)
-	{
-		const FString Path = ModelPath(Model);
-		if (FPackageName::DoesPackageExist(Path)) { Models.Add(Model); Wanted.Add(MeshAt(Path)); }
-		else Missing.Add(Model);
-	}
-	if (Wanted.Num()) Meshes = UAssetManager::GetStreamableManager().RequestAsyncLoad(Wanted, FStreamableDelegate());
+	return true;
 }
 
 void AEarthTile::Keep(UPrimitiveComponent* C)

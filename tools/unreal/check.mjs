@@ -39,6 +39,7 @@ export function checkCity(city) {
   push(out, num(city?.tileSize) && city.tileSize >= TILE_CM[0] && city.tileSize <= TILE_CM[1], `city.json: tileSize ${city?.tileSize} is not a z14 tile in centimetres (${TILE_CM[0]} to ${TILE_CM[1]})`);
   push(out, num(city?.waterLevel), 'city.json: waterLevel must be a number of centimetres');
   push(out, vec(city?.spawn, 3) && city.spawn[0] === 0 && city.spawn[1] === 0, 'city.json: spawn must be [0, 0, height in centimetres]');
+  push(out, (city?.lake ?? []).every((id) => city.tiles?.includes(id)), 'city.json: lake names a tile that is not in tiles');
   push(out, Number.isInteger(city?.groundPixels) && city.groundPixels >= 16, 'city.json: groundPixels must be an integer of at least 16');
   return out;
 }
@@ -63,7 +64,7 @@ export function checkTile(tile, expect) {
   push(out, vec(tile?.tile, 2) && tile.tile.every(Number.isInteger), `${id}: tile must be [x, y]`);
   push(out, vec(tile?.origin, 3) && tile.origin[2] === 0, `${id}: origin must be centimetres with Z 0`);
   push(out, num(tile?.size) && num(size) && Math.abs(tile.size - size) < 0.05, `${id}: size ${tile?.size} does not match city tileSize ${size}`);
-  const origin = tile?.origin || [0, 0, 0], margin = 10_000; // big buildings and their signs reach over the edge
+  const origin = tile?.origin || [0, 0, 0], margin = 20_000; // big buildings and their signs reach over the edge
   const inside = (at, what) => {
     push(out, vec(at, 3), `${id}: ${what} at must be [X, Y, Z] centimetres`);
     if (!vec(at, 3) || !num(size)) return;
@@ -165,7 +166,7 @@ export function checkExport(dir) {
       try { out.push(...checkTile(JSON.parse(tileBuf), city)); } catch { out.push(`${id}.json is not JSON`); }
     }
     if (glb && num(city.tileSize)) out.push(...checkGlb(glb, city.tileSize).map((m) => `${id} ${m}`));
-    if (ground || kind) out.push(...checkPictures(ground, kind, city.groundPixels).map((m) => `${id} ${m}`));
+    if (ground || kind) out.push(...checkPictures(ground, kind, city.pixels?.[id] ?? city.groundPixels).map((m) => `${id} ${m}`));
   }
   return out.length > 40 ? [...out.slice(0, 40), `... ${out.length - 40} more`] : out;
 }

@@ -32,6 +32,9 @@ void AEarthTour::BeginPlay()
 	Z = G->City->Spawn.Z;
 	const FBox2D In = G->City->Area.ExpandBy(-90000);
 	Stops = { In.Min, FVector2D(In.Max.X, In.Min.Y), In.Max, FVector2D(In.Min.X, In.Max.Y), In.Min, In.Max, Spot };
+	if (FParse::Value(FCommandLine::Get(), TEXT("EarthTourTo="), Given, false) && Given.Split(TEXT(","), &A, &B)) Stops = { Spot + FVector2D(FCString::Atod(*A), FCString::Atod(*B)) * 100.0 };
+	const FVector2D First = Stops[0] - Spot;
+	Yaw = FMath::RadiansToDegrees(FMath::Atan2(First.Y, First.X));
 }
 
 void AEarthTour::Tick(float Seconds)
@@ -62,5 +65,6 @@ void AEarthTour::Tick(float Seconds)
 	Spot += Way * Step;
 	Z = FMath::FInterpTo(Z, G->City->GroundAt(Spot), Seconds, 2.f);
 	PC->GetPawn()->SetActorLocation(FVector(Spot, Z + High * 100));
-	PC->SetControlRotation(FRotator(High > 20 ? -12 : 0, FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)), 0));
+	Yaw = FMath::FixedTurn(Yaw, FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)), 90.f * Seconds);   // nobody turns round in one frame
+	PC->SetControlRotation(FRotator(High > 20 ? -12 : 0, Yaw, 0));
 }

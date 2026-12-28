@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Bakes a city into files Unreal can import, using the same map code as the browser game.
 //   node tools/unreal/export.mjs --city us/wi/kenosha --radius 1 --out build/unreal
+//   --radius all takes every tile of the city. --px is the size of the ground pictures downtown and along the lake, --px-far elsewhere.
 // Each tile gets <x>_<y>.glb (metres, y up), <x>_<y>_ground.png (colour) and _kind.png (0 water, 128 natural, 255 paved),
 // and <x>_<y>.json with everything that is placed, already in Unreal's units: centimetres, X east, Y south, Z up, yaw in degrees.
 import fs from 'node:fs';
@@ -80,20 +81,25 @@ async function main() {
   globalThis.OffscreenCanvas = class { getContext() { let img; return { drawImage: (b) => { img = b; }, getImageData: () => img }; } };
   const { heights } = await import('../../src/worker/dem.js'), { fromBaked } = await import('../../src/worker/source.js'), { buildTile } = await import('../../src/worker/tile.js');
   const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : process.argv[i + 1]; };
-  const out = path.resolve(arg('out', 'build/unreal')), R = +arg('radius', 1), PX = +arg('px', 4096);
+  const out = path.resolve(arg('out', 'build/unreal')), R = arg('radius', '1'), PX = +arg('px', 4096), FAR = Math.min(PX, +arg('px-far', 4096));
   const read = (p) => JSON.parse(fs.readFileSync(path.join(root, p))), index = fs.readdirSync(path.join(root, 'public/data')).find((f) => f.endsWith('.json'));
   const city = read(`public/data/${index}`).cities.find((c) => c.id === arg('city', 'us/wi/kenosha')); if (!city) throw new Error('unknown city');
   const sizes = Object.fromEntries(read('public/models/manifest.json').models.filter((m) => m.kind === 'building').map((m) => [m.name, m.size]));
   const [lon, lat] = city.spawn, frame = new Frame(lon, lat), S = frame.S, [cx, cy] = lonLatToTile(lon, lat).map(Math.floor);
 
-  fs.mkdirSync(out, { recursive: true }); const tiles = [], count = {};
-  for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) {
+  const [x0, y0, x1, y1] = R === 'all' ? city.tiles : [cx - +R, cy - +R, cx + +R, cy + +R];
+  fs.mkdirSync(out, { recursive: true }); const tiles = [], lake = [], pixels = {}, count = {};
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const file = path.join(root, `public/data/${city.id}/14/${x}/${y}.json`); if (!fs.existsSync(file)) continue;
     const grid = await heights(14, x, y); if (!grid.some((v) => v)) throw new Error(`no heights for ${x}/${y}: is the network up?`);
     const t = buildTile(fromBaked(JSON.parse(fs.readFileSync(file)), S), grid, S, x, y, { waterLevel: city.waterLevel, lat, models: sizes, marks: true }), id = `${x}_${y}`;
     const [ox, oz] = frame.tileOrigin(x, y), meshes = meshesFromTile(t, S), data = placementFromTile(t, x, y, ox, oz, S);
     fs.writeFileSync(path.join(out, `${id}.glb`), glb(meshes));
-    const [rgb, kind] = rasterize([t.areas, t.pave], S, PX); fs.writeFileSync(path.join(out, `${id}_ground.png`), writePng(PX, PX, rgb, 3)); fs.writeFileSync(path.join(out, `${id}_kind.png`), writePng(PX, PX, kind, 1));
+    // A small picture first tells how much of the tile is water.
+    const rough = rasterize([t.areas, t.pave], S, 256)[1], wet = rough.reduce((n, v) => n + (v === 0), 0) / rough.length, shore = wet > 0.02 && t.waters.some((w) => w.level === city.waterLevel);
+    if (wet === 1) lake.push(id);
+    const px = pixels[id] = wet === 1 ? Math.min(512, FAR) : shore || Math.max(Math.abs(x - cx), Math.abs(y - cy)) <= 1 ? PX : FAR;
+    const [rgb, kind] = rasterize([t.areas, t.pave], S, px); fs.writeFileSync(path.join(out, `${id}_ground.png`), writePng(px, px, rgb, 3)); fs.writeFileSync(path.join(out, `${id}_kind.png`), writePng(px, px, kind, 1));
     fs.writeFileSync(path.join(out, `${id}.json`), JSON.stringify(data)); tiles.push(id);
     for (const k of Object.keys(data)) if (Array.isArray(data[k]) && !['tile', 'origin'].includes(k)) count[k] = (count[k] || 0) + data[k].length; console.log(id, meshes.reduce((n, m) => n + m.idx.length / 3, 0), 'triangles');
   }
@@ -104,7 +110,7 @@ async function main() {
   }
   fs.writeFileSync(path.join(out, 'parts.json'), JSON.stringify(parts));
   const spawnH = await (async () => { const { sampler } = await import('../../src/worker/dem.js'), [ox, oz] = frame.tileOrigin(cx, cy); return sampler(await heights(14, cx, cy), S)(-ox, -oz); })();
-  fs.writeFileSync(path.join(out, 'city.json'), JSON.stringify({ city: city.name, lon, lat, tiles, tileSize: round1(S * 100), waterLevel: city.waterLevel * 100, spawn: [0, 0, round1(spawnH * 100)], groundPixels: PX }, null, 1)); console.log(count);
+  fs.writeFileSync(path.join(out, 'city.json'), JSON.stringify({ city: city.name, lon, lat, tiles, lake, tileSize: round1(S * 100), waterLevel: city.waterLevel * 100, spawn: [0, 0, round1(spawnH * 100)], groundPixels: PX, pixels }, null, 1)); console.log(count);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

@@ -4,17 +4,17 @@ The browser's map code also bakes Kenosha for Unreal. Run it on any machine with
 
 ```sh
 npm ci
-node tools/unreal/export.mjs --radius 1 --out build/unreal   # 9 tiles round downtown; --radius 5 covers the city
+node tools/unreal/export.mjs --radius 1 --out build/unreal   # 9 tiles round downtown; --radius all takes the whole city
 ```
 
 `build/` is not committed. Every tile is about 1.8 km across.
 
 | File | Holds |
 | --- | --- |
-| `city.json` | tile list, tile size, water level, start point |
+| `city.json` | tile list, tiles that are all water (`lake`), tile size, water level, start point, size of each ground picture (`pixels`) |
 | `parts.json` | size and part pivots of every car, plane and person, for `SM_<name>_<node>` |
 | `<tile>.glb` | `terrain`, `water`, `bank`, `buildings_0..15`, `decks` (bridges and piers), `marks` (lane lines, crosswalks, parking lines), in metres, relative to the tile's north-west corner |
-| `<tile>_ground.png` | sRGB ground colour with streets, walks and driveways (4096 px) |
+| `<tile>_ground.png` | sRGB ground colour with streets, walks and driveways (`--px` downtown and along the lake, `--px-far` elsewhere, 512 on the open lake) |
 | `<tile>_kind.png` | linear mask: 0 water, 128 grass or earth, about 190 to 220 gravel and mixed ground, 255 paved |
 | `<tile>.json` | everything that is placed |
 

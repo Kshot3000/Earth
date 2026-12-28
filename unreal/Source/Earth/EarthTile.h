@@ -68,10 +68,11 @@ public:
 	FString LongestWas;
 
 private:
-	enum class EStage : uint8 { Read, Load, Ground, Things, Ready, Leaving, Gone };
+	enum class EStage : uint8 { Read, List, Load, Ground, Things, Ready, Leaving, Gone };
 
 	static TSharedPtr<FEarthTileData> ReadData(const FString& Name);
-	void Request();
+	void List();
+	bool Look();
 	void ShowPart(const FString& Part);
 	void ShowThings();
 	void Keep(class UPrimitiveComponent* C);
@@ -80,7 +81,8 @@ private:
 	TFuture<TSharedPtr<FEarthTileData>> Reading;
 	TSharedPtr<FEarthTileData> Data;
 	TSharedPtr<struct FStreamableHandle> Meshes;
-	TArray<FString> Parts, Models;
+	TArray<FString> Parts, Models;       // what there are meshes for
+	TArray<FSoftObjectPath> Wanted;
 	int32 Next = 0, Done = 0;
 	bool bAtOnce = false;
 	UPROPERTY() TArray<TObjectPtr<class UPrimitiveComponent>> Shown;

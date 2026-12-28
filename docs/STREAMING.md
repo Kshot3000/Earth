@@ -1,6 +1,6 @@
 # Plan: a map that loads as you move
 
-Steps 1 and 2 are written. The game has 9 tiles (5.4 x 5.4 km). All of Kenosha is about 80 tiles of 1.8 km, and Racine comes after that.
+Steps 1 and 2 are done and tested. Step 3 is written: the export takes all 80 tiles. All of Kenosha is about 80 tiles of 1.8 km, and Racine comes after that.
 
 ## What changes
 
@@ -24,7 +24,7 @@ The plane flies at up to about 90 m/s, so it crosses a tile in 20 seconds. Each 
 | Ground pictures at 8192 | about 0.4 GB | about 3.5 GB |
 | Ground pictures at 4096 | about 0.1 GB | about 0.9 GB |
 
-These are estimates from the texture format, not measurements. Suggestion: 8192 for downtown and the lakefront, 4096 elsewhere.
+These are estimates from the texture format, not measurements. Decided: 8192 for downtown and the lakefront (11 tiles), 4096 elsewhere (53 tiles), 512 for the 16 tiles of open lake.
 
 ## Order of work
 

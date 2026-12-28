@@ -33,7 +33,7 @@ public:
 	FString Doing, Before;             // work on tiles in this frame and in the last one, for the log
 
 private:
-	struct FSquare { FString Id; FBox2D Box; class UStaticMeshComponent* Stand = nullptr; };   // Stand: a flat square that is there while the tile is not
+	struct FSquare { FString Id; FBox2D Box; bool bLake = false; class UStaticMeshComponent* Stand = nullptr; };   // Stand: a flat square that is there while the tile is not
 
 	void Horizon();
 	class UStaticMeshComponent* Flat(const TCHAR* Material, const FBox2D& Box, double Z);

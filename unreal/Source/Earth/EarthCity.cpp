@@ -32,12 +32,14 @@ bool AEarthCity::Load()
 	// Tiles are Web Mercator tiles of zoom 14, named x_y. The middle of the map is at lon, lat, as in src/geo.js.
 	const double Size = Info->GetNumberField(TEXT("tileSize")), N = 16384, Lat = FMath::DegreesToRadians(Info->GetNumberField(TEXT("lat")));
 	const FVector2D Mid((Info->GetNumberField(TEXT("lon")) + 180) / 360 * N, (1 - FMath::Loge(FMath::Tan(Lat) + 1 / FMath::Cos(Lat)) / UE_DOUBLE_PI) / 2 * N);
+	TArray<FString> Lake;   // tiles with nothing but water
+	Info->TryGetStringArrayField(TEXT("lake"), Lake);
 	for (const auto& T : Info->GetArrayField(TEXT("tiles")))
 	{
 		FString X, Y;
 		if (!T->AsString().Split(TEXT("_"), &X, &Y)) continue;
 		const FVector2D Corner = (FVector2D(FCString::Atoi(*X), FCString::Atoi(*Y)) - Mid) * Size;
-		Squares.Add({ T->AsString(), FBox2D(Corner, Corner + FVector2D(Size, Size)) });
+		Squares.Add({ T->AsString(), FBox2D(Corner, Corner + FVector2D(Size, Size)), Lake.Contains(T->AsString()) });
 		Area += Squares.Last().Box;
 	}
 	Horizon();
@@ -161,7 +163,9 @@ void AEarthCity::Horizon()
 	const FVector2D Mid = Area.GetCenter();
 	const double Out = 1.2e7;
 	auto Put = [&](const TCHAR* Material, const FBox2D& B, double Z) { Flat(Material, B, Z); };
-	const double Coast = Mid.X + Area.GetSize().X * .17;   // Kenosha's shore runs north to south
+	// Kenosha's shore runs north to south. East of this line every tile is lake.
+	double Coast = Area.Max.X;
+	for (const FSquare& S : Squares) if (S.bLake) Coast = FMath::Min(Coast, S.Box.Min.X);
 	// Only outside the tiles: some ground by the harbor lies as low as the lake.
 	const TCHAR* Water = TEXT("/Game/Materials/M_Water.M_Water");
 	Put(Water, FBox2D(FVector2D(Area.Max.X, Mid.Y - Out), FVector2D(Mid.X + Out, Mid.Y + Out)), WaterLevel);
@@ -173,8 +177,7 @@ void AEarthCity::Horizon()
 	// Where a tile has not come yet: flat land or water.
 	for (FSquare& S : Squares)
 	{
-		const bool bLake = S.Box.GetCenter().X > Coast;
-		S.Stand = Flat(bLake ? Water : TEXT("/Game/Materials/M_Land.M_Land"), S.Box, WaterLevel + (bLake ? 0 : 300));
+		S.Stand = Flat(S.bLake ? Water : TEXT("/Game/Materials/M_Land.M_Land"), S.Box, WaterLevel + (S.bLake ? 0 : 300));
 	}
 }
 
