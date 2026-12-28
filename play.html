@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<script>
+  // a dropped connection while the game itself downloads: try again twice, then say so
+  addEventListener('error', (e) => {
+    if (!e.target || e.target.tagName !== 'SCRIPT') return; let n = 9; try { n = +(sessionStorage.getItem('retry') || 0); sessionStorage.setItem('retry', n < 2 ? n + 1 : 0); } catch { /* storage is off: only show the message */ }
+    const say = (t) => { const s = document.getElementById('loadStep'); if (s) s.innerHTML = t; else addEventListener('DOMContentLoaded', () => say(t)); };
+    if (n < 2) { say('The connection dropped. Trying again'); setTimeout(() => location.reload(), 1500 * (n + 1)); } else say('The game could not be downloaded. Check your connection, then <a href="" style="color:inherit">try again</a>.');
+  }, true);
+</script>
 <title>Earth: exploring</title>
 <meta name="theme-color" content="#0f1518">
 <link rel="icon" href="icon.svg" type="image/svg+xml">

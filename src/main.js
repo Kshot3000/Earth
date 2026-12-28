@@ -46,7 +46,7 @@ class Game {
     this.standSomewhere(); if (w.tileAt(0, 0)?.src === 'missing') this.ui.note('The live map service did not answer, so only the land is here. Try again in a minute, or explore Kenosha.', '', 12000);
     step('Warming up', 95); this.applyWeather(); await this.warmUp();
     step('Ready', 100); $('hud').hidden = false; $('load').classList.add('done'); this.clock = performance.now(); this.renderer.setAnimationLoop(params.has('still') ? null : () => this.frame()); setInterval(() => this.refresh(), 600000); setInterval(() => this.applyWeather(), 30000);
-    this.quests.add(0); this.ui.note(this.input.touch ? 'Drag to look. Use the stick to walk.' : 'Click to look around. W A S D to move, E to talk or get in a car, M for the menu.', '', 9000); window.earth = this; document.documentElement.dataset.ready = '1';
+    this.quests.add(0); this.ui.note(this.input.touch ? 'Drag to look. Use the stick to walk.' : 'Click to look around. W A S D to move, E to talk or get in a car, M for the menu.', '', 9000); window.earth = this; document.documentElement.dataset.ready = '1'; try { sessionStorage.removeItem('retry'); } catch { /* storage is off */ }
   }
   /** Compiles every shader now, so none stalls the first drive. */
   async warmUp() {
