@@ -157,7 +157,11 @@ struct FMaker
 		Mesh->CommitMeshDescription(0);
 		Mesh->CreateBodySetup();
 		Mesh->GetBodySetup()->CollisionTraceFlag = CTF_UseComplexAsSimple;
-		if (Name.EndsWith(TEXT("_far")) || Name.EndsWith(TEXT("_leaves"))) Mesh->GetBodySetup()->CollisionTraceFlag = CTF_UseSimpleAsComplex;   // Nobody gets there, so no collision is stored.
+		if (Name.EndsWith(TEXT("_far")) || Name.EndsWith(TEXT("_leaves")))   // Nobody gets there: no collision, no ray tracing.
+		{
+			Mesh->GetBodySetup()->CollisionTraceFlag = CTF_UseSimpleAsComplex;
+			Mesh->bSupportRayTracing = false;
+		}
 		if (bTree)   // Bump into the trunk only.
 		{
 			UBodySetup* Body = Mesh->GetBodySetup();

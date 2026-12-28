@@ -19,6 +19,8 @@ DEFINE_LOG_CATEGORY_STATIC(LogEarthCity, Log, All);
 static constexpr double TileClose = 270000, TileFar = 360000;
 // The same for the light mesh of a tile.
 static constexpr double SightClose = 1100000, SightFar = 1250000;
+// -EarthSight=30000 brings them from that many metres, to test how much coming and going costs.
+static double Sight() { static const double Factor = [] { float M = 0; return FParse::Value(FCommandLine::Get(), TEXT("EarthSight="), M) && M > 0 ? M * 100.0 / SightClose : 1.0; }(); return Factor; }
 // Seconds in a frame for tiles.
 static constexpr double TileShare = .002;
 
@@ -87,7 +89,7 @@ void AEarthCity::Show(FSquare& S)
 bool AEarthCity::Distance(FSquare& S, double D)
 {
 	if (S.bLake) return false;   // the flat square is enough
-	if (D > SightFar && S.bAsked)
+	if (D > SightFar * Sight() && S.bAsked)
 	{
 		for (UStaticMeshComponent*& C : S.Distant) { if (C) C->DestroyComponent(); C = nullptr; }
 		S.Loading.Reset();
@@ -98,7 +100,7 @@ bool AEarthCity::Distance(FSquare& S, double D)
 	// The other trees than conifers are bare in winter, as in EarthTile.cpp.
 	static const TCHAR* Names[] = { TEXT("far"), TEXT("leaves") };
 	auto Path = [&S](int32 I) { return FString::Printf(TEXT("/Game/City/SM_%s_%s"), *S.Id, Names[I]); };
-	if (D < SightClose && !S.bAsked)
+	if (D < SightClose * Sight() && !S.bAsked)
 	{
 		S.bAsked = true;
 		int32 Month = FDateTime::Now().GetMonth();
@@ -119,7 +121,8 @@ bool AEarthCity::Distance(FSquare& S, double D)
 		C->SetRelativeLocation(FVector(S.Box.Min, 0));
 		C->SetCollisionProfileName(TEXT("NoCollision"));
 		C->SetCastShadow(false);
-		C->bAffectDistanceFieldLighting = false;
+		// Too far away to throw light on anything. Lumen and ray tracing would spend a long frame on each one that comes or goes.
+		C->bAffectDistanceFieldLighting = C->bAffectDynamicIndirectLighting = C->bVisibleInRayTracing = false;
 		C->SetVisibility(false);
 		C->RegisterComponent();
 		AddInstanceComponent(C);
@@ -166,7 +169,7 @@ void AEarthCity::Tick(float Seconds)
 	for (FSquare& S : Squares)
 	{
 		const double D = FVector2D::Distance(S.Box.GetCenter(), Me);
-		if (!bShown) bShown = Distance(S, D);   // one in a frame
+		if (!bShown && (bShown = Distance(S, D))) Doing = S.Id + TEXT(" far mesh");   // one in a frame
 		const TObjectPtr<AEarthTile>* Has = Tiles.Find(S.Id);
 		AEarthTile* T = Has ? Has->Get() : nullptr;
 		if (!T && D < TileClose) T = Open(S);
