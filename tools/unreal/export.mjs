@@ -5,40 +5,15 @@
 // and <x>_<y>.json with everything that is placed, already in Unreal's units: centimetres, X east, Y south, Z up, yaw in degrees.
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Frame, lonLatToTile } from '../../src/geo.js';
 import { readPng, writePng } from './png.mjs';
 import { glb } from './glb.mjs';
 import { drape } from './drape.mjs';
+import { N } from '../../src/worker/dem.js';
+import { gltfToUnrealCm, headingToYaw, manifestSizeCm, modelScale, round1, toUnrealCm } from './units.mjs';
 
-// the height reader was written for a browser worker; give it the two things it needs
-globalThis.createImageBitmap = async (blob) => readPng(Buffer.from(await blob.arrayBuffer()));
-globalThis.OffscreenCanvas = class { getContext() { let img; return { drawImage: (b) => { img = b; }, getImageData: () => img }; } };
-const { heights, N } = await import('../../src/worker/dem.js'), { fromBaked } = await import('../../src/worker/source.js'), { buildTile } = await import('../../src/worker/tile.js');
-
-const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : process.argv[i + 1]; };
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), out = path.resolve(arg('out', 'build/unreal')), R = +arg('radius', 1), PX = +arg('px', 4096);
-const read = (p) => JSON.parse(fs.readFileSync(path.join(root, p))), index = fs.readdirSync(path.join(root, 'public/data')).find((f) => f.endsWith('.json'));
-const city = read(`public/data/${index}`).cities.find((c) => c.id === arg('city', 'us/wi/kenosha')); if (!city) throw new Error('unknown city');
-const sizes = Object.fromEntries(read('public/models/manifest.json').models.filter((m) => m.kind === 'building').map((m) => [m.name, m.size]));
-const [lon, lat] = city.spawn, frame = new Frame(lon, lat), S = frame.S, [cx, cy] = lonLatToTile(lon, lat).map(Math.floor);
-const r1 = (v) => Math.round(v * 10) / 10, deg = (h) => r1((-h * 180) / Math.PI); // models face +Z, which becomes Unreal's +Y
-
-/** Flat triangles drawn from above. Four samples a pixel, so lane lines stay clean. */
-function rasterize(layers) {
-  const W = PX * 2, rgb = new Uint8Array(W * W * 3), kind = new Uint8Array(W * W), k = W / S;
-  for (const { pos, col, idx } of layers) for (let t = 0; t < idx.length; t += 3) {
-    const [a, b, c] = [idx[t], idx[t + 1], idx[t + 2]], x = [a, b, c].map((i) => pos[i * 2] * k), z = [a, b, c].map((i) => pos[i * 2 + 1] * k), q = a * 4;
-    const y0 = Math.max(0, Math.ceil(Math.min(...z) - 0.5)), y1 = Math.min(W - 1, Math.floor(Math.max(...z) - 0.5));
-    for (let y = y0; y <= y1; y++) {
-      let lo = Infinity, hi = -Infinity; const v = y + 0.5;
-      for (let e = 0; e < 3; e++) { const f = (e + 1) % 3; if ((z[e] <= v) === (z[f] <= v)) continue; const m = x[e] + ((v - z[e]) * (x[f] - x[e])) / (z[f] - z[e]); lo = Math.min(lo, m); hi = Math.max(hi, m); }
-      for (let i = Math.max(0, Math.ceil(lo - 0.5)), n = Math.min(W - 1, Math.ceil(hi - 0.5) - 1); i <= n; i++) { const o = y * W + i; rgb[o * 3] = col[q]; rgb[o * 3 + 1] = col[q + 1]; rgb[o * 3 + 2] = col[q + 2]; kind[o] = col[q + 3]; }
-    }
-  }
-  const half = (src, ch) => { const d = new Uint8Array(PX * PX * ch); for (let y = 0; y < PX; y++) for (let i = 0; i < PX; i++) for (let c = 0; c < ch; c++) { const o = (y * 2 * W + i * 2) * ch + c; d[(y * PX + i) * ch + c] = (src[o] + src[o + ch] + src[o + W * ch] + src[o + (W + 1) * ch] + 2) >> 2; } return d; };
-  return [half(rgb, 3), half(kind, 1)];
-}
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 function normals(pos, idx) {
   const n = new Float32Array(pos.length);
@@ -49,42 +24,87 @@ const pick = (a, n, from, to) => { const m = a.length / n, d = new Float32Array(
 /** Walls keep what the window shader needs: UV0 metres along and up, UV1 kind and seed, UV2 the other two values, and the colour. */
 const solid = (name, material, m) => { const nor = new Float32Array(m.nor.length); for (let i = 0; i < nor.length; i += 3) { const l = Math.hypot(m.nor[i], m.nor[i + 1], m.nor[i + 2]) || 1; for (let k = 0; k < 3; k++) nor[i + k] = m.nor[i + k] / l; } const c = new Uint8Array((m.col.length / 3) * 4).fill(255); for (let i = 0, j = 0; i < m.col.length; i += 3, j += 4) { c[j] = m.col[i]; c[j + 1] = m.col[i + 1]; c[j + 2] = m.col[i + 2]; } return { name, material, pos: m.pos, nor, uvs: [m.uv, pick(m.info, 4, 0, 2), pick(m.info, 4, 2, 4)], col: c, idx: m.idx }; };
 
-fs.mkdirSync(out, { recursive: true }); const tiles = [], count = {};
-for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) {
-  const file = path.join(root, `public/data/${city.id}/14/${x}/${y}.json`); if (!fs.existsSync(file)) continue;
-  const grid = await heights(14, x, y); if (!grid.some((v) => v)) throw new Error(`no heights for ${x}/${y}: is the network up?`);
-  const t = buildTile(fromBaked(JSON.parse(fs.readFileSync(file)), S), grid, S, x, y, { waterLevel: city.waterLevel, lat, models: sizes, marks: true }), id = `${x}_${y}`;
-  const [ox, oz] = frame.tileOrigin(x, y), P = (px, py, pz) => [r1((px + ox) * 100), r1((pz + oz) * 100), r1(py * 100)], rows = (a, n, f) => { const l = []; for (let i = 0; i < a.length; i += n) l.push(f(a.subarray(i, i + n))); return l; };
+/** Flat triangles drawn from above. Four samples a pixel, so lane lines stay clean. */
+export function rasterize(layers, S, px) {
+  const W = px * 2, rgb = new Uint8Array(W * W * 3), kind = new Uint8Array(W * W), k = W / S;
+  for (const { pos, col, idx } of layers) for (let t = 0; t < idx.length; t += 3) {
+    const [a, b, c] = [idx[t], idx[t + 1], idx[t + 2]], x = [a, b, c].map((i) => pos[i * 2] * k), z = [a, b, c].map((i) => pos[i * 2 + 1] * k), q = a * 4;
+    const y0 = Math.max(0, Math.ceil(Math.min(...z) - 0.5)), y1 = Math.min(W - 1, Math.floor(Math.max(...z) - 0.5));
+    for (let y = y0; y <= y1; y++) {
+      let lo = Infinity, hi = -Infinity; const v = y + 0.5;
+      for (let e = 0; e < 3; e++) { const f = (e + 1) % 3; if ((z[e] <= v) === (z[f] <= v)) continue; const m = x[e] + ((v - z[e]) * (x[f] - x[e])) / (z[f] - z[e]); lo = Math.min(lo, m); hi = Math.max(hi, m); }
+      for (let i = Math.max(0, Math.ceil(lo - 0.5)), n = Math.min(W - 1, Math.ceil(hi - 0.5) - 1); i <= n; i++) { const o = y * W + i; rgb[o * 3] = col[q]; rgb[o * 3 + 1] = col[q + 1]; rgb[o * 3 + 2] = col[q + 2]; kind[o] = col[q + 3]; }
+    }
+  }
+  const half = (src, ch) => { const d = new Uint8Array(px * px * ch); for (let y = 0; y < px; y++) for (let i = 0; i < px; i++) for (let c = 0; c < ch; c++) { const o = (y * 2 * W + i * 2) * ch + c; d[(y * px + i) * ch + c] = (src[o] + src[o + ch] + src[o + W * ch] + src[o + (W + 1) * ch] + 2) >> 2; } return d; };
+  return [half(rgb, 3), half(kind, 1)];
+}
 
+/** GlTF meshes for one built tile, still in metres. */
+export function meshesFromTile(t, S) {
   const uv = new Float32Array((t.terrain.pos.length / 3) * 2); for (let i = 0; i < uv.length / 2; i++) { uv[i * 2] = t.terrain.pos[i * 3] / S; uv[i * 2 + 1] = t.terrain.pos[i * 3 + 2] / S; }
   const meshes = [{ name: 'terrain', material: 'M_Ground', pos: t.terrain.pos, nor: normals(t.terrain.pos, t.terrain.idx), uvs: [uv], idx: t.terrain.idx }];
   if (t.water.idx.length) meshes.push({ name: 'water', material: 'M_Water', pos: t.water.pos, nor: normals(t.water.pos, t.water.idx), idx: t.water.idx });
   if (t.water.bankIdx.length) meshes.push({ name: 'bank', material: 'M_Bank', pos: t.water.bank, nor: normals(t.water.bank, t.water.bankIdx), idx: t.water.bankIdx });
   t.buildings.forEach((b, i) => { if (b.idx.length) meshes.push(solid(`buildings_${i}`, 'M_Facade', b)); }); if (t.decks.idx.length) meshes.push(solid('decks', 'M_Facade', t.decks));
-  const marks = drape(t.marks, grid, S, N); if (marks.idx.length) meshes.push(solid('marks', 'M_Facade', marks));
-  fs.writeFileSync(path.join(out, `${id}.glb`), glb(meshes));
-  const [rgb, kind] = rasterize([t.areas, t.pave]); fs.writeFileSync(path.join(out, `${id}_ground.png`), writePng(PX, PX, rgb, 3)); fs.writeFileSync(path.join(out, `${id}_kind.png`), writePng(PX, PX, kind, 1));
+  if (t.marks?.idx.length && t.grid) { const marks = drape(t.marks, t.grid, S, N); if (marks.idx.length) meshes.push(solid('marks', 'M_Facade', marks)); }
+  return meshes;
+}
 
+/** Placements for one built tile, already in Unreal's centimetres and yaw. */
+export function placementFromTile(t, x, y, ox, oz, S) {
+  const P = (px, py, pz) => toUnrealCm(px, py, pz, ox, oz), rows = (a, n, f) => { const l = []; for (let i = 0; i < a.length; i += n) l.push(f(a.subarray(i, i + n))); return l; };
   const line = (p) => { const l = []; for (let i = 0; i < p.length; i += 2) l.push(P(p[i], 0, p[i + 1]).slice(0, 2)); return l; };
-  const data = {
-    tile: [x, y], origin: P(0, 0, 0), size: r1(S * 100),
-    models: t.models.map((m) => ({ name: m.name, at: P(m.x, m.y, m.z), yaw: deg(m.h), scale: [m.s[0] * (m.mirror ? -1 : 1), m.s[2], m.s[1]].map((v) => +v.toFixed(4)), seed: m.seed })),
-    trees: rows(t.trees, 5, (a) => ({ at: P(a[0], a[1], a[2]), scale: +a[3].toFixed(3), kind: a[4] })), lamps: rows(t.lamps, 5, (a) => ({ at: P(a[0], a[1], a[2]), yaw: deg(a[3]), tall: !!a[4] })),
-    signals: rows(t.signals, 7, (a) => ({ at: P(a[0], a[1], a[2]), yaw: deg(a[3]), node: a[4], axis: a[5], arm: r1(a[6] * 100) })), stops: rows(t.stops, 4, (a) => ({ at: P(a[0], a[1], a[2]), yaw: deg(a[3]) })),
-    parked: rows(t.cars, 5, (a) => ({ at: P(a[0], a[1], a[2]), yaw: deg(a[3]), pick: +a[4].toFixed(4) })), objects: t.misc.map((m) => ({ kind: m.kind, at: P(m.x, m.y, m.z), yaw: m.a ? deg(Math.atan2(m.a[0], m.a[1])) : 0 })),
-    signs: t.signs.map((s) => ({ text: s.t, at: P(s.x, s.y, s.z), yaw: deg(Math.atan2(s.nx, s.nz)), width: r1(s.w * 100) })),
-    roads: t.edges.map((e) => ({ class: e.cls, name: e.name, width: r1(e.w * 100), oneway: e.one, kmh: e.speed, level: e.level, walk: e.walk, from: e.a, to: e.b, control: e.ctl, back: e.back.map((v) => r1(v * 100)), nodes: e.ids, line: line(e.pts) })),
+  return {
+    tile: [x, y], origin: P(0, 0, 0), size: round1(S * 100),
+    models: t.models.map((m) => ({ name: m.name, at: P(m.x, m.y, m.z), yaw: headingToYaw(m.h), scale: modelScale(m.s, m.mirror), seed: m.seed })),
+    trees: rows(t.trees, 5, (a) => ({ at: P(a[0], a[1], a[2]), scale: +a[3].toFixed(3), kind: a[4] })), lamps: rows(t.lamps, 5, (a) => ({ at: P(a[0], a[1], a[2]), yaw: headingToYaw(a[3]), tall: !!a[4] })),
+    signals: rows(t.signals, 7, (a) => ({ at: P(a[0], a[1], a[2]), yaw: headingToYaw(a[3]), node: a[4], axis: a[5], arm: round1(a[6] * 100) })), stops: rows(t.stops, 4, (a) => ({ at: P(a[0], a[1], a[2]), yaw: headingToYaw(a[3]) })),
+    parked: rows(t.cars, 5, (a) => ({ at: P(a[0], a[1], a[2]), yaw: headingToYaw(a[3]), pick: +a[4].toFixed(4) })), objects: t.misc.map((m) => ({ kind: m.kind, at: P(m.x, m.y, m.z), yaw: m.a ? headingToYaw(Math.atan2(m.a[0], m.a[1])) : 0 })),
+    signs: t.signs.map((s) => ({ text: s.t, at: P(s.x, s.y, s.z), yaw: headingToYaw(Math.atan2(s.nx, s.nz)), width: round1(s.w * 100) })),
+    roads: t.edges.map((e) => ({ class: e.cls, name: e.name, width: round1(e.w * 100), oneway: e.one, kmh: e.speed, level: e.level, walk: e.walk, from: e.a, to: e.b, control: e.ctl, back: e.back.map((v) => round1(v * 100)), nodes: e.ids, line: line(e.pts) })),
   };
-  fs.writeFileSync(path.join(out, `${id}.json`), JSON.stringify(data)); tiles.push(id);
-  for (const k of Object.keys(data)) if (Array.isArray(data[k]) && !['tile', 'origin'].includes(k)) count[k] = (count[k] || 0) + data[k].length; console.log(id, meshes.reduce((n, m) => n + m.idx.length / 3, 0), 'triangles');
 }
-if (!tiles.length) throw new Error('no baked tiles here');
-// where the moving parts of cars, planes and people sit: pivots in Unreal's axes, from the models' own nodes
-const parts = {}; for (const m of read('public/models/manifest.json').models) {
-  if (!/vehicle|aircraft|person/.test(m.kind)) continue; const b = fs.readFileSync(path.join(root, 'public/models', m.file)), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))), nodes = {};
-  const walk = (i, at) => { const n = j.nodes[i], [x, y, z] = n.translation || [0, 0, 0], w = [at[0] + x, at[1] + y, at[2] + z]; if (n.name) nodes[n.name] = [w[0], w[2], w[1]].map((v) => r1(v * 100)); for (const c of n.children || []) walk(c, w); };
-  for (const i of j.scenes[j.scene || 0].nodes) walk(i, [0, 0, 0]); parts[m.name] = { size: [m.size[0], m.size[2], m.size[1]].map((v) => r1(v * 100)), nodes };
+
+/** Size and part pivots of one manifest model, in Unreal centimetres. */
+export function partsFromGlb(model, buffer) {
+  const jsonLen = buffer.readUInt32LE(12), doc = JSON.parse(buffer.subarray(20, 20 + jsonLen).toString('utf8')), nodes = {};
+  const walk = (i, at) => { const n = doc.nodes[i], [x, y, z] = n.translation || [0, 0, 0], w = [at[0] + x, at[1] + y, at[2] + z]; if (n.name) nodes[n.name] = gltfToUnrealCm(w[0], w[1], w[2]); for (const c of n.children || []) walk(c, w); };
+  for (const i of doc.scenes[doc.scene || 0].nodes) walk(i, [0, 0, 0]);
+  return { size: manifestSizeCm(model.size), nodes };
 }
-fs.writeFileSync(path.join(out, 'parts.json'), JSON.stringify(parts));
-const spawnH = await (async () => { const { sampler } = await import('../../src/worker/dem.js'), [ox, oz] = frame.tileOrigin(cx, cy); return sampler(await heights(14, cx, cy), S)(-ox, -oz); })();
-fs.writeFileSync(path.join(out, 'city.json'), JSON.stringify({ city: city.name, lon, lat, tiles, tileSize: r1(S * 100), waterLevel: city.waterLevel * 100, spawn: [0, 0, r1(spawnH * 100)], groundPixels: PX }, null, 1)); console.log(count);
+
+async function main() {
+  // the height reader was written for a browser worker; give it the two things it needs
+  globalThis.createImageBitmap = async (blob) => readPng(Buffer.from(await blob.arrayBuffer()));
+  globalThis.OffscreenCanvas = class { getContext() { let img; return { drawImage: (b) => { img = b; }, getImageData: () => img }; } };
+  const { heights } = await import('../../src/worker/dem.js'), { fromBaked } = await import('../../src/worker/source.js'), { buildTile } = await import('../../src/worker/tile.js');
+  const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : process.argv[i + 1]; };
+  const out = path.resolve(arg('out', 'build/unreal')), R = +arg('radius', 1), PX = +arg('px', 4096);
+  const read = (p) => JSON.parse(fs.readFileSync(path.join(root, p))), index = fs.readdirSync(path.join(root, 'public/data')).find((f) => f.endsWith('.json'));
+  const city = read(`public/data/${index}`).cities.find((c) => c.id === arg('city', 'us/wi/kenosha')); if (!city) throw new Error('unknown city');
+  const sizes = Object.fromEntries(read('public/models/manifest.json').models.filter((m) => m.kind === 'building').map((m) => [m.name, m.size]));
+  const [lon, lat] = city.spawn, frame = new Frame(lon, lat), S = frame.S, [cx, cy] = lonLatToTile(lon, lat).map(Math.floor);
+
+  fs.mkdirSync(out, { recursive: true }); const tiles = [], count = {};
+  for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) {
+    const file = path.join(root, `public/data/${city.id}/14/${x}/${y}.json`); if (!fs.existsSync(file)) continue;
+    const grid = await heights(14, x, y); if (!grid.some((v) => v)) throw new Error(`no heights for ${x}/${y}: is the network up?`);
+    const t = buildTile(fromBaked(JSON.parse(fs.readFileSync(file)), S), grid, S, x, y, { waterLevel: city.waterLevel, lat, models: sizes, marks: true }), id = `${x}_${y}`;
+    const [ox, oz] = frame.tileOrigin(x, y), meshes = meshesFromTile(t, S), data = placementFromTile(t, x, y, ox, oz, S);
+    fs.writeFileSync(path.join(out, `${id}.glb`), glb(meshes));
+    const [rgb, kind] = rasterize([t.areas, t.pave], S, PX); fs.writeFileSync(path.join(out, `${id}_ground.png`), writePng(PX, PX, rgb, 3)); fs.writeFileSync(path.join(out, `${id}_kind.png`), writePng(PX, PX, kind, 1));
+    fs.writeFileSync(path.join(out, `${id}.json`), JSON.stringify(data)); tiles.push(id);
+    for (const k of Object.keys(data)) if (Array.isArray(data[k]) && !['tile', 'origin'].includes(k)) count[k] = (count[k] || 0) + data[k].length; console.log(id, meshes.reduce((n, m) => n + m.idx.length / 3, 0), 'triangles');
+  }
+  if (!tiles.length) throw new Error('no baked tiles here');
+  const parts = {}; for (const m of read('public/models/manifest.json').models) {
+    if (!/vehicle|aircraft|person/.test(m.kind)) continue;
+    parts[m.name] = partsFromGlb(m, fs.readFileSync(path.join(root, 'public/models', m.file)));
+  }
+  fs.writeFileSync(path.join(out, 'parts.json'), JSON.stringify(parts));
+  const spawnH = await (async () => { const { sampler } = await import('../../src/worker/dem.js'), [ox, oz] = frame.tileOrigin(cx, cy); return sampler(await heights(14, cx, cy), S)(-ox, -oz); })();
+  fs.writeFileSync(path.join(out, 'city.json'), JSON.stringify({ city: city.name, lon, lat, tiles, tileSize: round1(S * 100), waterLevel: city.waterLevel * 100, spawn: [0, 0, round1(spawnH * 100)], groundPixels: PX }, null, 1)); console.log(count);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
