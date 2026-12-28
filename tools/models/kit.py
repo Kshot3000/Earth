@@ -72,10 +72,11 @@ class Model:
         self.parts.setdefault(name, [tuple(pivot), []])
         self.now = name
 
-    def _add(self, bm, mat, bevel=0, seg=2, sharp=35, cuts=(), mats=None):
+    def _add(self, bm, mat, bevel=0, seg=2, sharp=35, cuts=(), mats=None, turn=True):
         if bevel > 0 and not LOD:
             bmesh.ops.bevel(bm, geom=[e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .5], offset=bevel, segments=seg, affect='EDGES', profile=.5, clamp_overlap=True)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        if turn:
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         names = mats or [mat]
         me = bpy.data.meshes.new('m')
         bm.to_mesh(me)
@@ -183,6 +184,29 @@ class Model:
             j = (i + 1) % len(P)
             bm.faces.new((A[j], A[i], B[i], B[j]))
         self._add(bm, mat, bevel)
+
+    def panes(self, at, face, items, mat):
+        """Many flat pieces on one upright wall, for windows of large buildings. Only the faces you can see are made,
+        so it costs a third of a box. at = (x, y, z) a point on the wall, face = (1, 0), (-1, 0), (0, 1) or (0, -1),
+        the way the wall looks. items: (u0, u1, z0, z1, depth): u runs along the wall (+Y on front and back walls, +X on
+        side walls), depth is how far the piece stands out. Pieces with depth over 4 cm also get their two long edges."""
+        n = Vector((face[0], face[1], 0))
+        u = Vector((0, 1, 0)) if face[0] else Vector((1, 0, 0))
+        up, o = Vector((0, 0, 1)), Vector(at)
+        bm = bmesh.new()
+
+        def quad(ps, look):
+            if (ps[1] - ps[0]).cross(ps[2] - ps[0]).dot(look) < 0:
+                ps = ps[::-1]
+            bm.faces.new([bm.verts.new(p) for p in ps])
+        for a, b, c, d, t in items:
+            P = [o + u * x + up * z for x, z in ((a, c), (b, c), (b, d), (a, d))]
+            F = [p + n * t for p in P]
+            quad(F, n)
+            if t > .04 and not LOD:
+                for i, j, look in (((0, 1, -up), (2, 3, up)) if b - a > d - c else ((1, 2, u), (3, 0, -u))):
+                    quad([P[i], P[j], F[j], F[i]], look)
+        self._add(bm, mat, turn=False)
 
     def loft(self, stations, mat, smooth=3, mats=None, cuts=(), sharp=32):
         """A smooth skin through cross-sections, for car bodies, cabins and aircraft.
