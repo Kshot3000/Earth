@@ -14,9 +14,10 @@ D = {
  'bicycle': {**S(1.75, .6, 1.05), 'max_tris': 6000, 'nodes': ['body', 'wheel_FL', 'wheel_RL'], 'mats': ['paint', 'trim', 'tire', 'rim'], 'only': N},
  'maple': {**S(9, 9, 12), **O(9000), 'mats': ['bark', 'leaf'], 'nodes': ['body', 'leaves']}, 'maple_bare': {**S(9, 9, 12), **O(6000), 'mats': ['bark']}, 'spruce': {**S(6, 6, 14), **O(9000), 'mats': ['bark', 'leaf']},
  'frame_house': {**S(11.8, 7.6, 8.7), **O(10000), 'max_mats': 8},
+ 'church': {**S(27, 12.4, 24), **O(10000), 'max_mats': 8}, 'bus_shelter': {**S(1.7, 3.8, 2.6), **O(3000), 'max_mats': 5}, 'fishing_boat': {**S(10.6, 3.6, 5.2), **O(7000), 'max_mats': 8},
  'garage': {**S(6.6, 4.6, 4.1), **O(5000), 'max_mats': 8}, 'tavern': {**S(17.2, 8.4, 9), **O(10000), 'max_mats': 8}, 'sailboat': {**S(8.2, 2.7, 11.5), **O(6000), 'max_mats': 8},
  'lighthouse': {**S(12, 8, 17), **O(12000), 'max_mats': 8}, 'pier_light': {**S(4, 4, 15), **O(8000), 'max_mats': 8}, 'bungalow': {**S(13, 8, 6.2), **O(10000), 'max_mats': 8}, 'two_flat': {**S(15, 7.6, 9.5), **O(10000), 'max_mats': 8}, 'storefront': {**S(18, 8, 8.5), **O(10000), 'max_mats': 8},
 }
 for n, d in D.items():
-    d['kind'] = 'vehicle' if n in 'sedan hatchback suv pickup van police city_bus school_bus semi streetcar bicycle'.split() else 'aircraft' if n in 'light_plane airliner helicopter'.split() else 'building' if n in 'frame_house garage tavern lighthouse pier_light bungalow two_flat storefront'.split() else 'tree' if n in 'maple maple_bare spruce'.split() else 'street'
+    d['kind'] = 'vehicle' if n in 'sedan hatchback suv pickup van police city_bus school_bus semi streetcar bicycle'.split() else 'aircraft' if n in 'light_plane airliner helicopter'.split() else 'building' if n in 'frame_house garage tavern church lighthouse pier_light bungalow two_flat storefront'.split() else 'tree' if n in 'maple maple_bare spruce'.split() else 'street'
 json.dump(D, open('specs.json', 'w'), indent=1)

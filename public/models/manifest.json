@@ -378,6 +378,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "sailboat",
+      "file": "sailboat.glb",
+      "kind": "street",
+      "size": [
+        2.83,
+        11.5,
+        8.43
+      ],
+      "triangles": 4068,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }

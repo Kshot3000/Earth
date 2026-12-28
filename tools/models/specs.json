@@ -585,6 +585,48 @@
   "max_mats": 8,
   "kind": "building"
  },
+ "church": {
+  "size": {
+   "length": 27,
+   "width": 12.4,
+   "height": 24
+  },
+  "max_tris": 10000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 8,
+  "kind": "building"
+ },
+ "bus_shelter": {
+  "size": {
+   "length": 1.7,
+   "width": 3.8,
+   "height": 2.6
+  },
+  "max_tris": 3000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 5,
+  "kind": "street"
+ },
+ "fishing_boat": {
+  "size": {
+   "length": 10.6,
+   "width": 3.6,
+   "height": 5.2
+  },
+  "max_tris": 7000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 8,
+  "kind": "street"
+ },
  "garage": {
   "size": {
    "length": 6.6,
