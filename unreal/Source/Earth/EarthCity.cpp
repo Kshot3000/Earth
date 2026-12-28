@@ -132,6 +132,7 @@ void AEarthCity::LoadTile(const FString& Id)
 		Place(FString::Printf(TEXT("tree_%d_%d%s"), Kind, Seed % 3, bBare && Kind < 2 ? TEXT("_bare") : TEXT("")), P, (Seed / 3) % 360, FVector(S, S, S * (.9f + .2f * ((Seed / 1000) % 100) / 100.f)), Seed);
 	});
 	Each(TEXT("lamps"), [&](const TSharedPtr<FJsonObject>& O) { Place(TEXT("street_light"), At(O), O->GetNumberField(TEXT("yaw")), FVector::OneVector, 0); });
+	Each(TEXT("stops"), [&](const TSharedPtr<FJsonObject>& O) { Place(TEXT("stop_sign"), At(O), O->GetNumberField(TEXT("yaw")), FVector::OneVector, 0); });
 	Each(TEXT("parked"), [&](const TSharedPtr<FJsonObject>& O)
 	{
 		static const TCHAR* Cars[] = { TEXT("sedan"), TEXT("suv"), TEXT("pickup"), TEXT("hatchback"), TEXT("suv") };

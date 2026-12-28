@@ -2,6 +2,7 @@
 #include "EarthCity.h"
 #include "EarthControls.h"
 #include "EarthGameMode.h"
+#include "EarthPlane.h"
 #include "EarthPlayer.h"
 #include "EarthShots.h"
 #include "EarthStreets.h"
@@ -65,9 +66,15 @@ void AEarthHUD::DrawHUD()
 		Put(FString::Printf(TEXT("%.0f mph"), V->SpeedKmh() * .621f), W - 32 * S, H - 80 * S, 2.2f * S, FLinearColor::White, 1);
 		if (V->SpeedKmh() < 15.f) Put(TEXT("E  Get out"), W / 2, H - 120 * S, 1.3f * S, FLinearColor::White, .5f);
 	}
+	else if (const AEarthPlane* A = Cast<AEarthPlane>(GetOwningPawn()))
+	{
+		Put(FString::Printf(TEXT("%.0f mph   %.0f ft"), A->SpeedKmh() * .621f, A->Above() * 3.281f), W - 32 * S, H - 80 * S, 2.f * S, FLinearColor::White, 1);
+		Put(A->Note(), W / 2, H - 170 * S, 1.4f * S, FLinearColor(1.f, .93f, .75f), .5f);
+		Put(TEXT("S climb   W dive and power   A D bank   Space less power   P back to the street"), W / 2, H - 120 * S, 1.1f * S, FLinearColor(1, 1, 1, .85f), .5f);
+	}
 	else if (const AEarthPlayer* P = Cast<AEarthPlayer>(GetOwningPawn()))
 	{
 		Put(P->Prompt, W / 2, H - 120 * S, 1.3f * S, FLinearColor::White, .5f);
-		if (GetWorld()->GetTimeSeconds() < 20.f) Put(TEXT("WASD walk   Shift run   Space jump   B bike   V view"), W / 2, H - 70 * S, 1.1f * S, FLinearColor(1, 1, 1, .85f), .5f);
+		if (GetWorld()->GetTimeSeconds() < 20.f) Put(TEXT("WASD walk   Shift run   Space jump   B bike   P plane   V view"), W / 2, H - 70 * S, 1.1f * S, FLinearColor(1, 1, 1, .85f), .5f);
 	}
 }

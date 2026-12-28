@@ -55,7 +55,7 @@ def check(ok, text):
 for k in ('length', 'width', 'height'):
     w = spec['size'][k]; check(abs(size[k] - w) <= w * .06 + .02, f'{k} {size[k]:.2f} m, wanted {w} m (6% slack)')
 check(abs(lo[2]) < .03, f'lowest point z = {lo[2]:.3f}, must be 0')
-check(abs(lo[0] + hi[0]) < .1, f'left and right of the middle: {lo[0]:.2f} and {hi[0]:.2f}, must match')
+check(spec.get('one_sided') or abs(lo[0] + hi[0]) < .1, f'left and right of the middle: {lo[0]:.2f} and {hi[0]:.2f}, must match')
 check(tris <= spec['max_tris'], f'{tris} triangles, at most {spec["max_tris"]}')
 check(kb <= spec.get('max_kb', 500), f'{kb:.0f} KB, at most {spec.get("max_kb", 500)}')
 for n in spec['nodes']: check(n in nodes, f'node {n}')

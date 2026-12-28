@@ -16,6 +16,8 @@ public:
 
 	/** Stands the player beside a vehicle again. */
 	void StepOut(class AEarthVehicle* From);
+	/** Back on the sidewalk closest to where the plane is. */
+	void LeavePlane(class AEarthPlane* From);
 	/** Short line for the screen, such as what E would do now. */
 	FString Prompt;
 	/** Which way to look at the start, in degrees. */
@@ -29,6 +31,8 @@ private:
 	void Animate(float Seconds);
 	void LookForRide(float Reach = 320.f);
 	void Ride(class AEarthVehicle* Vehicle);
+	void TakePlane();
+	void Hide();
 	class AEarthCity* City() const;
 	class AEarthStreets* Streets() const;
 

@@ -49,7 +49,7 @@ void AEarthWeather::Pretend(const FString& Kind)
 }
 
 /** Wet streets, snow on the ground, lit windows, brown winter grass and wind, for every material at once. */
-void AEarthWeather::TellMaterials(float Elevation, float Seconds)
+void AEarthWeather::TellMaterials(float Seconds)
 {
 	if (!World) return;
 	// Streets get wet within a minute or two and take a quarter of an hour to dry. Lying snow that melts wets them too.
@@ -62,7 +62,7 @@ void AEarthWeather::TellMaterials(float Elevation, float Seconds)
 	auto Tell = [this](const TCHAR* Name, float Value) { UKismetMaterialLibrary::SetScalarParameterValue(this, World, Name, Value); };
 	Tell(TEXT("Wet"), FMath::Max(0.f, Wet));
 	Tell(TEXT("Snow"), SnowOnGround);
-	Tell(TEXT("Night"), FMath::Clamp((3.f - Elevation) / 7.f, 0.f, 1.f));
+	Tell(TEXT("Night"), Night);
 	Tell(TEXT("Late"), Clock > 23 || Clock < 5 ? 1.f : Clock > 21.5 ? .45f : 0.f);
 	Tell(TEXT("Winter"), FMath::Clamp(Season * 1.6f - .1f, 0.f, 1.f) * FMath::Clamp((FMath::Abs(float(Lat)) - 30.f) / 10.f, 0.f, 1.f));
 	// The wind blows away from where it comes from: a north wind goes south, which is +Y.
@@ -102,7 +102,8 @@ void AEarthWeather::Tick(float Seconds)
 	SunAt(Now(), Lon, Lat, Elevation, Bearing);
 	G->Sky->SetWeather(Cloud, Visibility);
 	G->Sky->SetSun(Elevation, Bearing);
-	TellMaterials(Elevation, Told);
+	Night = FMath::Clamp((3.f - Elevation) / 7.f, 0.f, 1.f);
+	TellMaterials(Told);
 	Told = 0;
 }
 

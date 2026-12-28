@@ -37,6 +37,7 @@ FEarthControls FEarthControls::Read(const APlayerController* PC, float Seconds)
 	C.bJump = Hit(EKeys::SpaceBar) || Hit(EKeys::Gamepad_FaceButton_Bottom);
 	C.bUse = Hit(EKeys::E) || Hit(EKeys::Gamepad_FaceButton_Top);
 	C.bBike = Hit(EKeys::B) || Hit(EKeys::Gamepad_DPad_Down);
+	C.bPlane = Hit(EKeys::P) || Hit(EKeys::Gamepad_DPad_Up);
 	C.bView = Hit(EKeys::V) || Hit(EKeys::Gamepad_RightThumbstick);
 	return C;
 }

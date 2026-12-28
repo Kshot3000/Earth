@@ -1,5 +1,6 @@
 #include "EarthDemo.h"
 #include "EarthGameMode.h"
+#include "EarthPlane.h"
 #include "EarthStreets.h"
 #include "EarthVehicle.h"
 #include "Engine/World.h"
@@ -10,7 +11,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogEarthDemo, Log, All);
 FEarthControls FEarthDemo::Play(const APlayerController* PC, float Seconds)
 {
 	// Seconds since the start.
-	static constexpr float Walk = 3, Run = 9, AskBike = 12.5f, Cycle = 14, StopBike = 26, LeaveBike = 28.5f, Borrow = 29.5f, Leave = 31, OpenRoad = 43, StopCar = 88, LeaveCar = 92, Done = 94;
+	static constexpr float Walk = 3, Run = 9, AskBike = 12.5f, Cycle = 14, StopBike = 26, LeaveBike = 28.5f, Borrow = 29.5f, Leave = 31, OpenRoad = 43, StopCar = 88, LeaveCar = 92, Done = 94, TakeOff = 96, Aloft = 112, LeavePlane = 113, End = 116;
 
 	static float Last = 0, Slow = 0, Back = 0, Queue = 0, Metres = 0, Fastest = 0;
 	static int32 Stuck = 0;
@@ -34,6 +35,11 @@ FEarthControls FEarthDemo::Play(const APlayerController* PC, float Seconds)
 	if (Spot(StopCar)) Report(TEXT("end of the drive"));
 	if (Spot(Done)) Report(Car ? TEXT("STILL in the car") : TEXT("on foot again"));
 
+	const AEarthPlane* Plane = Cast<AEarthPlane>(Me);
+	if (Spot(Aloft)) { if (Plane) UE_LOG(LogEarthDemo, Display, TEXT("EARTHLOG demo %.0f s: flying %.0f m up at %.0f km/h"), T, Plane->Above(), Plane->SpeedKmh()); else Report(TEXT("NOT in the plane")); }
+	if (Spot(End)) Report(Plane ? TEXT("STILL in the plane") : TEXT("back from the flight"));
+	C.bPlane = Spot(TakeOff) || (Plane && Spot(LeavePlane));
+	if (Plane) { C.bRun = true; C.Right = T > 100 && T < 103 ? .4f : T > 104 && T < 106.5f ? -.4f : 0.f; }
 	C.bBike = Spot(AskBike) && !Car;
 	C.bUse = (Car && (Spot(LeaveBike) || Spot(LeaveCar))) || (!Car && Spot(Borrow));
 	if (Spot(Cycle) || Spot(Leave) || Spot(OpenRoad))

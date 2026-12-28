@@ -87,5 +87,6 @@ private:
 	UPROPERTY() TArray<TObjectPtr<class UMaterialInstanceDynamic>> Glow;
 	UPROPERTY() TArray<TObjectPtr<UObject>> Ready;   // keeps the models of cars and people in memory
 	FString Words;
+	bool bModelled = false;
 	float SayFor = 0, Scan = 0, Clock = 0;
 };
