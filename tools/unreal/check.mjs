@@ -135,7 +135,7 @@ export function checkGlb(buf, tileSizeCm) {
   push(out, idx?.componentType === 5125, 'glb: terrain indices must be unsigned 32-bit');
   push(out, mat?.name === 'M_Ground', 'glb: terrain material must be M_Ground');
   const names = new Set((doc.nodes || []).map((n) => n.name));
-  for (const name of names) push(out, name === 'terrain' || name === 'water' || name === 'bank' || name === 'decks' || name === 'marks' || /^buildings_\d+$/.test(name), `glb: unexpected mesh ${name}`);
+  for (const name of names) push(out, name === 'terrain' || name === 'water' || name === 'bank' || name === 'decks' || name === 'marks' || name === 'buildings' || name === 'conifers' || /^buildings_\d+$/.test(name), `glb: unexpected mesh ${name}`);
   return out;
 }
 
@@ -166,6 +166,7 @@ export function checkExport(dir) {
       try { out.push(...checkTile(JSON.parse(tileBuf), city)); } catch { out.push(`${id}.json is not JSON`); }
     }
     if (glb && num(city.tileSize)) out.push(...checkGlb(glb, city.tileSize).map((m) => `${id} ${m}`));
+    if (city.far && !city.lake?.includes(id)) { const far = read(`${id}_far.glb`); if (far && num(city.tileSize)) out.push(...checkGlb(far, city.tileSize).map((m) => `${id} far ${m}`)); }
     if (ground || kind) out.push(...checkPictures(ground, kind, city.pixels?.[id] ?? city.groundPixels).map((m) => `${id} ${m}`));
   }
   return out.length > 40 ? [...out.slice(0, 40), `... ${out.length - 40} more`] : out;

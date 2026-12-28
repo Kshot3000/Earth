@@ -2,16 +2,23 @@
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "EarthTile.h"
+#include "Engine/AssetManager.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StreamableManager.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/CommandLine.h"
+#include "Misc/PackageName.h"
+#include "Misc/Parse.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogEarthCity, Log, All);
 
 // A tile comes when its middle is this close and goes when it is this far. In between it stays as it is.
 static constexpr double TileClose = 270000, TileFar = 360000;
+// The same for the light mesh of a tile.
+static constexpr double SightClose = 1100000, SightFar = 1250000;
 // Seconds in a frame for tiles.
 static constexpr double TileShare = .002;
 
@@ -63,25 +70,78 @@ AEarthTile* AEarthCity::Open(const FSquare& S)
 	return T;
 }
 
-void AEarthCity::Arrived(const FSquare& S, AEarthTile& T)
+void AEarthCity::Arrived(FSquare& S, AEarthTile& T)
 {
 	++Changes;
-	if (S.Stand) S.Stand->SetVisibility(false);
+	Show(S);
 	UE_LOG(LogEarthCity, Display, TEXT("EARTHLOG tile %s is there after %.1f s: %d placed, longest step %.1f ms (%s)"), *S.Id, FPlatformTime::Seconds() - T.Began, T.Placed, T.Longest * 1000, *T.LongestWas);
+}
+
+void AEarthCity::Show(FSquare& S)
+{
+	const bool bThere = Tile(S.Id) != nullptr;
+	for (UStaticMeshComponent* C : S.Distant) if (C) C->SetVisibility(!bThere);
+	if (S.Stand) S.Stand->SetVisibility(!bThere && !S.Distant[0]);
+}
+
+bool AEarthCity::Distance(FSquare& S, double D)
+{
+	if (S.bLake) return false;   // the flat square is enough
+	if (D > SightFar && S.bAsked)
+	{
+		for (UStaticMeshComponent*& C : S.Distant) { if (C) C->DestroyComponent(); C = nullptr; }
+		S.Loading.Reset();
+		S.bAsked = false;
+		Show(S);
+		return true;
+	}
+	// The other trees than conifers are bare in winter, as in EarthTile.cpp.
+	static const TCHAR* Names[] = { TEXT("far"), TEXT("leaves") };
+	auto Path = [&S](int32 I) { return FString::Printf(TEXT("/Game/City/SM_%s_%s"), *S.Id, Names[I]); };
+	if (D < SightClose && !S.bAsked)
+	{
+		S.bAsked = true;
+		int32 Month = FDateTime::Now().GetMonth();
+		FParse::Value(FCommandLine::Get(), TEXT("EarthMonth="), Month);
+		TArray<FSoftObjectPath> Wanted;
+		for (int32 I = 0; I < (Month < 5 || Month > 10 ? 1 : 2); ++I) if (FPackageName::DoesPackageExist(Path(I))) Wanted.Add(FSoftObjectPath(Path(I) + TEXT(".") + FPackageName::GetShortName(Path(I))));
+		if (Wanted.Num()) S.Loading = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Wanted), FStreamableDelegate());
+		return true;
+	}
+	if (!S.Loading || !S.Loading->HasLoadCompleted()) return false;
+	for (int32 I = 0; I < 2; ++I)
+	{
+		UStaticMesh* Mesh = Cast<UStaticMesh>(FSoftObjectPath(Path(I) + TEXT(".") + FPackageName::GetShortName(Path(I))).ResolveObject());
+		if (!Mesh) continue;
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
+		C->SetupAttachment(RootComponent);
+		C->SetStaticMesh(Mesh);
+		C->SetRelativeLocation(FVector(S.Box.Min, 0));
+		C->SetCollisionProfileName(TEXT("NoCollision"));
+		C->SetCastShadow(false);
+		C->bAffectDistanceFieldLighting = false;
+		C->SetVisibility(false);
+		C->RegisterComponent();
+		AddInstanceComponent(C);
+		S.Distant[I] = C;
+	}
+	S.Loading.Reset();   // the components hold the meshes now
+	Show(S);
+	return true;
 }
 
 void AEarthCity::Need(const FVector2D& At)
 {
 	// All of them start to read before the first one is waited for.
-	TArray<const FSquare*> Round;
-	for (const FSquare& S : Squares)
+	TArray<FSquare*> Round;
+	for (FSquare& S : Squares)
 	{
 		if (FVector2D::Distance(S.Box.GetCenter(), At) >= TileClose) continue;
 		if (const TObjectPtr<AEarthTile>* Old = Tiles.Find(S.Id); Old && (*Old)->IsLeaving()) { (*Old)->Destroy(); Tiles.Remove(S.Id); }
 		Round.Add(&S);
 		Open(S);
 	}
-	for (const FSquare* S : Round)
+	for (FSquare* S : Round)
 	{
 		AEarthTile* T = Open(*S);
 		if (!T || T->IsReady()) continue;
@@ -100,11 +160,13 @@ void AEarthCity::Tick(float Seconds)
 	if (!Pawn) return;
 	const FVector2D Me(Pawn->GetActorLocation());
 
-	struct FJob { double D; const FSquare* S; AEarthTile* T; };
+	struct FJob { double D; FSquare* S; AEarthTile* T; };
 	TArray<FJob> Jobs;
-	for (const FSquare& S : Squares)
+	bool bShown = false;
+	for (FSquare& S : Squares)
 	{
 		const double D = FVector2D::Distance(S.Box.GetCenter(), Me);
+		if (!bShown) bShown = Distance(S, D);   // one in a frame
 		const TObjectPtr<AEarthTile>* Has = Tiles.Find(S.Id);
 		AEarthTile* T = Has ? Has->Get() : nullptr;
 		if (!T && D < TileClose) T = Open(S);
@@ -114,7 +176,7 @@ void AEarthCity::Tick(float Seconds)
 		{
 			if (T->IsReady()) ++Changes;
 			T->Leave();
-			if (S.Stand) S.Stand->SetVisibility(true);
+			Show(S);
 		}
 		// Nobody falls through: the ground under the player comes first, even if the game has to wait.
 		if (!T->IsLeaving() && S.Box.IsInside(Me))
@@ -174,7 +236,7 @@ void AEarthCity::Horizon()
 	Put(TEXT("/Game/Materials/M_Land.M_Land"), FBox2D(FVector2D(Mid.X - Out, Mid.Y - Out), FVector2D(Area.Min.X, Mid.Y + Out)), WaterLevel + 700);
 	Put(TEXT("/Game/Materials/M_Land.M_Land"), FBox2D(FVector2D(Area.Min.X, Mid.Y - Out), FVector2D(Coast, Area.Min.Y)), WaterLevel + 300);
 	Put(TEXT("/Game/Materials/M_Land.M_Land"), FBox2D(FVector2D(Area.Min.X, Area.Max.Y), FVector2D(Coast, Mid.Y + Out)), WaterLevel + 300);
-	// Where a tile has not come yet: flat land or water.
+	// Where nothing has come yet: flat land or water.
 	for (FSquare& S : Squares)
 	{
 		S.Stand = Flat(S.bLake ? Water : TEXT("/Game/Materials/M_Land.M_Land"), S.Box, WaterLevel + (S.bLake ? 0 : 300));

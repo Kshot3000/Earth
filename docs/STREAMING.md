@@ -1,6 +1,6 @@
 # Plan: a map that loads as you move
 
-Steps 1 and 2 are done and tested. Step 3 is written: the export takes all 80 tiles. All of Kenosha is about 80 tiles of 1.8 km, and Racine comes after that.
+Steps 1 and 2 are done and tested. Steps 3 and 4 are written: the export takes all 80 tiles and makes a light mesh of each for the far view. All of Kenosha is about 80 tiles of 1.8 km, and Racine comes after that.
 
 ## What changes
 

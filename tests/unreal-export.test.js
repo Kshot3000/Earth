@@ -9,7 +9,8 @@ import { fromBaked } from '../src/worker/source.js';
 import { buildTile } from '../src/worker/tile.js';
 import { glb } from '../tools/unreal/glb.mjs';
 import { writePng } from '../tools/unreal/png.mjs';
-import { meshesFromTile, partsFromGlb, placementFromTile, rasterize } from '../tools/unreal/export.mjs';
+import { meshesFromTile, normals, partsFromGlb, placementFromTile, rasterize, solid } from '../tools/unreal/export.mjs';
+import { farMeshes } from '../tools/unreal/far.mjs';
 import { checkCity, checkExport, checkGlb, checkParts, checkPictures, checkTile, glbDocument } from '../tools/unreal/check.mjs';
 import { gltfToUnrealCm, headingToYaw, manifestSizeCm, modelScale } from '../tools/unreal/units.mjs';
 
@@ -119,4 +120,17 @@ test('ground pictures keep their size, and a short bake is accepted or refused a
   fs.writeFileSync(path.join(dir, 'city.json'), JSON.stringify(bad));
   assert.ok(checkExport(dir).some((e) => e.includes('tileSize')));
   fs.rmSync(dir, { recursive: true });
+});
+
+test('a tile also comes as light meshes for the far view, facing outward', () => {
+  const { t } = built('4195/6046'), { far, leaves } = farMeshes(t, t, S, { normals, solid });
+  assert.deepEqual(checkGlb(glb(far), built('4195/6046').place.size), []);
+  assert.deepEqual(far.map((m) => m.name), ['terrain', 'water', 'buildings', 'conifers']);
+  assert.equal(leaves.length, 1);
+  assert.ok(far.concat(leaves).every((m) => m.idx.every((i) => i < m.pos.length / 3)), 'an index points past the last corner');
+  // The top of the ground looks up; a tree's corners look away from its middle.
+  assert.ok(far[0].nor[1] > 0.5);
+  const { pos, nor, idx } = leaves[0], at = (i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], [a, b, c] = [idx[0], idx[1], idx[2]].map(at);
+  const u = b.map((v, k) => v - a[k]), v = c.map((q, k) => q - a[k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  assert.ok(n[0] * nor[idx[1] * 3] + n[1] * -0.35 + n[2] * nor[idx[1] * 3 + 2] > 0);
 });
