@@ -1194,6 +1194,68 @@
   "max_mats": 7,
   "kind": "building"
  },
+ "minivan": {
+  "size": {
+   "length": 5.1,
+   "width": 2.25,
+   "height": 1.75
+  },
+  "max_tris": 15000,
+  "lod": 1500,
+  "nodes": [
+   "body",
+   "wheel_FL",
+   "wheel_FR",
+   "wheel_RL",
+   "wheel_RR"
+  ],
+  "mats": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "only": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "kind": "vehicle"
+ },
+ "cabin_cruiser": {
+  "size": {
+   "length": 9.5,
+   "width": 3.2,
+   "height": 3.6
+  },
+  "max_tris": 12000,
+  "lod": 1500,
+  "nodes": [
+   "body"
+  ],
+  "mats": [
+   "paint",
+   "glass",
+   "trim"
+  ],
+  "only": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "kind": "vehicle"
+ },
  "ambulance": {
   "size": {
    "length": 6.6,
