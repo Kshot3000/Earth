@@ -118,6 +118,7 @@ void AEarthCity::LoadTile(const FString& Id)
 	};
 	Each(TEXT("models"), [&](const TSharedPtr<FJsonObject>& O) { Place(O->GetStringField(TEXT("name")), At(O), O->GetNumberField(TEXT("yaw")), Vec(O->GetArrayField(TEXT("scale"))), (uint32)O->GetNumberField(TEXT("seed"))); });
 	Each(TEXT("lamps"), [&](const TSharedPtr<FJsonObject>& O) { Place(TEXT("street_light"), At(O), O->GetNumberField(TEXT("yaw")), FVector::OneVector, 0); });
+	Each(TEXT("stops"), [&](const TSharedPtr<FJsonObject>& O) { Place(TEXT("stop_sign"), At(O), O->GetNumberField(TEXT("yaw")), FVector::OneVector, 0); });
 	Each(TEXT("parked"), [&](const TSharedPtr<FJsonObject>& O)
 	{
 		static const TCHAR* Cars[] = { TEXT("sedan"), TEXT("suv"), TEXT("pickup"), TEXT("hatchback"), TEXT("suv") };

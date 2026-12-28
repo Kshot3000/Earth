@@ -16,6 +16,8 @@ public:
 	static AEarthVehicle* Make(UWorld* World, const FString& Model, const FVector& Where, float Yaw, float Paint);
 	/** For traffic: puts the car somewhere and turns its wheels to match. Degrees, radians, metres. */
 	void Glide(const FVector& Where, float Yaw, float Pitch, float Steering, float Metres);
+	/** Headlights. They cost something, so only cars near the player have them on. */
+	void Shine(bool bOn);
 	float SpeedKmh() const { return Velocity.Size() * 3.6f; }
 
 	UPROPERTY() TObjectPtr<class AEarthPlayer> Driver;
@@ -34,6 +36,7 @@ private:
 	float Floor(const FVector2D& At) const;
 
 	FEarthParts Parts;
+	UPROPERTY() TObjectPtr<class USpotLightComponent> Beam;
 	UPROPERTY() TObjectPtr<USceneComponent> Hull;   // leans and pitches; the box stays level
 	FVector2D Velocity = FVector2D::ZeroVector;      // metres a second
 	float WheelBase = 2.7f, Steer = 0, Fall = 0, Roll = 0, Tilt = 0, Squat = 0, Spin = 0, Idle = 9.f, Height = 0;

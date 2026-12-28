@@ -5,6 +5,7 @@
 #include "EarthCity.h"
 #include "EarthControls.h"
 #include "EarthGameMode.h"
+#include "EarthPlane.h"
 #include "EarthStreets.h"
 #include "EarthVehicle.h"
 #include "Engine/OverlapResult.h"
@@ -109,7 +110,8 @@ void AEarthPlayer::Tick(float Seconds)
 	Animate(Seconds);
 	if ((Scan -= Seconds) < 0) { Scan = .2f; LookForRide(); }
 
-	if (C.bBike)
+	if (C.bPlane && GetWorld()->GetTimeSeconds() > SteppedOut + .3f) TakePlane();
+	else if (C.bBike)
 	{
 		const FVector Side = GetActorLocation() + GetActorRightVector() * 120.f - FVector(0, 0, HalfHeight);
 		if (AEarthVehicle* V = AEarthVehicle::Make(GetWorld(), TEXT("bicycle"), Side, GetActorRotation().Yaw, .3f)) Ride(V);
@@ -165,15 +167,54 @@ void AEarthPlayer::LookForRide(float Reach)
 	else if (NearSet.IsValid()) Prompt = TEXT("E  Borrow this car");
 }
 
-void AEarthPlayer::Ride(AEarthVehicle* Vehicle)
+void AEarthPlayer::Hide()
 {
-	AController* Who = GetController();
-	if (!Who || !Vehicle) return;
 	Prompt.Empty();
 	GetCharacterMovement()->StopMovementImmediately();
 	GetCharacterMovement()->DisableMovement();
 	SetActorEnableCollision(false);
 	SetActorHiddenInGame(true);
+}
+
+/** There is no airport on the first tiles, so the plane is waiting overhead with its engine running. */
+void AEarthPlayer::TakePlane()
+{
+	AController* Who = GetController();
+	if (!Who) return;
+	const float Yaw = GetActorRotation().Yaw;
+	AEarthPlane* Plane = AEarthPlane::Make(GetWorld(), TEXT("light_plane"), GetActorLocation() + FVector(0, 0, 17000), Yaw, .1f);
+	if (!Plane) return;
+	Hide();
+	Plane->Pilot = this;
+	Plane->Boarded = GetWorld()->GetTimeSeconds();
+	Who->Possess(Plane);
+	Who->SetControlRotation(FRotator(-8, Yaw, 0));
+}
+
+void AEarthPlayer::LeavePlane(AEarthPlane* From)
+{
+	AController* Who = From->GetController();
+	const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>();
+	FVector Spot = From->GetActorLocation();
+	float Yaw = From->GetActorRotation().Yaw;
+	if (!G || !G->FindStart(Spot, Yaw)) return;
+	SetActorEnableCollision(true);
+	SetActorLocationAndRotation(Spot + FVector(0, 0, HalfHeight + 20.f), FRotator(0, Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
+	SetActorHiddenInGame(false);
+	GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+	bSwimming = false;
+	SteppedOut = GetWorld()->GetTimeSeconds();
+	Facing = Yaw; bFaced = false;
+	From->Pilot = nullptr;
+	if (Who) Who->Possess(this);
+	From->Destroy();
+}
+
+void AEarthPlayer::Ride(AEarthVehicle* Vehicle)
+{
+	AController* Who = GetController();
+	if (!Who || !Vehicle) return;
+	Hide();
 	Vehicle->Driver = this;
 	Vehicle->Boarded = GetWorld()->GetTimeSeconds();
 	Who->Possess(Vehicle);

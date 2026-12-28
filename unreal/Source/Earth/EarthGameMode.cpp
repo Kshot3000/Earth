@@ -1,7 +1,10 @@
 #include "EarthGameMode.h"
 #include "EarthCity.h"
 #include "EarthHUD.h"
+#include "EarthNight.h"
+#include "EarthPlane.h"
 #include "EarthPlayer.h"
+#include "EarthPrecipitation.h"
 #include "EarthShots.h"
 #include "EarthSky.h"
 #include "EarthStreets.h"
@@ -24,6 +27,9 @@ void AEarthGameMode::InitGame(const FString& MapName, const FString& Options, FS
 	City = GetWorld()->SpawnActor<AEarthCity>();
 	City->Load();   // Before the player arrives, so that there is ground to stand on.
 	Streets = GetWorld()->SpawnActor<AEarthStreets>();
+	Night = GetWorld()->SpawnActor<AEarthNight>();
+	GetWorld()->SpawnActor<AEarthPrecipitation>();
+	if (!AEarthShots::Wanted()) GetWorld()->SpawnActor<AEarthAir>();
 }
 
 void AEarthGameMode::StartPlay()
@@ -51,6 +57,7 @@ bool AEarthGameMode::FindStart(FVector& Spot, float& Yaw) const
 	static const TSet<FString> Kinds = { TEXT("primary"), TEXT("secondary"), TEXT("tertiary"), TEXT("residential"), TEXT("unclassified") };
 	struct FTry { FVector2D From, Way; double Far; };
 	TArray<FTry> Tries;
+	const FVector2D Near(Spot);
 	for (const FEarthRoad& R : City->Roads) if (R.Level == 0 && Kinds.Contains(R.Class)) for (int32 I = 1; I < R.Line.Num(); ++I)
 	{
 		const FVector2D A = R.Line[I - 1], B = R.Line[I], Way = (B - A).GetSafeNormal(), Right(-Way.Y, Way.X);
@@ -59,8 +66,8 @@ bool AEarthGameMode::FindStart(FVector& Spot, float& Yaw) const
 		for (const double S : { 1.0, -1.0 })
 		{
 			const FVector2D P = A + Way * (Long * .25) + Right * (Side * S), Q = B - Way * (Long * .25) + Right * (Side * S);
-			Tries.Add({ P, Way, (P - FVector2D(City->Spawn)).Size() });
-			Tries.Add({ Q, -Way, (Q - FVector2D(City->Spawn)).Size() });
+			Tries.Add({ P, Way, (P - Near).Size() });
+			Tries.Add({ Q, -Way, (Q - Near).Size() });
 		}
 	}
 	Tries.Sort([](const FTry& A, const FTry& B) { return A.Far < B.Far; });

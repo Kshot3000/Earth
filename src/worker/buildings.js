@@ -163,6 +163,7 @@ export const FITS = {
   bungalow: { kinds: ['house'], h: [0, 5.4], ...LOOSE }, two_flat: { kinds: ['house', 'apartment'], h: [5.4, 11] }, frame_house: { kinds: ['house'], h: [5.4, 11], ...LOOSE }, frame_house_2: { kinds: ['house'], h: [5.4, 11], ...LOOSE },
   ranch_house: { kinds: ['house'], h: [0, 5.4], ...LOOSE }, cape_cod: { kinds: ['house'], h: [0, 5.4], ...LOOSE }, cottage: { kinds: ['house'], h: [0, 5.4], ...LOOSE },
   house_l_ranch: { kinds: ['house'], h: [0, 5.4], lo: 0.76, hi: 1.28, fill: 0.62, wing: [0.56, 0.56] },
+  ranch_wide: { kinds: ['house'], h: [0, 5.4], ...LOOSE }, bungalow_deep: { kinds: ['house'], h: [0, 5.4], ...LOOSE }, apartment_two_storey: { kinds: ['apartment'], h: [4.5, 8.5], ...LOOSE },
   garage: { kinds: ['garage'], lo: 0.8, hi: 1.25, h: [0, 6] }, garage_two_car: { kinds: ['garage'], lo: 0.8, hi: 1.25, h: [0, 6] }, shed: { kinds: ['garage'], lo: 0.75, hi: 1.3, h: [0, 5] }, shop_single: { kinds: ['retail'], h: [0, 6.5], lo: 0.75, hi: 1.3 }, storefront: { kinds: ['retail'], h: [0, 11] }, tavern: { kinds: ['retail', 'apartment'], lo: 0.75, hi: 1.3, fill: 0.78, slope: 0.8, corner: true },
   church: { kinds: ['church'], lo: 0.72, hi: 1.6, fill: 0.62, slope: 0.8 }, school: { kinds: ['school'], lo: 0.7, hi: 1.4, fill: 0.72, slope: 0.8 }, factory: { kinds: ['industrial'], lo: 0.72, hi: 1.4, fill: 0.8, slope: 0.8 },
 };

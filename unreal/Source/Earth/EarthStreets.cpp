@@ -155,7 +155,7 @@ int32 AEarthStreets::SignalState(int32 Node, int32 Axis, float Time)
 
 void AEarthStreets::MakeSignals()
 {
-	// Plain shapes until there is a modelled signal. One round lamp per head moves to the light that is on.
+	// The modelled signal, or plain shapes without it. One round lamp per head moves to the light that is on.
 	auto Shape = [](const TCHAR* Name) { return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Name, Name)); };
 	UStaticMesh *Cube = Shape(TEXT("Cube")), *Tube = Shape(TEXT("Cylinder")), *Ball = Shape(TEXT("Sphere"));
 	UMaterialInterface* Plain = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
@@ -174,18 +174,33 @@ void AEarthStreets::MakeSignals()
 		AddInstanceComponent(C);
 		return C;
 	};
-	UInstancedStaticMeshComponent *Poles = Set(Tube, Grey), *Heads = Set(Cube, Black);
+	UStaticMesh* Whole = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Models/SM_traffic_signal.SM_traffic_signal"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	bModelled = Whole != nullptr;
+	UInstancedStaticMeshComponent *Poles = Set(Tube, Grey), *Heads = Set(Cube, Black), *Made = nullptr;
+	if (Whole)
+	{
+		Made = NewObject<UInstancedStaticMeshComponent>(this);   // keeps the materials it was imported with
+		Made->SetupAttachment(RootComponent);
+		Made->SetStaticMesh(Whole);
+		Made->SetCollisionProfileName(TEXT("BlockAll"));
+		Made->RegisterComponent();
+		AddInstanceComponent(Made);
+	}
 	for (FSignal& S : Signals)
 	{
 		// Model axes: X points left across the road, Y along the way traffic travels. The basic shapes are 100 cm across, centred.
 		const FTransform Base(FRotator(0, S.Yaw, 0), S.Base);
 		auto Put = [&](UInstancedStaticMeshComponent* C, const FVector& Mid, const FRotator& Turn, const FVector& Size) { C->AddInstance(FTransform(Turn, Mid, Size / 100.0) * Base, true); };
-		Put(Poles, FVector(0, 0, 305), FRotator::ZeroRotator, FVector(24, 24, 610));
-		Put(Poles, FVector(S.Arm / 2, 0, 575), FRotator(90, 0, 0), FVector(13, 13, S.Arm));
+		if (Made) Made->AddInstance(Base, true);
+		else
+		{
+			Put(Poles, FVector(0, 0, 305), FRotator::ZeroRotator, FVector(24, 24, 610));
+			Put(Poles, FVector(S.Arm / 2, 0, 575), FRotator(90, 0, 0), FVector(13, 13, S.Arm));
+		}
 		const FVector Mids[2] = { FVector(S.Arm - 20, -25, 555), FVector(0, -25, 360) };
 		for (int32 I = 0; I < 2; ++I)
 		{
-			Put(Heads, Mids[I], FRotator::ZeroRotator, FVector(36, 24, 108));
+			if (!Made) Put(Heads, Mids[I], FRotator::ZeroRotator, FVector(36, 24, 108));
 			UStaticMeshComponent* B = NewObject<UStaticMeshComponent>(this);
 			B->SetupAttachment(RootComponent);
 			B->SetStaticMesh(Ball);
@@ -208,7 +223,8 @@ void AEarthStreets::ShowSignals()
 		S.Shown = State;
 		const FTransform Base(FRotator(0, S.Yaw, 0), S.Base);
 		const float Rise = State == 2 ? 33.f : State == 1 ? 0.f : -33.f;
-		const FVector Mids[2] = { FVector(S.Arm - 20, -38, 555 + Rise), FVector(0, -38, 360 + Rise) };
+		// The model's lamps sit at 5.7 m along its arm and on the pole.
+		const FVector Mids[2] = { bModelled ? FVector(570, -16, 555 + Rise) : FVector(S.Arm - 20, -38, 555 + Rise), FVector(0, bModelled ? -40 : -38, 360 + Rise) };
 		for (int32 I = 0; I < 2; ++I)
 		{
 			S.Bulbs[I]->SetWorldLocationAndRotation(Base.TransformPosition(Mids[I]), Base.GetRotation());
@@ -373,6 +389,8 @@ void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)
 	const APawn* Pawn = GetWorld()->GetFirstPlayerController()->GetPawn();
 	const bool bDriving = Pawn->IsA<AEarthVehicle>();
 	const float MyZ = Pawn->GetActorLocation().Z;
+	const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>();
+	const bool bDark = G && G->Weather && G->Weather->Night > .35f;
 	for (FCar& C : Cars)
 	{
 		AEarthVehicle* Body = C.Body.Get();
@@ -433,6 +451,7 @@ void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)
 		const float Z0 = Floor(C.Spot - F * 1.4, C.Z), Z1 = Floor(C.Spot + F * 1.4, C.Z);
 		C.Z = FMath::Lerp(C.Z, (Z0 + Z1) / 2, FMath::Min(1.f, Dt * 12));
 		C.Pitch = FMath::RadiansToDegrees(FMath::Atan2(Z1 - Z0, 280.f));
+		Body->Shine(bDark && FVector2D::Distance(C.Spot, Me) < 130);
 		Body->Glide(FVector(C.Spot * 100.0, C.Z), C.Yaw, C.Pitch, C.Steer, C.V * Dt);
 	}
 	for (int32 I = Cars.Num() - 1; I >= 0; --I) if (Cars[I].bGone) { if (AEarthVehicle* V = Cars[I].Body.Get()) V->Destroy(); Cars.RemoveAtSwap(I); }

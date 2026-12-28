@@ -766,6 +766,68 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "ranch_wide",
+      "file": "ranch_wide.glb",
+      "kind": "building",
+      "size": [
+        20.09,
+        4.88,
+        11.59
+      ],
+      "triangles": 1230,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "bungalow_deep",
+      "file": "bungalow_deep.glb",
+      "kind": "building",
+      "size": [
+        9.57,
+        5.4,
+        18.4
+      ],
+      "triangles": 1606,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "stop_sign",
+      "file": "stop_sign.glb",
+      "kind": "street",
+      "size": [
+        0.76,
+        2.93,
+        0.09
+      ],
+      "triangles": 372,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "traffic_signal",
+      "file": "traffic_signal.glb",
+      "kind": "street",
+      "size": [
+        6.1,
+        6.15,
+        0.75
+      ],
+      "triangles": 1378,
+      "nodes": [
+        "amber_1",
+        "amber_2",
+        "body",
+        "green_1",
+        "green_2",
+        "red_1",
+        "red_2"
+      ]
     }
   ]
 }
