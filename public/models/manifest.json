@@ -39,6 +39,26 @@
       ],
       "lod": "suv_lod.glb",
       "lod_triangles": 1424
+    },
+    {
+      "name": "pickup",
+      "file": "pickup.glb",
+      "kind": "vehicle",
+      "size": [
+        2.4,
+        1.93,
+        5.95
+      ],
+      "triangles": 7948,
+      "nodes": [
+        "body",
+        "wheel_FL",
+        "wheel_FR",
+        "wheel_RL",
+        "wheel_RR"
+      ],
+      "lod": "pickup_lod.glb",
+      "lod_triangles": 1424
     }
   ]
 }
