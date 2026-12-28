@@ -1052,6 +1052,48 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "boulder",
+      "file": "boulder.glb",
+      "kind": "street",
+      "size": [
+        1.3,
+        0.95,
+        1.5
+      ],
+      "triangles": 62,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "boulder_2",
+      "file": "boulder_2.glb",
+      "kind": "street",
+      "size": [
+        1.1,
+        0.8,
+        1.7
+      ],
+      "triangles": 60,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "boulder_3",
+      "file": "boulder_3.glb",
+      "kind": "street",
+      "size": [
+        1.25,
+        1.15,
+        1.3
+      ],
+      "triangles": 64,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
