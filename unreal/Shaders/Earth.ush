@@ -93,7 +93,7 @@ void ground(EARTH_PARAMS, float3 g, float k, inout float3 c, inout float rough, 
 {
 	float dist = distance(vW, uCam); float2 w = vW.xz;
 	float4 n0 = noiseAt(EARTH_ARGS, w * .0031), n1 = noiseAt(EARTH_ARGS, w * .043), n2 = noiseAt(EARTH_ARGS, w * .61);
-	float paved = smoothstep(.56, .92, k), fine = 1. - smoothstep(12., 70., dist); c = toLin(g);
+	float paved = smoothstep(.62, .86, k), fine = 1. - smoothstep(12., 70., dist); c = toLin(g);
 	float green = saturate((g.g - max(g.r * .96, g.b)) * 9.), lum = dot(c, float3(.3, .6, .1));
 	float3 nat = lerp(c, float3(1.32, 1.06, .62) * lum * 1.05, uWinter * lerp(.35, .8, green));
 	nat *= .66 + .5 * n0.g + .34 * (n1.g - .5) + .22 * (n1.a - .5); nat = lerp(nat, nat * float3(1.16, 1., .76), smoothstep(.52, .75, n1.r) * .6); nat *= 1. + fine * (n2.b - .5) * .95;
