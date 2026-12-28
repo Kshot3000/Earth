@@ -1472,6 +1472,48 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "ranch_narrow",
+      "file": "ranch_narrow.glb",
+      "kind": "building",
+      "size": [
+        21.59,
+        4.68,
+        7.7
+      ],
+      "triangles": 1262,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "mobile_home",
+      "file": "mobile_home.glb",
+      "kind": "building",
+      "size": [
+        6.53,
+        3.81,
+        18.59
+      ],
+      "triangles": 1300,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "house_two_storey_notch",
+      "file": "house_two_storey_notch.glb",
+      "kind": "building",
+      "size": [
+        21.11,
+        8.42,
+        17.15
+      ],
+      "triangles": 2508,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
