@@ -752,6 +752,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "apartment_two_storey",
+      "file": "apartment_two_storey.glb",
+      "kind": "building",
+      "size": [
+        39.92,
+        6.59,
+        19.16
+      ],
+      "triangles": 2432,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }

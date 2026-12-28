@@ -851,10 +851,38 @@
   "max_mats": 7,
   "kind": "building"
  },
- "house_l_two_storey": {
+ "ranch_wide": {
   "size": {
-   "length": 17,
-   "width": 18,
+   "length": 11,
+   "width": 20,
+   "height": 4.9
+  },
+  "max_tris": 4000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 7,
+  "kind": "building"
+ },
+ "bungalow_deep": {
+  "size": {
+   "length": 18.5,
+   "width": 9.5,
+   "height": 5.4
+  },
+  "max_tris": 4000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 7,
+  "kind": "building"
+ },
+ "house_two_storey_wide": {
+  "size": {
+   "length": 11,
+   "width": 15,
    "height": 8
   },
   "max_tris": 4000,
