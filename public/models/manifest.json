@@ -94,6 +94,20 @@
         "body",
         "prop"
       ]
+    },
+    {
+      "name": "pier_light",
+      "file": "pier_light.glb",
+      "kind": "building",
+      "size": [
+        4.0,
+        15.0,
+        4.0
+      ],
+      "triangles": 3794,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }

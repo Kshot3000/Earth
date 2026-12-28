@@ -72,7 +72,7 @@ cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); cam.data.lens = 50; 
 sc.render.engine = 'BLENDER_EEVEE'; sc.render.resolution_x, sc.render.resolution_y = 960, 640; sc.eevee.taa_render_samples = 24; sc.view_settings.view_transform = 'AgX'
 tiles = []
 for i, d in enumerate(((.8, -1, .42), (-.8, 1, .42), (1, 0, .06), (0, -1, .06))):
-    d = Vector(d).normalized(); cam.location = c + d * R * 1.75; cam.location.z = max(cam.location.z, .05); cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    d = Vector(d).normalized(); cam.location = c + d * max(R * 1.45, (hi[2] - lo[2]) * 2.5, math.hypot(hi[0] - lo[0], hi[1] - lo[1]) * 1.75); cam.location.z = max(cam.location.z, .05); cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
     f = os.path.join(here, 'pics', f'.{name}{i}.png'); sc.render.filepath = f; bpy.ops.render.render(write_still=True); tiles.append(f)
 import numpy as np
 A = []
