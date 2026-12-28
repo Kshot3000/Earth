@@ -299,6 +299,24 @@ class Model:
             bm.to_mesh(skin.data)
             bm.free()
 
+    def arch(self, x, y, z, r, wide=.055, thick=.05, mat='trim'):
+        """A smooth lip round the top half of a wheel well. x,z,r = the same numbers as the round cut in the skin,
+        y = the outside of the skin there (negative on the right side). It sticks out about 1.5 cm."""
+        s = 1 if y > 0 else -1
+        n = 6 if LOD else 18
+        ys = (y - s * thick, y + s * .015)
+        bm = bmesh.new()
+        rows = []
+        for i in range(n + 1):
+            a = math.radians(-12 + 204 * i / n)
+            rows.append([bm.verts.new((x + math.cos(a) * q, yy, z + math.sin(a) * q)) for q, yy in ((r - .01, ys[0]), (r - .01, ys[1]), (r + wide, ys[1] - s * .008), (r + wide, ys[0]))])
+        for a, b in zip(rows, rows[1:]):
+            for k in range(4):
+                bm.faces.new((a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]))
+        bm.faces.new(rows[0])
+        bm.faces.new(rows[-1])
+        self._add(bm, mat)
+
     def seat(self, x, y, z, w=.52):
         """A car seat facing forward. z is the height of the cushion."""
         if not LOD:

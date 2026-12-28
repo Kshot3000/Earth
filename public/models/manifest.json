@@ -19,6 +19,26 @@
       ],
       "lod": "sedan_lod.glb",
       "lod_triangles": 1425
+    },
+    {
+      "name": "suv",
+      "file": "suv.glb",
+      "kind": "vehicle",
+      "size": [
+        2.18,
+        1.77,
+        4.79
+      ],
+      "triangles": 7590,
+      "nodes": [
+        "body",
+        "wheel_FL",
+        "wheel_FR",
+        "wheel_RL",
+        "wheel_RR"
+      ],
+      "lod": "suv_lod.glb",
+      "lod_triangles": 1424
     }
   ]
 }
