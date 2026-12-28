@@ -1,15 +1,12 @@
 #include "EarthNight.h"
 #include "Components/SpotLightComponent.h"
-#include "Dom/JsonObject.h"
+#include "EarthCity.h"
 #include "EarthGameMode.h"
+#include "EarthTile.h"
 #include "EarthWeather.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
-#include "Misc/FileHelper.h"
-#include "Misc/Paths.h"
-#include "Serialization/JsonReader.h"
-#include "Serialization/JsonSerializer.h"
 
 static constexpr int32 MaxLights = 28;
 
@@ -23,29 +20,7 @@ AEarthNight::AEarthNight()
 void AEarthNight::BeginPlay()
 {
 	Super::BeginPlay();
-	auto Json = [](const FString& Name)
-	{
-		FString Text;
-		TSharedPtr<FJsonObject> Out;
-		if (FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("City") / Name))) FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Out);
-		return Out;
-	};
-	const TSharedPtr<FJsonObject> City = Json(TEXT("city.json"));
-	if (!City) return;
-	for (const auto& T : City->GetArrayField(TEXT("tiles")))
-	{
-		const TSharedPtr<FJsonObject> Tile = Json(T->AsString() + TEXT(".json"));
-		const TArray<TSharedPtr<FJsonValue>>* List;
-		if (!Tile || !Tile->TryGetArrayField(TEXT("lamps"), List)) continue;
-		for (const auto& Item : *List)
-		{
-			const TSharedPtr<FJsonObject> O = Item->AsObject();
-			const auto& A = O->GetArrayField(TEXT("at"));
-			// The arm of the modelled lamp reaches 2.35 m towards +Y, the head hangs at 8.6 m.
-			Lamps.Add(FTransform(FRotator(0, O->GetNumberField(TEXT("yaw")), 0), FVector(A[0]->AsNumber(), A[1]->AsNumber(), A[2]->AsNumber())).TransformPosition(FVector(0, 235, 855)));
-		}
-	}
-	for (int32 I = 0; I < FMath::Min(MaxLights, Lamps.Num()); ++I)
+	for (int32 I = 0; I < MaxLights; ++I)
 	{
 		USpotLightComponent* L = NewObject<USpotLightComponent>(this);
 		L->SetupAttachment(RootComponent);
@@ -77,6 +52,15 @@ void AEarthNight::Tick(float Seconds)
 	if (!G || !G->Weather || !Me) return;
 	const float Dark = G->Weather->Night;
 	if (Dark < .3f) { for (USpotLightComponent* L : Lights) L->SetVisibility(false); return; }
+
+	if (G->City && G->City->Changes != Followed)
+	{
+		Followed = G->City->Changes;
+		Lamps.Reset();
+		// The arm of the modelled lamp reaches 2.35 m towards +Y, the head hangs at 8.6 m.
+		G->City->EachTile([this](const AEarthTile& T) { for (const FTransform& L : T.Info().Lamps) Lamps.Add(L.TransformPosition(FVector(0, 235, 855))); });
+		for (int32& H : Holds) H = INDEX_NONE;
+	}
 
 	// The lamps closest to a point a little ahead of the player.
 	const FVector2D At = FVector2D(Me->GetActorLocation() + PC->GetControlRotation().Vector() * 2500.f);

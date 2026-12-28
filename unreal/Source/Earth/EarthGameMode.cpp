@@ -10,6 +10,7 @@
 #include "EarthSound.h"
 #include "EarthStreets.h"
 #include "EarthTile.h"
+#include "EarthTour.h"
 #include "EarthWeather.h"
 #include "Engine/World.h"
 #include "GameFramework/DefaultPawn.h"
@@ -17,7 +18,7 @@
 AEarthGameMode::AEarthGameMode()
 {
 	// Pictures use a free camera that flies through everything.
-	DefaultPawnClass = AEarthShots::Wanted() ? ADefaultPawn::StaticClass() : AEarthPlayer::StaticClass();
+	DefaultPawnClass = AEarthShots::Wanted() || AEarthTour::Wanted() ? ADefaultPawn::StaticClass() : AEarthPlayer::StaticClass();
 	HUDClass = AEarthHUD::StaticClass();
 }
 
@@ -31,13 +32,14 @@ void AEarthGameMode::InitGame(const FString& MapName, const FString& Options, FS
 	Streets = GetWorld()->SpawnActor<AEarthStreets>();
 	Night = GetWorld()->SpawnActor<AEarthNight>();
 	GetWorld()->SpawnActor<AEarthPrecipitation>();
-	if (!AEarthShots::Wanted()) { GetWorld()->SpawnActor<AEarthAir>(); GetWorld()->SpawnActor<AEarthSound>(); }
+	if (!AEarthShots::Wanted() && !AEarthTour::Wanted()) { GetWorld()->SpawnActor<AEarthAir>(); GetWorld()->SpawnActor<AEarthSound>(); }
 }
 
 void AEarthGameMode::StartPlay()
 {
 	Super::StartPlay();
 	if (AEarthShots::Wanted() || AEarthShots::Snaps()) GetWorld()->SpawnActor<AEarthShots>();
+	if (AEarthTour::Wanted()) GetWorld()->SpawnActor<AEarthTour>();
 }
 
 APawn* AEarthGameMode::SpawnDefaultPawnFor_Implementation(AController* NewPlayer, AActor* StartSpot)

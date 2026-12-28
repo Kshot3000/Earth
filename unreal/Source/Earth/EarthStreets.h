@@ -61,8 +61,13 @@ private:
 	};
 	struct FSignal { FVector Base; float Yaw; int32 Node, Axis; float Arm; int32 Shown = -1; UPrimitiveComponent* Bulbs[2] = { nullptr, nullptr }; };
 
-	void ReadTile(const FString& Id);
-	void MakeSignals();
+	/** What came with one tile. */
+	struct FQuarter { TArray<int32> Streets; TArray<FSignal> Signals; TArray<TWeakObjectPtr<UPrimitiveComponent>> Shown; };
+
+	bool Follow();
+	void Add(const class AEarthTile& Tile);
+	void Forget(const FString& Tile);
+	void MakeSignals(FQuarter& Q);
 	void ShowSignals();
 	static int32 SignalState(int32 Node, int32 Axis, float Time);   // 0 green, 1 amber, 2 red
 	static TArray<float> Lanes(const FStreet& R);
@@ -79,13 +84,14 @@ private:
 	int32 Closest(const FVector& Near) const;
 	float Floor(const FVector2D& P, float NearZ) const;
 
-	TArray<FStreet> Streets;
+	TSparseArray<FStreet> Streets;   // numbers stay the same when others go
+	TMap<FString, FQuarter> Quarters;
+	int32 Followed = -1;
 	TMap<FString, TArray<FEnd>> Nodes;
 	TArray<int32> CarPool, WalkPool;
 	TArray<FCar> Cars;
 	FCar Route;
 	TArray<FWalker> People;
-	TArray<FSignal> Signals;
 	UPROPERTY() TArray<TObjectPtr<class UMaterialInstanceDynamic>> Glow;
 	UPROPERTY() TArray<TObjectPtr<UObject>> Ready;   // keeps the models of cars and people in memory
 	FString Words;

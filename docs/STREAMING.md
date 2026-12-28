@@ -1,15 +1,15 @@
 # Plan: a map that loads as you move
 
-Not built yet. Today the game loads 9 tiles (5.4 x 5.4 km) at the start and keeps them. All of Kenosha is about 80 tiles of 1.8 km, and Racine comes after that.
+Steps 1 and 2 are written. The game has 9 tiles (5.4 x 5.4 km). All of Kenosha is about 80 tiles of 1.8 km, and Racine comes after that.
 
 ## What changes
 
 1. **Each tile becomes its own actor.** `AEarthTile` holds the ground, the 16 building blocks and its own sets of houses, trees, lamps and parked cars. Today one set covers the whole map, so no part of it can be taken away.
 2. **Two rings round the player.**
-   - Near, up to about 2.7 km: everything, as now. That is 9 to 12 tiles.
+   - Near, up to about 2.7 km to the middle of the tile: everything, as now. That is 9 to 12 tiles.
    - Far, up to about 10 km: one simple mesh for each tile, with the ground and the outlines of the buildings. No collision, no trees, no small objects. It is baked by the exporter.
    - A tile loads at 2.7 km and goes at 3.6 km, so driving back and forth over a border does not load it again and again.
-3. **Loading happens in the background.** Meshes and textures load asynchronously. The placement files become compact binary files that are read on another thread. The game thread gets at most 2 ms a frame to switch parts on.
+3. **Loading happens in the background.** Meshes and textures load asynchronously. The placement files are read on another thread. The game thread gets at most 2 ms a frame to switch parts on.
 4. **Streets, traffic, people, signals and lamps follow the tiles.** Streets already join by junction id, so a tile can add its streets and take them away. Cars on a street that goes away disappear, which is always out of sight.
 5. **Nobody falls through.** The tile under the player loads first. If it is not ready, the player, the car or the plane waits.
 

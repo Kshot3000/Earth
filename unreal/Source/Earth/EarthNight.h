@@ -15,5 +15,6 @@ private:
 	TArray<FVector> Lamps;
 	TArray<int32> Holds;                  // which lamp each light stands at
 	UPROPERTY() TArray<TObjectPtr<class USpotLightComponent>> Lights;
+	int32 Followed = -1;
 	float Scan = 0;
 };

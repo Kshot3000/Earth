@@ -61,6 +61,7 @@ void AEarthShots::Tick(float Seconds)
 		if (++Now >= Shots.Num()) { UKismetSystemLibrary::QuitGame(this, PC, EQuitPreference::Quit, false); return; }
 		const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>();
 		const FShot& S = Shots[Now];
+		if (G && G->City) G->City->Need(FVector2D(S.At));
 		PC->GetPawn()->SetActorLocation(FVector(S.At.X, S.At.Y, S.At.Z + (G && G->City ? G->City->GroundAt(FVector2D(S.At)) : 0)));
 		PC->SetControlRotation(S.Look);
 		Clock = 0; bTaken = false; Frames.Reset();

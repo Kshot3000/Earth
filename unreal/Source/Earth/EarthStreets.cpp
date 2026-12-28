@@ -3,29 +3,18 @@
 #include "Components/BoxComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "Dom/JsonObject.h"
 #include "EarthCity.h"
 #include "EarthGameMode.h"
+#include "EarthTile.h"
 #include "EarthVehicle.h"
 #include "EarthWeather.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
-#include "Misc/FileHelper.h"
-#include "Misc/Paths.h"
-#include "Serialization/JsonReader.h"
-#include "Serialization/JsonSerializer.h"
 
 static constexpr int32 MaxCars = 40, MaxPeople = 36;
 
-static TSharedPtr<FJsonObject> ReadCityFile(const FString& Name)
-{
-	FString Text;
-	TSharedPtr<FJsonObject> Out;
-	if (FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("City") / Name))) FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Out);
-	return Out;
-}
 static float TurnToward(float From, float To, float Most) { return From + FMath::Clamp(FRotator::NormalizeAxis(To - From), -Most, Most); }
 static float YawOf(const FVector2D& D) { return FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); }
 static FVector2D WayOf(float Yaw) { const float R = FMath::DegreesToRadians(Yaw); return FVector2D(FMath::Cos(R), FMath::Sin(R)); }
@@ -40,8 +29,7 @@ AEarthStreets::AEarthStreets()
 void AEarthStreets::BeginPlay()
 {
 	Super::BeginPlay();
-	if (const TSharedPtr<FJsonObject> City = ReadCityFile(TEXT("city.json"))) for (const auto& T : City->GetArrayField(TEXT("tiles"))) ReadTile(T->AsString() + TEXT(".json"));
-	MakeSignals();
+	while (!Follow());
 	for (const TCHAR* Name : { TEXT("sedan"), TEXT("suv"), TEXT("pickup"), TEXT("hatchback"), TEXT("van"), TEXT("police"), TEXT("semi"), TEXT("ambulance"), TEXT("fire_engine"), TEXT("box_truck"), TEXT("motorcycle"), TEXT("city_bus"), TEXT("bicycle"), TEXT("man"), TEXT("woman"), TEXT("man_2"), TEXT("woman_2"), TEXT("man_3"), TEXT("man_4") }) FEarthParts::Load(Name, Ready);
 }
 
@@ -55,51 +43,78 @@ TArray<double> AEarthStreets::Measure(const TArray<FVector2D>& P)
 	return A;
 }
 
-void AEarthStreets::ReadTile(const FString& Name)
+/** Takes over the streets of tiles that have come and forgets those of tiles that have gone. At most one new tile at a time; false while there is more to do. */
+bool AEarthStreets::Follow()
 {
-	const TSharedPtr<FJsonObject> T = ReadCityFile(Name);
-	if (!T) return;
-	const TArray<TSharedPtr<FJsonValue>>* List;
-	if (T->TryGetArrayField(TEXT("roads"), List)) for (const auto& Item : *List)
+	const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>();
+	const AEarthCity* City = G ? G->City.Get() : nullptr;
+	if (!City || City->Changes == Followed) return true;
+	TArray<FString> Old;
+	for (const auto& [Id, Q] : Quarters) if (!City->Tile(Id)) Old.Add(Id);
+	for (const FString& Id : Old) Forget(Id);
+	const AEarthTile* New = nullptr;
+	City->EachTile([&](const AEarthTile& T) { if (!New && !Quarters.Contains(T.Id)) New = &T; });
+	if (New) { Add(*New); return false; }
+	Followed = City->Changes;
+	return true;
+}
+
+void AEarthStreets::Add(const AEarthTile& Tile)
+{
+	FQuarter& Q = Quarters.Add(Tile.Id);
+	for (const FEarthRoad& From : Tile.Info().Roads)
 	{
-		const TSharedPtr<FJsonObject> O = Item->AsObject();
 		FStreet R;
-		for (const auto& Point : O->GetArrayField(TEXT("line"))) { const auto& A = Point->AsArray(); R.Line.Add(FVector2D(A[0]->AsNumber(), A[1]->AsNumber()) / 100.0); }
+		for (const FVector2D& P : From.Line) R.Line.Add(P / 100.0);
 		if (R.Line.Num() < 2) continue;
 		R.Along = Measure(R.Line);
 		if (R.Length() < .5) continue;
-		FString Class;
-		O->TryGetStringField(TEXT("class"), Class);
-		O->TryGetStringField(TEXT("from"), R.Ends[0]);
-		O->TryGetStringField(TEXT("to"), R.Ends[1]);
-		R.Width = O->GetNumberField(TEXT("width")) / 100.0;
-		O->TryGetNumberField(TEXT("kmh"), R.Kmh);
-		O->TryGetNumberField(TEXT("oneway"), R.OneWay);
-		O->TryGetBoolField(TEXT("walk"), R.bWalk);
-		auto Pair = [&O](const TCHAR* Key, TFunctionRef<void(int32, double)> Put) { const TArray<TSharedPtr<FJsonValue>>* A; if (O->TryGetArrayField(Key, A)) for (int32 I = 0; I < FMath::Min(2, A->Num()); ++I) Put(I, (*A)[I]->AsNumber()); };
-		Pair(TEXT("control"), [&R](int32 I, double V) { R.Control[I] = V; });
-		Pair(TEXT("nodes"), [&R](int32 I, double V) { R.Node[I] = V; });
-		Pair(TEXT("back"), [&R](int32 I, double V) { R.Back[I] = V / 100.0; });
+		R.Ends[0] = From.From; R.Ends[1] = From.To;
+		R.Width = From.Width / 100.f;
+		R.Kmh = From.Kmh; R.OneWay = From.OneWay; R.bWalk = From.bWalk;
+		for (int32 E = 0; E < 2; ++E) { R.Control[E] = From.Control[E]; R.Node[E] = From.Node[E]; R.Back[E] = From.Back[E] / 100.f; }
+		const FString& Class = From.Class;
 		R.bLink = Class.EndsWith(TEXT("_link"));
 		R.bMotorway = Class == TEXT("motorway");
 		R.bParking = !R.bLink && (Class == TEXT("residential") || Class == TEXT("tertiary"));
 		static const TCHAR* Driven[] = { TEXT("motorway"), TEXT("trunk"), TEXT("primary"), TEXT("secondary"), TEXT("tertiary"), TEXT("unclassified"), TEXT("residential"), TEXT("living") };
 		for (const TCHAR* D : Driven) R.bCars |= Class.StartsWith(D);
 		const int32 Id = Streets.Add(MoveTemp(R));
+		Q.Streets.Add(Id);
 		for (int32 E = 0; E < 2; ++E) Nodes.FindOrAdd(Streets[Id].Ends[E]).Add({ Id, E });
 	}
-	if (T->TryGetArrayField(TEXT("signals"), List)) for (const auto& Item : *List)
+	for (const FEarthSignal& From : Tile.Info().Signals)
 	{
-		const TSharedPtr<FJsonObject> O = Item->AsObject();
-		const auto& A = O->GetArrayField(TEXT("at"));
 		FSignal S;
-		S.Base = FVector(A[0]->AsNumber(), A[1]->AsNumber(), A[2]->AsNumber());
-		S.Yaw = O->GetNumberField(TEXT("yaw"));
-		S.Node = O->GetNumberField(TEXT("node"));
-		S.Axis = O->GetNumberField(TEXT("axis"));
-		S.Arm = O->GetNumberField(TEXT("arm"));
-		Signals.Add(S);
+		S.Base = From.At; S.Yaw = From.Yaw; S.Node = From.Node; S.Axis = From.Axis; S.Arm = From.Arm;
+		Q.Signals.Add(S);
 	}
+	MakeSignals(Q);
+	Scan = 0;
+}
+
+void AEarthStreets::Forget(const FString& Tile)
+{
+	FQuarter Q;
+	if (!Quarters.RemoveAndCopyValue(Tile, Q)) return;
+	const TSet<int32> Gone(Q.Streets);
+	// Whoever is still on these streets is far out of sight.
+	for (int32 I = Cars.Num() - 1; I >= 0; --I) if (Gone.Contains(Cars[I].Street)) { if (AEarthVehicle* V = Cars[I].Body.Get()) V->Destroy(); Cars.RemoveAtSwap(I); }
+	for (int32 I = People.Num() - 1; I >= 0; --I) if (Gone.Contains(People[I].Street)) { if (AActor* A = People[I].Holder.Get()) A->Destroy(); People.RemoveAtSwap(I); }
+	if (Gone.Contains(Route.Street)) Route = FCar();
+	for (const int32 Id : Q.Streets)
+	{
+		for (const FString& End : Streets[Id].Ends) if (TArray<FEnd>* List = Nodes.Find(End))
+		{
+			List->RemoveAll([Id](const FEnd& E) { return E.Street == Id; });
+			if (!List->Num()) Nodes.Remove(End);
+		}
+		Streets.RemoveAt(Id);
+	}
+	for (const TWeakObjectPtr<UPrimitiveComponent>& C : Q.Shown) if (C.IsValid()) C->DestroyComponent();
+	// Numbers of streets are used again, so nothing may hold on to an old one.
+	CarPool.Reset(); WalkPool.Reset();
+	Scan = 0;
 }
 
 FVector2D AEarthStreets::On(const TArray<FVector2D>& P, const TArray<double>& Along, double S, FVector2D* Heading)
@@ -157,40 +172,39 @@ int32 AEarthStreets::SignalState(int32 Node, int32 Axis, float Time)
 	return C < 17.5f ? 0 : C < 21.f ? 1 : 2;
 }
 
-void AEarthStreets::MakeSignals()
+void AEarthStreets::MakeSignals(FQuarter& Q)
 {
+	if (!Q.Signals.Num()) return;
 	// The modelled signal, or plain shapes without it. One round lamp per head moves to the light that is on.
 	auto Shape = [](const TCHAR* Name) { return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Name, Name)); };
 	UStaticMesh *Cube = Shape(TEXT("Cube")), *Tube = Shape(TEXT("Cylinder")), *Ball = Shape(TEXT("Sphere"));
 	UMaterialInterface* Plain = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
 	if (!Cube || !Tube || !Ball || !Plain) return;
+	for (UObject* Each : { Cube, Tube, Ball }) Ready.AddUnique(Each);
 	auto Paint = [&](const FLinearColor& Color) { UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Plain, this); M->SetVectorParameterValue(TEXT("Color"), Color); Glow.Add(M); return M; };
-	Paint(FLinearColor(.05f, 3.f, .8f)); Paint(FLinearColor(4.f, 1.6f, .05f)); Paint(FLinearColor(4.f, .06f, .04f));
-	UMaterialInstanceDynamic *Grey = Paint(FLinearColor(.32f, .33f, .34f)), *Black = Paint(FLinearColor(.015f, .015f, .015f));
+	if (!Glow.Num())
+	{
+		Paint(FLinearColor(.05f, 3.f, .8f)); Paint(FLinearColor(4.f, 1.6f, .05f)); Paint(FLinearColor(4.f, .06f, .04f));
+		Paint(FLinearColor(.32f, .33f, .34f)); Paint(FLinearColor(.015f, .015f, .015f));
+	}
+	UMaterialInstanceDynamic *Grey = Glow[3], *Black = Glow[4];
 	auto Set = [&](UStaticMesh* Mesh, UMaterialInterface* M)
 	{
 		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this);
 		C->SetupAttachment(RootComponent);
 		C->SetStaticMesh(Mesh);
-		C->SetMaterial(0, M);
+		if (M) C->SetMaterial(0, M);   // without one it keeps the materials it was imported with
 		C->SetCollisionProfileName(TEXT("BlockAll"));
 		C->RegisterComponent();
 		AddInstanceComponent(C);
+		Q.Shown.Add(C);
 		return C;
 	};
 	UStaticMesh* Whole = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Models/SM_traffic_signal.SM_traffic_signal"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	bModelled = Whole != nullptr;
-	UInstancedStaticMeshComponent *Poles = Set(Tube, Grey), *Heads = Set(Cube, Black), *Made = nullptr;
-	if (Whole)
-	{
-		Made = NewObject<UInstancedStaticMeshComponent>(this);   // keeps the materials it was imported with
-		Made->SetupAttachment(RootComponent);
-		Made->SetStaticMesh(Whole);
-		Made->SetCollisionProfileName(TEXT("BlockAll"));
-		Made->RegisterComponent();
-		AddInstanceComponent(Made);
-	}
-	for (FSignal& S : Signals)
+	if (Whole) Ready.AddUnique(Whole);
+	UInstancedStaticMeshComponent *Made = Whole ? Set(Whole, nullptr) : nullptr, *Poles = Whole ? nullptr : Set(Tube, Grey), *Heads = Whole ? nullptr : Set(Cube, Black);
+	for (const FSignal& S : Q.Signals)
 	{
 		// Model axes: X points left across the road, Y along the way traffic travels. The basic shapes are 100 cm across, centred.
 		const FTransform Base(FRotator(0, S.Yaw, 0), S.Base);
@@ -201,29 +215,37 @@ void AEarthStreets::MakeSignals()
 			Put(Poles, FVector(0, 0, 305), FRotator::ZeroRotator, FVector(24, 24, 610));
 			Put(Poles, FVector(S.Arm / 2, 0, 575), FRotator(90, 0, 0), FVector(13, 13, S.Arm));
 		}
-		const FVector Mids[2] = { FVector(S.Arm - 20, -25, 555), FVector(0, -25, 360) };
-		for (int32 I = 0; I < 2; ++I)
-		{
-			if (!Made) Put(Heads, Mids[I], FRotator::ZeroRotator, FVector(36, 24, 108));
-			UStaticMeshComponent* B = NewObject<UStaticMeshComponent>(this);
-			B->SetupAttachment(RootComponent);
-			B->SetStaticMesh(Ball);
-			B->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			B->SetCastShadow(false);
-			B->SetWorldScale3D(FVector(.25, .12, .25));
-			B->RegisterComponent();
-			AddInstanceComponent(B);
-			S.Bulbs[I] = B;
-		}
+		if (Made) continue;
+		Put(Heads, FVector(S.Arm - 20, -25, 555), FRotator::ZeroRotator, FVector(36, 24, 108));
+		Put(Heads, FVector(0, -25, 360), FRotator::ZeroRotator, FVector(36, 24, 108));
 	}
 }
 
 void AEarthStreets::ShowSignals()
 {
-	for (FSignal& S : Signals)
+	int32 New = 0;
+	for (auto& [Tile, Q] : Quarters) for (FSignal& S : Q.Signals)
 	{
 		const int32 State = SignalState(S.Node, S.Axis, Clock);
-		if (State == S.Shown || !S.Bulbs[0]) continue;
+		if (State == S.Shown || Glow.Num() < 3) continue;
+		if (!S.Bulbs[0])
+		{
+			// The bulbs of a new tile come a few at a time.
+			if (++New > 4) continue;
+			for (UPrimitiveComponent*& Bulb : S.Bulbs)
+			{
+				UStaticMeshComponent* B = NewObject<UStaticMeshComponent>(this);
+				B->SetupAttachment(RootComponent);
+				B->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere")));
+				B->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				B->SetCastShadow(false);
+				B->SetWorldScale3D(FVector(.25, .12, .25));
+				B->RegisterComponent();
+				AddInstanceComponent(B);
+				Q.Shown.Add(B);
+				Bulb = B;
+			}
+		}
 		S.Shown = State;
 		const FTransform Base(FRotator(0, S.Yaw, 0), S.Base);
 		const float Rise = State == 2 ? 33.f : State == 1 ? 0.f : -33.f;
@@ -245,6 +267,7 @@ void AEarthStreets::Tick(float Seconds)
 	const float Dt = FMath::Min(Seconds, .05f);
 	Clock += Dt;
 	SayFor -= Dt;
+	Follow();
 	ShowSignals();
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
@@ -255,9 +278,10 @@ void AEarthStreets::Tick(float Seconds)
 	{
 		Scan = 1.5f;
 		CarPool.Reset(); WalkPool.Reset();
-		for (int32 I = 0; I < Streets.Num(); ++I)
+		for (auto It = Streets.CreateConstIterator(); It; ++It)
 		{
-			const FStreet& R = Streets[I];
+			const int32 I = It.GetIndex();
+			const FStreet& R = *It;
 			const double D = FVector2D::Distance(R.Line[0], Me);
 			if (R.bCars && R.Length() > 14 && D < 420) for (int32 K = 0; K < (R.Width > 9 ? 3 : 1); ++K) CarPool.Add(I);   // busier streets get more cars
 			if (R.bWalk && R.Length() > 10 && D < 210) WalkPool.Add(I);
@@ -372,9 +396,10 @@ bool AEarthStreets::BeginRoute(const FVector& Near, FVector& Spot, float& Yaw)
 {
 	const FVector2D Me = FVector2D(Near) / 100.0;
 	double Most = MAX_dbl;
-	for (int32 I = 0; I < Streets.Num(); ++I)
+	for (auto It = Streets.CreateConstIterator(); It; ++It)
 	{
-		const FStreet& R = Streets[I];
+		const int32 I = It.GetIndex();
+		const FStreet& R = *It;
 		if (!R.bCars || R.bMotorway || R.bLink || R.Length() < 70) continue;
 		for (const int32 Way : { 1, -1 })
 		{
