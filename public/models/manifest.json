@@ -1150,6 +1150,76 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "house_l_shallow",
+      "file": "house_l_shallow.glb",
+      "kind": "building",
+      "size": [
+        17.39,
+        4.96,
+        17.64
+      ],
+      "triangles": 1458,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "cottage_small",
+      "file": "cottage_small.glb",
+      "kind": "building",
+      "size": [
+        8.59,
+        4.66,
+        8.2
+      ],
+      "triangles": 844,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "house_two_storey_square",
+      "file": "house_two_storey_square.glb",
+      "kind": "building",
+      "size": [
+        16.72,
+        8.4,
+        15.54
+      ],
+      "triangles": 1728,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "house_two_storey_deep",
+      "file": "house_two_storey_deep.glb",
+      "kind": "building",
+      "size": [
+        10.59,
+        8.57,
+        17.31
+      ],
+      "triangles": 3374,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "apartment_low",
+      "file": "apartment_low.glb",
+      "kind": "building",
+      "size": [
+        28.09,
+        5.56,
+        21.31
+      ],
+      "triangles": 1852,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
