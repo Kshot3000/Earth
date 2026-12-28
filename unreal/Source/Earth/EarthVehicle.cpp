@@ -252,8 +252,8 @@ void AEarthVehicle::TurnWheels(float Metres)
 	for (const TCHAR* Name : { TEXT("wheel_FL"), TEXT("wheel_FR"), TEXT("wheel_RL"), TEXT("wheel_RR"), TEXT("wheel_RL2"), TEXT("wheel_RR2") }) if (USceneComponent* W = Parts.Find(Name))
 	{
 		const float R = FMath::Max(.2f, W->GetRelativeLocation().Z / 100.f);
-		const FQuat Rolling(FVector(1, 0, 0), -FMath::Fmod(Spin / R, 2.f * PI)), Turned(FVector(0, 0, 1), Name[6] == TEXT('F') ? Steer : 0.f);
-		W->SetRelativeRotation(Turned * Rolling);
+		const FQuat Rolled(FVector(1, 0, 0), -FMath::Fmod(Spin / R, 2.f * PI)), Turned(FVector(0, 0, 1), Name[6] == TEXT('F') ? Steer : 0.f);
+		W->SetRelativeRotation(Turned * Rolled);
 	}
 }
 
