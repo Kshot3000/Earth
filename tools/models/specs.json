@@ -1194,6 +1194,286 @@
   "max_mats": 7,
   "kind": "building"
  },
+ "house_notch_back": {
+  "size": {
+   "length": 15,
+   "width": 14,
+   "height": 5
+  },
+  "max_tris": 4000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 7,
+  "kind": "building"
+ },
+ "house_step": {
+  "size": {
+   "length": 16,
+   "width": 19,
+   "height": 5
+  },
+  "max_tris": 4000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 7,
+  "kind": "building"
+ },
+ "house_two_storey_notch": {
+  "size": {
+   "length": 17,
+   "width": 21,
+   "height": 8.4
+  },
+  "max_tris": 4000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 7,
+  "kind": "building"
+ },
+ "ranch_narrow": {
+  "size": {
+   "length": 7.5,
+   "width": 21.5,
+   "height": 4.7
+  },
+  "max_tris": 4000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 7,
+  "kind": "building"
+ },
+ "mobile_home": {
+  "size": {
+   "length": 18.5,
+   "width": 6.5,
+   "height": 3.8
+  },
+  "max_tris": 4000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 7,
+  "kind": "building"
+ },
+ "house_two_storey_small": {
+  "size": {
+   "length": 9.5,
+   "width": 11,
+   "height": 8
+  },
+  "max_tris": 4000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 7,
+  "kind": "building"
+ },
+ "barn": {
+  "size": {
+   "length": 18,
+   "width": 13,
+   "height": 7.5
+  },
+  "max_tris": 4000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 7,
+  "kind": "building"
+ },
+ "shed_wide": {
+  "size": {
+   "length": 4,
+   "width": 6,
+   "height": 3
+  },
+  "max_tris": 1000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 5,
+  "kind": "building"
+ },
+ "shed_small": {
+  "size": {
+   "length": 2.5,
+   "width": 3.5,
+   "height": 2.4
+  },
+  "max_tris": 800,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 5,
+  "kind": "building"
+ },
+ "garage_long": {
+  "size": {
+   "length": 13,
+   "width": 4.5,
+   "height": 3.2
+  },
+  "max_tris": 1000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 6,
+  "kind": "building"
+ },
+ "ac_unit": {
+  "size": {
+   "length": 0.85,
+   "width": 0.85,
+   "height": 0.9
+  },
+  "max_tris": 300,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "kind": "street"
+ },
+ "chain_fence": {
+  "size": {
+   "length": 0.08,
+   "width": 3,
+   "height": 3
+  },
+  "max_tris": 250,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "kind": "street"
+ },
+ "tennis_net": {
+  "size": {
+   "length": 0.1,
+   "width": 12.8,
+   "height": 1.07
+  },
+  "max_tris": 500,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "kind": "street"
+ },
+ "backstop": {
+  "size": {
+   "length": 3.5,
+   "width": 8,
+   "height": 5
+  },
+  "max_tris": 1200,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "kind": "street"
+ },
+ "soccer_goal": {
+  "size": {
+   "length": 2,
+   "width": 7.4,
+   "height": 2.5
+  },
+  "max_tris": 900,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "kind": "street"
+ },
+ "basketball_hoop": {
+  "size": {
+   "length": 1.5,
+   "width": 1.8,
+   "height": 3.95
+  },
+  "max_tris": 900,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "kind": "street"
+ },
+ "playground_set": {
+  "size": {
+   "length": 7,
+   "width": 6,
+   "height": 3.4
+  },
+  "max_tris": 5000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 6,
+  "kind": "street"
+ },
+ "silo": {
+  "size": {
+   "length": 5,
+   "width": 5,
+   "height": 16
+  },
+  "max_tris": 2500,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 4,
+  "kind": "street"
+ },
+ "grain_bin": {
+  "size": {
+   "length": 6.5,
+   "width": 6.5,
+   "height": 7.5
+  },
+  "max_tris": 2000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 4,
+  "kind": "street"
+ },
+ "utility_box": {
+  "size": {
+   "length": 1.1,
+   "width": 1.1,
+   "height": 1.05
+  },
+  "max_tris": 300,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "kind": "street"
+ },
  "boulder": {
   "size": {
    "length": 1.5,

@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Frame, lonLatToTile } from '../../src/geo.js';
 import { beyond } from './beyond.mjs';
 import { boulders } from './shore.mjs';
+import { extras } from './extras.mjs';
 import { readPng, writePng } from './png.mjs';
 import { glb } from './glb.mjs';
 import { drape } from './drape.mjs';
@@ -98,8 +99,9 @@ async function main() {
     const build = (models, marks) => buildTile(fromBaked(JSON.parse(fs.readFileSync(file)), S), grid.slice(), S, x, y, { waterLevel: city.waterLevel, lat, models, marks }), t = build(sizes, true), id = `${x}_${y}`;
     if (x === x0 || x === x1 || y === y0 || y === y1) grounds[id] = sampler(t.grid, S);
     const [ox, oz] = frame.tileOrigin(x, y), meshes = meshesFromTile(t, S), data = placementFromTile(t, x, y, ox, oz, S);
-    const rocks = fromBaked(JSON.parse(fs.readFileSync(file)), S).areas.filter((a) => a.kind === 'rock').map((a) => a.rings[0]);
-    data.objects.push(...boulders(rocks, t.waters, sampler(t.grid, S), S, x * 31 + y).map((b) => ({ kind: b.kind, at: toUnrealCm(b.x, b.y, b.z, ox, oz), yaw: headingToYaw(b.a), scale: b.scale })));
+    const map = fromBaked(JSON.parse(fs.readFileSync(file)), S), stand = sampler(t.grid, S), rocks = map.areas.filter((a) => a.kind === 'rock').map((a) => a.rings[0]);
+    data.objects.push(...boulders(rocks, t.waters, stand, S, x * 31 + y).map((b) => ({ kind: b.kind, at: toUnrealCm(b.x, b.y, b.z, ox, oz), yaw: headingToYaw(b.a), scale: b.scale })));
+    data.objects.push(...extras(map, t.models, S, x * 31 + y).map((o) => ({ kind: o.kind, at: toUnrealCm(o.x, stand(o.x, o.z), o.z, ox, oz), yaw: headingToYaw(o.a) })));
     fs.writeFileSync(path.join(out, `${id}.glb`), glb(meshes));
     // A small picture first tells how much of the tile is water.
     const rough = rasterize([t.areas, t.pave], S, 256)[1], wet = rough.reduce((n, v) => n + (v === 0), 0) / rough.length, shore = wet > 0.02 && t.waters.some((w) => w.level === city.waterLevel);
