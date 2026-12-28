@@ -392,6 +392,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "bus_shelter",
+      "file": "bus_shelter.glb",
+      "kind": "street",
+      "size": [
+        3.8,
+        2.6,
+        1.76
+      ],
+      "triangles": 1564,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
