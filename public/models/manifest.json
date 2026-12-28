@@ -1668,6 +1668,46 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "squirrel",
+      "file": "squirrel.glb",
+      "kind": "animal",
+      "size": [
+        0.12,
+        0.25,
+        0.48
+      ],
+      "triangles": 1776,
+      "nodes": [
+        "body",
+        "neck",
+        "tail",
+        "thigh_FL",
+        "thigh_FR",
+        "thigh_RL",
+        "thigh_RR"
+      ]
+    },
+    {
+      "name": "crow",
+      "file": "crow.glb",
+      "kind": "animal",
+      "size": [
+        0.95,
+        0.37,
+        0.48
+      ],
+      "triangles": 1788,
+      "nodes": [
+        "body",
+        "folded",
+        "leg_L",
+        "leg_R",
+        "neck",
+        "wing_L",
+        "wing_R"
+      ]
     }
   ]
 }
