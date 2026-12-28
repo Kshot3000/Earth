@@ -11,7 +11,7 @@ import { lit, setModelReach } from './render/materials.js';
 import { Sky } from './render/sky.js';
 import { Trees, Grass } from './render/trees.js';
 import { Precipitation } from './render/rain.js';
-import { loadModels, Fleet, setHeadlights, COLORS, TRAFFIC } from './sim/models.js';
+import { loadModels, vehicleObject, Fleet, setHeadlights, COLORS, TRAFFIC } from './sim/models.js';
 import { Crowd } from './sim/people.js';
 import { Network, Traffic, Pedestrians, parkedType, signalState } from './sim/traffic.js';
 import { AirTraffic } from './sim/air.js';
@@ -50,8 +50,11 @@ class Game {
   }
   /** Compiles every shader now, so none stalls the first drive. */
   async warmUp() {
+    const all = new THREE.Group(); for (const k of ['sedan', 'bicycle', 'plane', 'airliner']) all.add(vehicleObject(this.models[k], 0xffffff)); // planes overhead and the player's own ride are not in the scene yet
+    all.position.copy(this.player.pos); all.traverse((o) => { o.frustumCulled = false; }); this.scene.add(all);
     const r = this.renderer; r.setRenderTarget(this.comp ? this.comp.passes[0].rt : null);
     const done = r.compileAsync(this.scene, this.camera).catch((e) => console.warn('shaders', e)); r.setRenderTarget(null); await Promise.race([done, new Promise((res) => setTimeout(res, 10000))]); this.frame(0.03); // the first frame adds shadows and effects
+    this.scene.remove(all);
   }
   setupRenderer() {
     const q = this.quality, r = (this.renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: q === 0, powerPreference: 'high-performance', reversedDepthBuffer: true })); r.toneMapping = THREE.NeutralToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false; this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(62, 1, 0.15, 60000); this.sky = new Sky(r, this.scene);
