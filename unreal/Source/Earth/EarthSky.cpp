@@ -59,7 +59,7 @@ AEarthSky::AEarthSky()
 	Post->bUnbound = true;
 	FPostProcessSettings& P = Post->Settings;
 	P.bOverride_AutoExposureMinBrightness = P.bOverride_AutoExposureMaxBrightness = true;
-	P.AutoExposureMinBrightness = .8f;   // EV100: a street at night
+	P.AutoExposureMinBrightness = -.5f;   // EV100: a street at night
 	P.AutoExposureMaxBrightness = 15.f;   // EV100: snow in the sun
 	P.bOverride_MotionBlurAmount = true; P.MotionBlurAmount = .25f;
 	// Lifts the shade the way an eye does, without washing out the rest.
@@ -78,7 +78,7 @@ void AEarthSky::SetSun(float Elevation, float Bearing)
 	const float Up = FMath::Clamp((Elevation + 1.f) / 2.f, 0.f, 1.f), Through = FMath::Lerp(1.f, .025f, Grey());
 	Sun->SetIntensity(75000.f * Up * Through);
 	// The eye does not open wide by day, or a wall in the sun turns into a white patch.
-	Post->Settings.AutoExposureMinBrightness = FMath::Lerp(.8f, FMath::Lerp(11.4f, 7.5f, Grey()), FMath::Clamp((Elevation + 4.f) / 14.f, 0.f, 1.f));
+	Post->Settings.AutoExposureMinBrightness = FMath::Lerp(-.5f, FMath::Lerp(11.4f, 7.5f, Grey()), FMath::Clamp((Elevation + 4.f) / 14.f, 0.f, 1.f));
 	Moon->SetIntensity(.3f * FMath::Clamp((-4.f - Elevation) / 4.f, 0.f, 1.f) * Through);
 }
 

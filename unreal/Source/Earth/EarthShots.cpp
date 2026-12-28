@@ -2,6 +2,7 @@
 #include "EarthCity.h"
 #include "EarthGameMode.h"
 #include "Engine/World.h"
+#include "InputKeyEventArgs.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
@@ -10,7 +11,7 @@
 #include "RenderCore.h"
 #include "UnrealClient.h"
 
-AEarthShots::AEarthShots() { PrimaryActorTick.bCanEverTick = true; }
+AEarthShots::AEarthShots() { PrimaryActorTick.bCanEverTick = PrimaryActorTick.bTickEvenWhenPaused = true; }
 bool AEarthShots::Wanted() { FString S; return FParse::Value(FCommandLine::Get(), TEXT("EarthShots="), S, false); }
 
 bool AEarthShots::Snaps() { FString S; return FParse::Value(FCommandLine::Get(), TEXT("EarthSnap="), S, false); }
@@ -23,6 +24,14 @@ void AEarthShots::BeginPlay()
 	FParse::Value(FCommandLine::Get(), TEXT("EarthSnap="), When, false);
 	When.ParseIntoArray(Each, TEXT(","));
 	for (const FString& W : Each) Times.Add(FCString::Atof(*W));
+	FString Pressed;
+	FParse::Value(FCommandLine::Get(), TEXT("EarthKeys="), Pressed, false);
+	Pressed.ParseIntoArray(Each, TEXT(","));
+	for (const FString& W : Each)
+	{
+		FString T, K;
+		if (W.Split(TEXT(":"), &T, &K)) Keys.Add({ FCString::Atof(*T), FKey(*K.Replace(TEXT("+"), TEXT(""))), K.EndsWith(TEXT("+")) });
+	}
 	FString All;
 	FParse::Value(FCommandLine::Get(), TEXT("EarthShots="), All, false);
 	TArray<FString> Rows;
@@ -65,9 +74,27 @@ void AEarthShots::Tick(float Seconds)
 	}
 }
 
+void AEarthShots::Press()
+{
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (!PC) return;
+	for (const FKey& K : Release) PC->InputKey(FInputKeyEventArgs::CreateSimulated(K, IE_Released, 0.f));
+	Release.Reset();
+	while (Keys.Num() && Clock >= Keys[0].At)
+	{
+		const FPress P = Keys[0];
+		Keys.RemoveAt(0);
+		UE_LOG(LogTemp, Display, TEXT("EARTHLOG key %s at %.1f s: looks %.1f, stands at %s, paused %d"), *P.Key.ToString(), Clock, PC->GetControlRotation().Yaw, PC->GetPawn() ? *PC->GetPawn()->GetActorLocation().ToCompactString() : TEXT("-"), PC->IsPaused());
+		if (P.Key.IsAxis1D()) { PC->InputKey(FInputKeyEventArgs::CreateSimulated(P.Key, IE_Axis, 20.f, 1)); continue; }
+		PC->InputKey(FInputKeyEventArgs::CreateSimulated(P.Key, IE_Pressed, 1.f));
+		if (!P.bHold) Release.Add(P.Key);
+	}
+}
+
 void AEarthShots::Snap(float Seconds)
 {
 	Clock += Seconds;
+	Press();
 	const float Ms = FApp::GetDeltaTime() * 1000.f;
 	Frames.Add(Ms);
 	if (Ms > 35.f) UE_LOG(LogTemp, Display, TEXT("EARTHLOG slow frame at %.2f s: %.0f ms (game %.0f, draw %.0f)"), Clock, Ms, FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime));

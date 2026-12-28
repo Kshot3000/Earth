@@ -129,7 +129,7 @@ def materials():
         EAL.save_loaded_asset(world)
 
     material("M_Facade", "C = Col; float3 F = I.x >= 20. ? toLin(C) : C; float4 Q = float4(floor(I.x * 100. + .5) * .01 + 1e-4, I.y, J.x, floor(J.y * 1e4 + .5) * 1e-4 + 1e-6); facade(EARTH_ARGS, F0, Q, N, F, R, M, E, B); C = F;\n"
-             "if (N.y > .35) { C = snowOn(C, 1., noiseAt(EARTH_ARGS, vW.xz * .09).g); C *= 1. - .25 * uWet; R = lerp(R, .45, uWet * .6); } E *= 60.;",
+             "if (N.y > .35) { C = snowOn(C, 1., noiseAt(EARTH_ARGS, vW.xz * .09).g); C *= 1. - .25 * uWet; R = lerp(R, .45, uWet * .6); } E *= 12.;",
              [("F0", uv(0), ""), ("I", uv(1), ""), ("J", uv(2), ""), ("Col", lambda m, y: expr(m, unreal.MaterialExpressionVertexColor, -900, y), "")], emissive=True, open_sided=True)
     ground = material("M_Ground", "ground(EARTH_ARGS, pow(max(G, 0.), 1. / 2.2), K, C, R, B);", [("G", picture("Ground", True), "RGB"), ("K", picture("Kind", False), "R")])
     material("M_Water", "water(EARTH_ARGS, float2(Wx, Wy), T, C, R, B);", [("Wx", wind("WindX"), ""), ("Wy", wind("WindY"), ""), ("T", lambda m, y: expr(m, unreal.MaterialExpressionTime, -900, y), "")])

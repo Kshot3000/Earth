@@ -34,13 +34,13 @@ float3 snowOn(float3 c, float up, float n) { float s = saturate(uSnow * 1.5) * s
 float bx(float2 p,float2 b,float w){float2 d=abs(p)-b;return 1.-smoothstep(-w,w,max(d.x,d.y));}
 // the room behind a window: walls, floor and back wall found from the eye ray
 float3 roomAt(float2 p,float2 size,float depth,float3 eye,float2 id,float shop){
-  float3 o=float3(p,0.), t=max(((step(0.,eye.xy)*size-o.xy)/eye.xy).xyy*float3(1.,1.,0.),0.); float tz=depth/max(.001,eye.z), tm=min(min(t.x,t.y),tz); float3 h=o+eye*tm; float r=h21(id), dk=lerp(1.,.35,h.z/depth);
+  float3 o=float3(p,0.), t=max(((step(0.,eye.xy)*size-o.xy)/eye.xy).xyy*float3(1.,1.,0.),0.); float tz=depth/max(.001,eye.z), tm=min(min(t.x,t.y),tz); float3 h=o+eye*tm; float r=h21(id), dk=lerp(1.,.35,h.z/depth), tiny=smoothstep(.05,.16,length(fwidth(h)));   // goods smaller than a pixel melt together
   float3 wall=lerp(float3(.5,.45,.38),float3(.36,.4,.42),r)*(.75+.4*h21(id+3.)); float3 c=wall;
-  if(tm==t.y)c=eye.y>0.?float3(.6,.6,.6):float3(.2,.14,.09); else { float s=tm==tz?h.x:h.z; if(h.y<lerp(1.,2.1,shop)&&h21(float2(floor(s/lerp(1.1,.6,shop)),id.x+id.y))>.35){ float sh=smoothstep(.06,.0,abs(frac(h.y/.42)-.04)); c=lerp(float3(.16,.11,.08),lerp(float3(.2,.17,.14),float3(.62,.58,.52),h21(floor(float2(s/.17,h.y/.42))+id))*lerp(float3(1.,1.,1.),float3(.95,.6,.45),step(.75,h21(floor(float2(s/.17,h.y/.42))+id+5.))),shop*(1.-sh)); } }
+  if(tm==t.y)c=eye.y>0.?float3(.6,.6,.6):float3(.2,.14,.09); else { float s=tm==tz?h.x:h.z; if(h.y<lerp(1.,2.1,shop)&&h21(float2(floor(s/lerp(1.1,.6,shop)),id.x+id.y))>.35){ float sh=smoothstep(.06,.0,abs(frac(h.y/.42)-.04)); float3 goods=lerp(float3(.2,.17,.14),float3(.62,.58,.52),h21(floor(float2(s/.17,h.y/.42))+id))*lerp(float3(1.,1.,1.),float3(.95,.6,.45),step(.75,h21(floor(float2(s/.17,h.y/.42))+id+5.))); c=lerp(float3(.16,.11,.08),lerp(goods,float3(.34,.29,.24),tiny),shop*lerp(1.-sh,.85,tiny)); } }
   return c*dk;
 }
 void facade(EARTH_PARAMS, float2 vF, float4 vI, float3 vWN, inout float3 col,inout float rough,inout float metal,inout float3 emis,inout float3 bump){
-  float dist=distance(vW,uCam), k=floor(vI.x+.01), seed=vI.y, len=vI.z, fh=frac(vI.w)*100., floors=floor(vI.w); bool front=frac(vI.x)>.25;
+  float dist=distance(vW,uCam), k=floor(vI.x+.01), seed=floor(vI.y*512.+.5)/512., len=vI.z, fh=frac(vI.w)*100., floors=floor(vI.w); bool front=frac(vI.x)>.25;
   float2 fw=fwidth(vF); float w=max(max(fw.x,fw.y)*.7,.004), fade=1.-smoothstep(.014,.055,w), fineB=1.-smoothstep(.007,.026,w); float4 n=noiseAt(EARTH_ARGS, vF*.11+seed*7.), ng=noiseAt(EARTH_ARGS, vW.xz*.05);
   if(k>=20.){
     if(k==20.){ col*=.75+.5*ng.g;  rough=.95; }
@@ -84,8 +84,8 @@ void facade(EARTH_PARAMS, float2 vF, float4 vI, float3 vWN, inout float3 col,ino
   float r1=h21(cell+seed*37.), r2=h21(cell*1.7+seed*17.), lit=step(r1,litP*lerp(1.,.28,uLate))*uNight; float3 room=lerp(float3(1.,.62,.3),float3(.95,.86,.7),r2)*(.35+.9*r2);
   float cur=k<3.?smoothstep(.25,.6,h21(cell*3.1+seed*7.)):.15; float3 pane=lerp(float3(.018,.022,.026),float3(.3,.29,.27),cur*.45);
   if(glass>0.&&dist<90.&&floors>.5){ float3 V=normalize(vW-uCam), T=float3(vWN.z,0.,-vWN.x); float3 eye=float3(dot(V,T),V.y,max(.02,-dot(V,vWN))); float bw2=k==3.&&v<fh?len:len/max(1.,floor(len/3.)), shop=k==3.&&v<fh?1.:0.; float2 q=float2(mod(u,bw2),v-fh*clamp(floor(v/fh),0.,floors-1.)); float3 rm=roomAt(q,float2(bw2,fh),shop>.5?7.:4.,eye,float2(floor(u/bw2),floor(v/fh))+seed*31.,shop);
-    float day=1.-uNight; float3 seen=rm*lerp(.09,.16,shop)*day; float open=(1.-cur*.8)*(1.-smoothstep(60.,90.,dist)); pane=lerp(pane,seen,open*day); emis+=glass*lit*open*rm*room*lerp(.7,.3,shop); }
-  pane*=1.-min(.85,recess); base=lerp(base,pane,glass); rough=lerp(rough,.06,glass); metal=lerp(metal,.35,glass); emis+=glass*lit*room*(.8+.4*n.b)*(k==3.&&v<fh?lerp(.42,.16,1.):.62); col=base;
+    float day=1.-uNight; float3 seen=rm*lerp(.09,.16,shop)*day; float open=(1.-cur*.8)*(1.-smoothstep(60.,90.,dist)); pane=lerp(pane,seen,open*day); emis+=glass*lit*open*rm*room*lerp(.6,.3,shop); }
+  pane*=1.-min(.85,recess); base=lerp(base,pane,glass); rough=lerp(rough,.06,glass); metal=lerp(metal,.35,glass); emis+=glass*lit*room*(.8+.4*n.b)*(k==3.&&v<fh?lerp(.42,.16,1.)*.45:.4); bump*=1.-glass; col=base;
 }
 
 // ground: g is the painted map, k its kind (0 water, .5 natural, 1 paved)
