@@ -39,6 +39,6 @@ export class Furniture {
   signals(t, force) { this.lt = t; if (!force && t - (this.ls || 0) < 0.25) return; this.ls = t; const c = new THREE.Color(); this.sig.forEach(([id, ax], i) => { const s = signalState(id, ax, t); for (let b = 0; b < 3; b++) { const on = (b === 0 && s === 2) || (b === 1 && s === 1) || (b === 2 && s === 0); c.setRGB(...[[3.6, 0.12, 0.08], [3.4, 1.7, 0.1], [0.15, 3, 1.1]][b]).multiplyScalar(on ? 1 : 0.012); this.bulbs.setColorAt(i * 3 + b, c); } }); if (this.bulbs.instanceColor) this.bulbs.instanceColor.needsUpdate = true; }
 }
 // models that replace a built-in street object when they are in the manifest
-export const DELIVERED = { street_light: 'lamp1', hydrant: 'hydrant', bench: 'bench', power_pole: 'pole', bus_shelter: 'busstop', mailbox: 'mailbox', sailboat: 'sailboat', fishing_boat: 'fishing_boat' };
+export const DELIVERED = { street_light: 'lamp1', hydrant: 'hydrant', bench: 'bench', power_pole: 'pole', bus_shelter: 'busstop', mailbox: 'mailbox', fuel_island: 'fuel_island', sailboat: 'sailboat', fishing_boat: 'fishing_boat' };
 const REACH = { tower: 1700, watertower: 1700, sailboat: 500, fishing_boat: 500 };
 const UP = new THREE.Vector3(0, 1, 0);
