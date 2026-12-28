@@ -12,8 +12,16 @@ bash scripts/city.sh           # bake 9 map tiles (docs/UNREAL.md)
 | `AEarthGameMode` | Starts on an empty engine map and makes the sky, the city and the player. `DefaultPawnClass` is a free camera until there is a walking player. |
 | `AEarthCity` | Loads the tiles. `GroundAt` gives the height at a point, `Roads` the centre lines for traffic, `Spawn` the start point. |
 | `AEarthSky` | Light, sky, clouds and haze. `SetSun(elevation, bearing)` is for the clock and the weather. |
+| `AEarthPlayer` | Walks, runs, jumps, swims, and takes a parked car (E) or a bike (B). |
+| `AEarthVehicle` | Drives cars and bikes. |
+| `AEarthStreets` | Moving traffic that obeys signals and stop signs, people on the sidewalks, and the signals themselves. |
+| `AEarthWeather` | The real time and the live weather, handed to the sky. `-EarthHour=13.5` holds the clock, `-EarthClear` ignores the weather. |
+| `AEarthHUD` | Street name, weather, speed and key hints. |
+| `FEarthParts` | Builds a car or a person from `SM_<name>_<node>` meshes and `City/parts.json`. |
 | `AEarthShots` | Takes pictures and measures speed from the command line. |
 
 Centimetres, X east, Y south, Z up. North is yaw -90. Models face +Y at yaw 0.
+
+`-EarthDemo` plays by itself for about 50 seconds (walk, run, bike, car) and writes `EARTHLOG demo` lines, for testing with nobody at the keyboard.
 
 Rules for code: no maps, Blueprints or other binary assets. Load assets by path at run time (`/Game/Models/SM_<name>`) and carry on when one is missing, because a fresh clone has none.

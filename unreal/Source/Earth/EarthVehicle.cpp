@@ -1,0 +1,211 @@
+#include "EarthVehicle.h"
+#include "Camera/CameraComponent.h"
+#include "Components/BoxComponent.h"
+#include "EarthCity.h"
+#include "EarthControls.h"
+#include "EarthGameMode.h"
+#include "EarthPlayer.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/SpringArmComponent.h"
+
+static constexpr float Clearance = 35.f;   // the box floats this high, so kerbs do not stop the car
+
+AEarthVehicle::AEarthVehicle()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	AutoPossessAI = EAutoPossessAI::Disabled;
+	bUseControllerRotationYaw = false;
+
+	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+	RootComponent->SetMobility(EComponentMobility::Movable);
+	Box = CreateDefaultSubobject<UBoxComponent>("Box");
+	Box->SetupAttachment(RootComponent);
+	Box->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	Box->SetCollisionObjectType(ECC_Vehicle);
+	Box->SetCollisionResponseToAllChannels(ECR_Block);
+	Box->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	Box->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
+	Box->CanCharacterStepUpOn = ECB_No;
+
+	Hull = CreateDefaultSubobject<USceneComponent>("Hull");
+	Hull->SetupAttachment(RootComponent);
+
+	Arm = CreateDefaultSubobject<USpringArmComponent>("Arm");
+	Arm->SetupAttachment(RootComponent);
+	Arm->SetRelativeLocation(FVector(0, 0, 150));
+	Arm->TargetArmLength = 660.f;
+	Arm->bUsePawnControlRotation = true;
+	Camera = CreateDefaultSubobject<UCameraComponent>("Camera");
+	Camera->SetupAttachment(Arm, USpringArmComponent::SocketName);
+	Camera->SetFieldOfView(75.f);
+}
+
+AEarthVehicle* AEarthVehicle::Make(UWorld* World, const FString& Model, const FVector& Where, float Yaw, float Paint)
+{
+	FActorSpawnParameters P;
+	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AEarthVehicle* V = World->SpawnActor<AEarthVehicle>(Where, FRotator(0, Yaw, 0), P);
+	if (V) V->Setup(Model, Paint);
+	return V;
+}
+
+void AEarthVehicle::Setup(const FString& Model, float Paint)
+{
+	bBike = Model == TEXT("bicycle");
+	bBus = Model.Contains(TEXT("bus"));
+	Parts = FEarthParts::Build(this, Hull, Model, Paint);
+	const FVector S = Parts.Size;   // across, along, up
+	HalfWidth = S.X / 2;
+	const float Up = FMath::Max(20.f, (S.Z - Clearance) / 2);
+	Box->SetBoxExtent(FVector(S.Y / 2, bBike ? 25.f : S.X / 2 - 12.f, Up));   // mirrors do not count
+	Box->SetRelativeLocation(FVector(0, 0, Clearance + Up));
+	const USceneComponent *F = Parts.Find(TEXT("wheel_FL")), *R = Parts.Find(TEXT("wheel_RL"));
+	if (F && R) WheelBase = FMath::Max(.8f, (F->GetRelativeLocation().Y - R->GetRelativeLocation().Y) / 100.f);
+	Arm->TargetArmLength = bBike ? 440.f : bBus ? 1360.f : 660.f;
+	Arm->SetRelativeLocation(FVector(0, 0, bBus ? 300.f : 150.f));
+	Height = GetActorLocation().Z;
+	Arm->SetComponentTickEnabled(false);   // only the car being driven needs its camera
+}
+
+/** What the wheels stand on: the highest still thing not far above the car. */
+float AEarthVehicle::Floor(const FVector2D& P) const
+{
+	FHitResult H;
+	const float Z = GetActorLocation().Z;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(EarthWheel), false, this);
+	if (GetWorld()->LineTraceSingleByObjectType(H, FVector(P, Z + 90.f), FVector(P, Z - 3000.f), FCollisionObjectQueryParams(ECC_WorldStatic), Q)) return H.ImpactPoint.Z;
+	const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>();
+	return G && G->City ? G->City->GroundAt(P) : Z;
+}
+
+void AEarthVehicle::Tick(float Seconds)
+{
+	Super::Tick(Seconds);
+	Seconds = FMath::Min(Seconds, .05f);
+	if (bTraffic) return;   // AEarthStreets moves it
+	APlayerController* PC = Cast<APlayerController>(GetController());
+	FEarthControls C;
+	if (PC) C = FEarthControls::Read(PC, Seconds);
+	else if (Velocity.IsNearlyZero(.05)) return;   // parked
+	Move(PC ? C.Forward : 0.f, C.Right, PC ? C.bBrake : true, Seconds);
+	if (!PC) return;
+	if (!Arm->IsComponentTickEnabled()) Arm->SetComponentTickEnabled(true);
+	Look(C, Seconds);
+	if (C.bUse && Driver && GetWorld()->GetTimeSeconds() > Boarded + .3f && FMath::Abs(SpeedKmh()) < 15.f) { Velocity = FVector2D::ZeroVector; Driver->StepOut(this); }
+}
+
+void AEarthVehicle::Move(float Throttle, float Turn, bool bBrake, float Dt)
+{
+	float Yaw = FMath::DegreesToRadians(GetActorRotation().Yaw);
+	FVector2D Ahead(FMath::Cos(Yaw), FMath::Sin(Yaw)), Side(-Ahead.Y, Ahead.X);
+	float Vf = Velocity | Ahead, Vs = Velocity | Side;
+	const float Top = bBike ? 11.f : bBus ? 25.f : 50.f, Power = bBike ? 2.4f : bBus ? 2.6f : 5.6f, Grip = bBike ? .75f : .95f;
+
+	float A = 0;
+	if (Throttle > .05f) A = Vf < -.5f ? 9.f * Throttle : Power * Throttle * (1.f - FMath::Pow(FMath::Max(0.f, Vf) / Top, 1.6f));
+	else if (Throttle < -.05f) A = Vf > .5f ? 9.5f * Throttle : (Vf > (bBike ? -1.5f : -9.f) ? 3.4f : 0.f) * Throttle;
+	A = FMath::Clamp(A, -9.5f * Grip, 9.5f * Grip);
+	const float Stop = FMath::Abs(Vf) / FMath::Max(Dt, .001f), Way = FMath::Sign(Vf);
+	A -= Vf * .015f + Way * FMath::Min(Stop, .25f + (Throttle != 0 ? 0.f : .7f));
+	if (bBrake) A -= Way * FMath::Min(Stop, 6.f * Grip);
+
+	const float Lock = (bBike ? .6f : .58f) / (1.f + FMath::Abs(Vf) * .055f), Want = Turn * Lock;
+	Steer = FMath::Lerp(Steer, Want, FMath::Min(1.f, Dt * (FMath::Abs(Want) < FMath::Abs(Steer) ? 9.f : 5.f)));
+	const float Cap = (Grip * 9.8f * (bBrake ? 1.5f : 1.f)) / FMath::Max(3.f, FMath::Abs(Vf));
+	const float Rate = FMath::Clamp(Vf * FMath::Tan(Steer) / WheelBase, -Cap, Cap);
+	Yaw += Rate * Dt;
+	Vf += A * Dt;
+	Vs *= FMath::Exp(-Dt * (bBrake && !bBike ? 1.4f : 8.f * Grip));
+	Ahead = FVector2D(FMath::Cos(Yaw), FMath::Sin(Yaw)); Side = FVector2D(-Ahead.Y, Ahead.X);
+	Velocity = Ahead * Vf + Side * Vs;
+	SetActorRotation(FRotator(0, FMath::RadiansToDegrees(Yaw), 0));
+
+	// The root has no shape, so sweep the box by hand: up to three slides along what it meets.
+	const FVector Old = GetActorLocation();
+	FVector Spot = Old, Step(Velocity * Dt * 100.f, 0);
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(EarthDrive), false, this);
+	if (Driver) Q.AddIgnoredActor(Driver);
+	const FCollisionShape Shape = Box->GetCollisionShape();
+	const FVector Mid(0, 0, Box->GetRelativeLocation().Z);
+	for (int32 I = 0; I < 3 && !Step.IsNearlyZero(.01); ++I)
+	{
+		FHitResult H;
+		if (!GetWorld()->SweepSingleByChannel(H, Spot + Mid, Spot + Mid + Step, GetActorQuat(), ECC_Vehicle, Shape, Q)) { Spot += Step; break; }
+		if (H.bStartPenetrating) { Spot += FVector(H.Normal.X, H.Normal.Y, 0).GetSafeNormal() * FMath::Min(H.PenetrationDepth + 1.f, 40.f); if (FMath::Abs(H.Normal.Z) > .6f) { Spot += Step; break; } continue; }
+		if (H.ImpactNormal.Z > .6f) { Spot += Step; break; }   // a slope, not a wall: the wheels deal with it
+		const FVector2D N = FVector2D(H.ImpactNormal.X, H.ImpactNormal.Y).GetSafeNormal();
+		if (N.IsZero()) break;
+		Spot += Step * FMath::Max(0.f, H.Time - .01f);
+		const float Into = Velocity | N;
+		if (Into < 0) { Velocity -= N * Into * 1.25f; Velocity *= .96f; Vf = Velocity | Ahead; }
+		const FVector Left = Step * (1.f - H.Time);
+		Step = Left - FVector(N, 0) * FMath::Min(0.0, Left | FVector(N, 0));
+	}
+
+	// Lakes and harbours turn the car back.
+	const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>();
+	const float L = (WheelBase / 2 + .2f) * 100.f;
+	SetActorLocation(Spot);
+	float Back = Floor(FVector2D(Spot) - Ahead * L), Front = Floor(FVector2D(Spot) + Ahead * L);
+	if (G && G->City && FMath::Min(Back, Front) < G->City->WaterLevel - 70.f && Old.Z > G->City->WaterLevel - 70.f)
+	{
+		Velocity *= -.3f; Spot = Old; SetActorLocation(Spot);
+		Back = Floor(FVector2D(Spot) - Ahead * L); Front = Floor(FVector2D(Spot) + Ahead * L);
+	}
+	const float Ground = (Back + Front) / 2;
+	if (Height > Ground + 25.f) { Fall -= 980.f * Dt; Height = FMath::Max(Ground, Height + Fall * Dt); }
+	else { Fall = 0; Height = FMath::Lerp(Height, Ground, FMath::Min(1.f, Dt * 14.f)); }
+	SetActorLocation(FVector(Spot.X, Spot.Y, Height));
+
+	Tilt = FMath::Lerp(Tilt, FMath::RadiansToDegrees(FMath::Atan2(Front - Back, L * 2)), FMath::Min(1.f, Dt * 9.f));
+	Squat = FMath::Lerp(Squat, A * .26f, FMath::Min(1.f, Dt * 5.f));
+	// Bikes lean into a corner, cars lean out of it. Positive roll leans right.
+	Roll = FMath::Lerp(Roll, bBike ? FMath::Clamp(Rate * Vf * 5.2f, -31.f, 31.f) : FMath::Clamp(-Rate * Vf * .34f, -3.4f, 3.4f), FMath::Min(1.f, Dt * 6.f));
+	Hull->SetRelativeRotation(FRotator(Tilt + (bBike ? 0.f : Squat), 0, Roll));
+
+	TurnWheels(Vf * Dt);
+}
+
+void AEarthVehicle::TurnWheels(float Metres)
+{
+	Spin += Metres;
+	for (const TCHAR* Name : { TEXT("wheel_FL"), TEXT("wheel_FR"), TEXT("wheel_RL"), TEXT("wheel_RR") }) if (USceneComponent* W = Parts.Find(Name))
+	{
+		const float R = FMath::Max(.2f, W->GetRelativeLocation().Z / 100.f);
+		const FQuat Rolling(FVector(1, 0, 0), -FMath::Fmod(Spin / R, 2.f * PI)), Turned(FVector(0, 0, 1), Name[6] == TEXT('F') ? Steer : 0.f);
+		W->SetRelativeRotation(Turned * Rolling);
+	}
+}
+
+void AEarthVehicle::Glide(const FVector& Where, float Yaw, float Pitch, float Steering, float Metres)
+{
+	SetActorLocationAndRotation(Where, FRotator(0, Yaw, 0));
+	Hull->SetRelativeRotation(FRotator(Pitch, 0, 0));
+	Height = Where.Z;
+	Steer = Steering;
+	TurnWheels(Metres);
+}
+
+void AEarthVehicle::Look(const FEarthControls& C, float Seconds)
+{
+	FRotator Eye = Controller->GetControlRotation();
+	Eye.Pitch = FMath::Clamp(FRotator::NormalizeAxis(Eye.Pitch) + C.LookY, -75.f, 40.f);
+	Eye.Yaw += C.LookX;
+	Eye.Roll = 0;
+	Idle = C.LookX != 0 || C.LookY != 0 ? 0.f : Idle + Seconds;
+	if (Idle > 1.6f && Velocity.Size() > 1.5f)   // swing back behind the car
+	{
+		Eye.Yaw += FRotator::NormalizeAxis(GetActorRotation().Yaw - Eye.Yaw) * FMath::Min(1.f, Seconds * 2.6f);
+		Eye.Pitch = FMath::Lerp(Eye.Pitch, -7.5, FMath::Min(1.f, Seconds * 1.6f));
+	}
+	Controller->SetControlRotation(Eye);
+	if (C.bView)
+	{
+		bFirstPerson = !bFirstPerson;
+		// The driver sits on the left, which is -Y.
+		Arm->SetRelativeLocation(bFirstPerson ? FVector(bBus ? 460 : bBike ? -10 : 30, bBike ? 0 : -36, bBike ? 162 : bBus ? 210 : 130) : FVector(0, 0, bBus ? 300 : 150));
+	}
+	const float Far = bBike ? 440.f : bBus ? 1360.f : 660.f;
+	Arm->TargetArmLength = bFirstPerson ? 0.f : Far * (1.f + FMath::Min(.35f, float(Velocity.Size()) * .006f));
+}

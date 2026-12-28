@@ -18,6 +18,15 @@ AEarthSky::AEarthSky()
 	Sun->SetAtmosphereSunLight(true);
 	Sun->bCastShadowsOnAtmosphere = true;
 
+	Moon = CreateDefaultSubobject<UDirectionalLightComponent>("Moon");
+	Moon->SetupAttachment(RootComponent);
+	Moon->SetMobility(EComponentMobility::Movable);
+	Moon->SetIntensity(0.f);
+	Moon->SetLightColor(FLinearColor(.75f, .85f, 1.f));
+	Moon->SetAtmosphereSunLight(true);
+	Moon->SetAtmosphereSunLightIndex(1);
+	Moon->SetWorldRotation(FRotator(-48, 30, 0));
+
 	Air = CreateDefaultSubobject<USkyAtmosphereComponent>("Air");
 	Air->SetupAttachment(RootComponent);
 
@@ -55,4 +64,15 @@ void AEarthSky::SetSun(float Elevation, float Bearing)
 {
 	// X is east and Y is south, so a bearing of 0 (north) is yaw -90. Light travels away from the sun.
 	Sun->SetWorldRotation(FRotator(-Elevation, Bearing - 90.f + 180.f, 0));
+	// The atmosphere reddens and dims a low sun by itself. Thick cloud takes most of the direct light.
+	const float Up = FMath::Clamp((Elevation + 1.f) / 2.f, 0.f, 1.f), Through = FMath::Lerp(1.f, .06f, FMath::Clamp((Overcast - .5f) / .45f, 0.f, 1.f));
+	Sun->SetIntensity(75000.f * Up * Through);
+	Moon->SetIntensity(.3f * FMath::Clamp((-4.f - Elevation) / 4.f, 0.f, 1.f) * Through);
+}
+
+void AEarthSky::SetWeather(float Cloud, float Visibility)
+{
+	Overcast = FMath::Clamp(Cloud, 0.f, 1.f);
+	Clouds->SetVisibility(Overcast > .08f);
+	Haze->SetFogDensity(FMath::Clamp(.004f * 20000.f / FMath::Max(150.f, Visibility), .002f, .5f));
 }
