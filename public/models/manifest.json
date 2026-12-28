@@ -1290,6 +1290,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "tennis_net",
+      "file": "tennis_net.glb",
+      "kind": "street",
+      "size": [
+        12.82,
+        1.07,
+        0.1
+      ],
+      "triangles": 484,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
