@@ -1262,6 +1262,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "garage_long",
+      "file": "garage_long.glb",
+      "kind": "building",
+      "size": [
+        4.77,
+        3.26,
+        13.29
+      ],
+      "triangles": 906,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
