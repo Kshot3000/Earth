@@ -78,6 +78,6 @@ void AEarthHUD::DrawHUD()
 	else if (const AEarthPlayer* P = Cast<AEarthPlayer>(GetOwningPawn()))
 	{
 		Put(P->Prompt, W / 2, H - 120 * S, 1.3f * S, FLinearColor::White, .5f);
-		if (GetWorld()->GetTimeSeconds() < 20.f) Put(TEXT("WASD walk   Shift run   Space jump   B bike   P plane   V view"), W / 2, H - 70 * S, 1.1f * S, FLinearColor(1, 1, 1, .85f), .5f);
+		if (GetWorld()->GetTimeSeconds() < 20.f) Put(TEXT("WASD walk   Shift run   Space jump   B bike   P plane   V view   Esc quit"), W / 2, H - 70 * S, 1.1f * S, FLinearColor(1, 1, 1, .85f), .5f);
 	}
 }

@@ -1,4 +1,5 @@
 #include "EarthControls.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "EarthDemo.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -32,6 +33,7 @@ FEarthControls FEarthControls::Read(const APlayerController* PC, float Seconds)
 	C.LookX = X * 2.f + Stick(EKeys::Gamepad_RightX) * 140.f * Seconds;
 	C.LookY = Y * 2.f + Stick(EKeys::Gamepad_RightY) * 100.f * Seconds;
 
+	if (Hit(EKeys::Escape)) UKismetSystemLibrary::QuitGame(PC, const_cast<APlayerController*>(PC), EQuitPreference::Quit, false);   // there is no menu yet
 	C.bRun = Down(EKeys::LeftShift) || Down(EKeys::Gamepad_LeftThumbstick);
 	C.bBrake = Down(EKeys::SpaceBar) || Down(EKeys::Gamepad_FaceButton_Right);
 	C.bJump = Hit(EKeys::SpaceBar) || Hit(EKeys::Gamepad_FaceButton_Bottom);
