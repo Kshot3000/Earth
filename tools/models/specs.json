@@ -387,17 +387,24 @@
   "kind": "aircraft"
  },
  "traffic_signal": {
+  "one_sided": 1,
   "size": {
-   "length": 0.6,
-   "width": 6.5,
-   "height": 6.6
+   "length": 0.75,
+   "width": 6.1,
+   "height": 6.15
   },
   "max_tris": 1500,
   "nodes": [
-   "body"
+   "body",
+   "red_1",
+   "red_2",
+   "amber_1",
+   "amber_2",
+   "green_1",
+   "green_2"
   ],
   "max_kb": 300,
-  "max_mats": 3,
+  "max_mats": 6,
   "kind": "street"
  },
  "street_light": {
@@ -421,8 +428,8 @@
  "stop_sign": {
   "size": {
    "length": 0.1,
-   "width": 0.76,
-   "height": 2.9
+   "width": 0.78,
+   "height": 2.95
   },
   "max_tris": 1500,
   "nodes": [
