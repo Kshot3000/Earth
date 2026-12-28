@@ -828,6 +828,96 @@
         "red_1",
         "red_2"
       ]
+    },
+    {
+      "name": "police",
+      "file": "police.glb",
+      "kind": "vehicle",
+      "size": [
+        2.14,
+        1.61,
+        4.99
+      ],
+      "triangles": 7224,
+      "nodes": [
+        "body",
+        "wheel_FL",
+        "wheel_FR",
+        "wheel_RL",
+        "wheel_RR"
+      ],
+      "lod": "police_lod.glb",
+      "lod_triangles": 1430
+    },
+    {
+      "name": "van",
+      "file": "van.glb",
+      "kind": "vehicle",
+      "size": [
+        2.41,
+        2.5,
+        5.64
+      ],
+      "triangles": 5066,
+      "nodes": [
+        "body",
+        "wheel_FL",
+        "wheel_FR",
+        "wheel_RL",
+        "wheel_RR"
+      ],
+      "lod": "van_lod.glb",
+      "lod_triangles": 1318
+    },
+    {
+      "name": "semi",
+      "file": "semi.glb",
+      "kind": "vehicle",
+      "size": [
+        2.58,
+        3.8,
+        7.22
+      ],
+      "triangles": 7536,
+      "nodes": [
+        "body",
+        "wheel_FL",
+        "wheel_FR",
+        "wheel_RL",
+        "wheel_RL2",
+        "wheel_RR",
+        "wheel_RR2"
+      ],
+      "lod": "semi_lod.glb",
+      "lod_triangles": 1424
+    },
+    {
+      "name": "strip_mall",
+      "file": "strip_mall.glb",
+      "kind": "building",
+      "size": [
+        48.0,
+        5.4,
+        20.0
+      ],
+      "triangles": 2650,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "shop_box",
+      "file": "shop_box.glb",
+      "kind": "building",
+      "size": [
+        28.0,
+        5.2,
+        27.0
+      ],
+      "triangles": 1252,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
