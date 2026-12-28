@@ -7,6 +7,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "RenderCore.h"
 #include "UnrealClient.h"
 
 AEarthShots::AEarthShots() { PrimaryActorTick.bCanEverTick = true; }
@@ -67,7 +68,9 @@ void AEarthShots::Tick(float Seconds)
 void AEarthShots::Snap(float Seconds)
 {
 	Clock += Seconds;
-	Frames.Add(FApp::GetDeltaTime() * 1000.f);
+	const float Ms = FApp::GetDeltaTime() * 1000.f;
+	Frames.Add(Ms);
+	if (Ms > 35.f) UE_LOG(LogTemp, Display, TEXT("EARTHLOG slow frame at %.2f s: %.0f ms (game %.0f, draw %.0f)"), Clock, Ms, FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime));
 	if (!Times.Num())
 	{
 		if (Frames.Num() > 90) UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false);
