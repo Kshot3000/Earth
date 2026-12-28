@@ -49,8 +49,8 @@ export class Sky {
     const lightDir = day ? u.uSun.value : u.uMoon.value; this.dir.copy(lightDir); if (this.dir.y < 0.06) { this.dir.y = 0.06; this.dir.normalize(); }
     this.sun.color.fromArray(day ? sc : [0.55, 0.66, 1]); this.sun.intensity = day ? 1.3 * si * (1 - over * 0.93) * (1 - cl * 0.15) : Math.max(0, moon.el > 0 ? 0.16 * (1 - Math.abs(moon.phase - 0.5) * 1.8) * (1 - over * 0.8) : 0);
     this.scene.fog.color.setRGB(h[0], h[1], h[2]).addScalar(0).multiplyScalar(0.96); this.scene.fog.density = 1.9 / Math.max(120, Math.min(26000, wx.visibility)); this.ambient = amb; this.deg = deg;
-    u.uDisc.value = 0; u.uFlat.value = 0.6; const rt = this.pmrem.fromScene(this.envScene, 0, 0.01, 10); this.env?.dispose(); this.env = rt; this.scene.environment = rt.texture; u.uDisc.value = 1; u.uFlat.value = 0;
-    this.scene.environmentIntensity = day || deg > -9 ? 0.85 : 1.5;
+    u.uDisc.value = 0; u.uFlat.value = 0.72; const rt = this.pmrem.fromScene(this.envScene, 0, 0.01, 10); this.env?.dispose(); this.env = rt; this.scene.environment = rt.texture; u.uDisc.value = 1; u.uFlat.value = 0;
+    this.scene.environmentIntensity = day || deg > -9 ? 1.02 : 1.5;
     // eyes adapt: a dim night is still readable
     this.exposure = deg > 10 ? 0.92 : deg > -3 ? 0.92 + ((10 - deg) / 13) * 0.35 : 1.27 + Math.min(1, (-3 - deg) / 12) * 0.75; this.exposure *= 1 + over * (day ? 0.35 : 0);
   }

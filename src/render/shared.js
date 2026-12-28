@@ -16,7 +16,9 @@ function noiseTexture(n = 256) { // four independent tiling noises, coarse to fi
 }
 const black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); black.needsUpdate = true;
 const v = (value) => ({ value });
+const flatLayer = () => { const t = new THREE.DataArrayTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, 1); t.needsUpdate = true; return t; };
 export const U = {
+  uTexA: v(flatLayer()), uTexB: v(flatLayer()), uTexOn: v(0),
   uTime: v(0), uNoise: v(noiseTexture()), uNear: v(black), uNearR: v(new THREE.Vector3(0, 0, 1)), uMid: v(black), uMidR: v(new THREE.Vector3(0, 0, 1)),
   uLight: v(black), uLightR: v(new THREE.Vector3(0, 0, 1)), uLightY: v(0), uWet: v(0), uSnow: v(0), uWinter: v(0), uNight: v(0), uLate: v(0), uWind: v(new THREE.Vector2(1, 0)), uCam: v(new THREE.Vector3()), uDetail: v(new THREE.Vector4(1e9, 1e9, -1e9, -1e9)),
 };
@@ -24,6 +26,17 @@ export const blackTexture = black;
 
 export const COMMON = /* glsl */ `
 uniform float uTime,uWet,uSnow,uWinter,uNight,uLate,uLightY; uniform sampler2D uNoise,uNear,uMid,uLight; uniform vec3 uNearR,uMidR,uLightR,uCam; uniform vec2 uWind;
+uniform highp sampler2DArray uTexA,uTexB; uniform float uTexOn;
+#define ASPHALT 0.
+#define CONCRETE 1.
+#define GRASS 2.
+#define BRICK 3.
+#define SHINGLE 4.
+#define PLASTER 5.
+#define SAND 7.
+// photo detail: a colour to multiply by, averaging 1, and a surface tilt (x along u, y toward the top of the picture)
+vec3 photoC(vec2 q,float l){ return mix(vec3(1.),pow(texture(uTexA,vec3(q,l)).rgb*2.,vec3(2.2)),uTexOn); }
+vec3 photoN(vec2 q,float l){ vec3 t=texture(uTexB,vec3(q,l)).rgb; return vec3((t.rg*2.-1.)*uTexOn,mix(.8,t.b,uTexOn)); }
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec3 toLin(vec3 c){return pow(c,vec3(2.2));}
 vec3 lampLight(vec3 w){ vec2 q=(w.xz-uLightR.xy)/uLightR.z; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return vec3(0.); return texture2D(uLight,q).rgb*4.*exp(-max(0.,w.y-uLightY-1.)*.16); }

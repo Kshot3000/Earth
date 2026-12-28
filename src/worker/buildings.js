@@ -6,7 +6,7 @@ import { rng } from '../geo.js';
 export const KIND = { house: 0, garage: 1, apartment: 2, retail: 3, civic: 4, industrial: 5, church: 6, school: 7, barn: 8, canopy: 9, lighthouse: 10 };
 const FLAT = 20, SHINGLE = 21, METAL = 22, PLAIN = 23, LAMP = 24;
 const SIDING = [[226, 224, 216], [205, 208, 206], [178, 188, 194], [214, 204, 180], [168, 178, 160], [150, 160, 172], [198, 184, 160], [232, 230, 226], [140, 148, 152], [186, 172, 150], [122, 134, 124], [212, 212, 208]];
-const BRICK = [[142, 84, 66], [158, 98, 74], [170, 130, 98], [126, 74, 60], [186, 158, 124], [112, 68, 56]];
+const BRICK = [[138, 94, 80], [150, 103, 86], [176, 146, 118], [122, 82, 72], [196, 174, 142], [108, 76, 68]];
 const STONE = [[192, 184, 168], [176, 170, 160], [206, 200, 186], [160, 152, 140]];
 const PANEL = [[196, 198, 198], [172, 176, 178], [208, 204, 194], [150, 158, 164], [186, 180, 166]];
 const ROOF = [[74, 70, 68], [92, 84, 76], [64, 66, 70], [104, 88, 74], [84, 78, 80], [58, 56, 56], [110, 96, 84]];
@@ -102,6 +102,14 @@ export function addBuilding(m, b, H, toRoad, seed, fixed) {
     const o = m.v(bx, y0, bz, nx, 0, nz, 0, y0 - floor, info, col); m.v(ax, y0, az, nx, 0, nz, l, y0 - floor, info, col); m.v(ax, t, az, nx, 0, nz, l, t - floor, info, col); m.v(bx, t, bz, nx, 0, nz, 0, t - floor, info, col);
     m.tri(o, o + 1, o + 2); m.tri(o, o + 2, o + 3);
     if (i === front) door = { x: (ax + bx) / 2, z: (az + bz) / 2, nx, nz, l, ax, az, bx, bz };
+  }
+  if (!pitched && !canopy && area > 60 && !b.min) { // stone or metal cap along the top of the wall, with a cornice on older fronts
+    const t = top + parapet, brick = col[0] - col[2] > 40, cap = kind === 'industrial' ? [120, 122, 124] : brick ? [186, 178, 162] : [150, 146, 138], old = kind !== 'industrial' && brick && s2 < 0.75;
+    for (let i = 0; i < n; i += 2) {
+      const j = (i + 2) % n, ax = ring[i], az = ring[i + 1], bx = ring[j], bz = ring[j + 1], l = Math.hypot(bx - ax, bz - az); if (l < 0.4) continue; const nx = (bz - az) / l, nz = -(bx - ax) / l;
+      const band = (lo2, hi2, o) => { const A = (y, d) => [ax + nx * d, y, az + nz * d], B = (y, d) => [bx + nx * d, y, bz + nz * d], c = [PLAIN, s1, l, 1]; m.face([B(lo2, o), A(lo2, o), A(hi2, o), B(hi2, o)], c, cap); m.face([B(hi2, o), A(hi2, o), A(hi2, -0.28), B(hi2, -0.28)], c, cap); m.face([A(lo2, o), B(lo2, o), B(lo2, 0), A(lo2, 0)], c, cap); };
+      band(t - 0.12, t + 0.06, 0.07); if (old && i === front) { band(t - 0.75, t - 0.45, 0.16); band(t - 0.45, t - 0.3, 0.3); }
+    }
   }
   const roofCol = pick(ROOF, r());
   if (pitched) {
