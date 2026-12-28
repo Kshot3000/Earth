@@ -21,6 +21,11 @@ public:
 	int32 CarCount() const { return Cars.Num(); }
 	int32 PeopleCount() const { return People.Num(); }
 
+	/** Starts a route in the closest lane. Gives a spot on it, on the ground, and the way traffic runs there. */
+	bool BeginRoute(const FVector& Near, FVector& Spot, float& Yaw);
+	/** The point of the route so many metres past Me. The route goes on through junctions. */
+	FVector2D RouteAhead(const FVector& Me, float Metres);
+
 private:
 	struct FStreet
 	{
@@ -59,6 +64,7 @@ private:
 	void ShowSignals();
 	static int32 SignalState(int32 Node, int32 Axis, float Time);   // 0 green, 1 amber, 2 red
 	static TArray<float> Lanes(const FStreet& R);
+	static double Nearest(const FCar& C, const FVector2D& P, double From, double To);
 	static TArray<double> Measure(const TArray<FVector2D>& P);
 	static FVector2D On(const TArray<FVector2D>& P, const TArray<double>& Along, double S, FVector2D* Heading = nullptr);
 	TArray<FVector2D> LanePath(const FStreet& R, int32 Way, float Off) const;
@@ -75,9 +81,11 @@ private:
 	TMap<FString, TArray<FEnd>> Nodes;
 	TArray<int32> CarPool, WalkPool;
 	TArray<FCar> Cars;
+	FCar Route;
 	TArray<FWalker> People;
 	TArray<FSignal> Signals;
 	UPROPERTY() TArray<TObjectPtr<class UMaterialInstanceDynamic>> Glow;
+	UPROPERTY() TArray<TObjectPtr<UObject>> Ready;   // keeps the models of cars and people in memory
 	FString Words;
 	float SayFor = 0, Scan = 0, Clock = 0;
 };

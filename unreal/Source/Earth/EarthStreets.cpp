@@ -41,6 +41,7 @@ void AEarthStreets::BeginPlay()
 	Super::BeginPlay();
 	if (const TSharedPtr<FJsonObject> City = ReadCityFile(TEXT("city.json"))) for (const auto& T : City->GetArrayField(TEXT("tiles"))) ReadTile(T->AsString() + TEXT(".json"));
 	MakeSignals();
+	for (const TCHAR* Name : { TEXT("sedan"), TEXT("suv"), TEXT("pickup"), TEXT("hatchback"), TEXT("city_bus"), TEXT("bicycle"), TEXT("man"), TEXT("woman"), TEXT("man_2"), TEXT("woman_2"), TEXT("man_3"), TEXT("man_4") }) FEarthParts::Load(Name, Ready);
 }
 
 // ---------------------------------------------------------------- the map
@@ -313,6 +314,58 @@ bool AEarthStreets::NextStreet(FCar& C)
 	C.Street = Best->Street; C.Way = Way; C.Path = MoveTemp(Path); C.Along = Measure(C.Path);
 	C.S = 0; C.Wait = 0; C.bCleared = false; C.Turn = BestDot < .8 ? D * 2.4 : 0;
 	return true;
+}
+
+/** Where on the car's path P is, looking only between two distances. */
+double AEarthStreets::Nearest(const FCar& C, const FVector2D& P, double From, double To)
+{
+	double Best = FMath::Clamp(From, 0.0, C.Along.Last()), Most = MAX_dbl;
+	for (int32 I = 1; I < C.Path.Num(); ++I)
+	{
+		if (C.Along[I] < From || C.Along[I - 1] > To) continue;
+		const FVector2D A = C.Path[I - 1], AB = C.Path[I] - A;
+		const double T = FMath::Clamp(((P - A) | AB) / FMath::Max(1e-6, AB.SizeSquared()), 0.0, 1.0), D = FVector2D::DistSquared(P, A + AB * T);
+		if (D < Most) { Most = D; Best = FMath::Lerp(C.Along[I - 1], C.Along[I], T); }
+	}
+	return Best;
+}
+
+bool AEarthStreets::BeginRoute(const FVector& Near, FVector& Spot, float& Yaw)
+{
+	const FVector2D Me = FVector2D(Near) / 100.0;
+	double Most = MAX_dbl;
+	for (int32 I = 0; I < Streets.Num(); ++I)
+	{
+		const FStreet& R = Streets[I];
+		if (!R.bCars || R.bMotorway || R.bLink || R.Length() < 70) continue;
+		for (const int32 Way : { 1, -1 })
+		{
+			if (R.OneWay && R.OneWay != Way) continue;
+			FCar C;
+			C.Street = I; C.Way = Way;
+			C.Path = LanePath(R, Way, Lanes(R)[0]);
+			C.Along = Measure(C.Path);
+			C.S = Nearest(C, Me, 0, C.Along.Last() * .5);   // not close to the next junction
+			const double D = FVector2D::Distance(On(C.Path, C.Along, C.S), Me);
+			if (D < Most) { Most = D; Route = MoveTemp(C); }
+		}
+	}
+	if (Most == MAX_dbl) return false;
+	FVector2D H;
+	const FVector2D P = On(Route.Path, Route.Along, Route.S, &H) * 100.0;
+	const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>();
+	Spot = FVector(P, G && G->City ? G->City->GroundAt(P) : Near.Z);
+	Yaw = YawOf(H);
+	return true;
+}
+
+FVector2D AEarthStreets::RouteAhead(const FVector& Me, float Metres)
+{
+	if (Route.Path.Num() < 2) return FVector2D(Me);
+	const FVector2D P = FVector2D(Me) / 100.0;
+	Route.S = Nearest(Route, P, Route.S - 3, Route.S + 25);
+	if (Route.S > Route.Along.Last() - 1.5 && NextStreet(Route)) Route.S = Nearest(Route, P, 0, 10);
+	return On(Route.Path, Route.Along, Route.S + Metres) * 100.0;
 }
 
 void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)

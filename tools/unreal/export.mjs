@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { Frame, lonLatToTile } from '../../src/geo.js';
 import { readPng, writePng } from './png.mjs';
 import { glb } from './glb.mjs';
+import { drape } from './drape.mjs';
 
 // the height reader was written for a browser worker; give it the two things it needs
 globalThis.createImageBitmap = async (blob) => readPng(Buffer.from(await blob.arrayBuffer()));
@@ -52,7 +53,7 @@ fs.mkdirSync(out, { recursive: true }); const tiles = [], count = {};
 for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) {
   const file = path.join(root, `public/data/${city.id}/14/${x}/${y}.json`); if (!fs.existsSync(file)) continue;
   const grid = await heights(14, x, y); if (!grid.some((v) => v)) throw new Error(`no heights for ${x}/${y}: is the network up?`);
-  const t = buildTile(fromBaked(JSON.parse(fs.readFileSync(file)), S), grid, S, x, y, { waterLevel: city.waterLevel, lat, models: sizes }), id = `${x}_${y}`;
+  const t = buildTile(fromBaked(JSON.parse(fs.readFileSync(file)), S), grid, S, x, y, { waterLevel: city.waterLevel, lat, models: sizes, marks: true }), id = `${x}_${y}`;
   const [ox, oz] = frame.tileOrigin(x, y), P = (px, py, pz) => [r1((px + ox) * 100), r1((pz + oz) * 100), r1(py * 100)], rows = (a, n, f) => { const l = []; for (let i = 0; i < a.length; i += n) l.push(f(a.subarray(i, i + n))); return l; };
 
   const uv = new Float32Array((t.terrain.pos.length / 3) * 2); for (let i = 0; i < uv.length / 2; i++) { uv[i * 2] = t.terrain.pos[i * 3] / S; uv[i * 2 + 1] = t.terrain.pos[i * 3 + 2] / S; }
@@ -60,6 +61,7 @@ for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) {
   if (t.water.idx.length) meshes.push({ name: 'water', material: 'M_Water', pos: t.water.pos, nor: normals(t.water.pos, t.water.idx), idx: t.water.idx });
   if (t.water.bankIdx.length) meshes.push({ name: 'bank', material: 'M_Bank', pos: t.water.bank, nor: normals(t.water.bank, t.water.bankIdx), idx: t.water.bankIdx });
   t.buildings.forEach((b, i) => { if (b.idx.length) meshes.push(solid(`buildings_${i}`, 'M_Facade', b)); }); if (t.decks.idx.length) meshes.push(solid('decks', 'M_Facade', t.decks));
+  const marks = drape(t.marks, grid, S, N); if (marks.idx.length) meshes.push(solid('marks', 'M_Facade', marks));
   fs.writeFileSync(path.join(out, `${id}.glb`), glb(meshes));
   const [rgb, kind] = rasterize([t.areas, t.pave]); fs.writeFileSync(path.join(out, `${id}_ground.png`), writePng(PX, PX, rgb, 3)); fs.writeFileSync(path.join(out, `${id}_kind.png`), writePng(PX, PX, kind, 1));
 

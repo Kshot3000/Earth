@@ -31,6 +31,14 @@ static UStaticMesh* PartMesh(const FString& Asset)
 
 static FVector ToVector(const TArray<TSharedPtr<FJsonValue>>& A) { return A.Num() < 3 ? FVector::ZeroVector : FVector(A[0]->AsNumber(), A[1]->AsNumber(), A[2]->AsNumber()); }
 
+void FEarthParts::Load(const FString& Model, TArray<TObjectPtr<UObject>>& Keep)
+{
+	const TSharedPtr<FJsonObject>* Info = nullptr;
+	if (!PartsFile() || !PartsFile()->TryGetObjectField(Model, Info)) return;
+	for (const auto& Pair : (*Info)->GetObjectField(TEXT("nodes"))->Values)
+		if (UStaticMesh* Mesh = PartMesh(FString::Printf(TEXT("SM_%s_%s"), *Model, *FString(*Pair.Key)))) Keep.Add(Mesh);
+}
+
 FEarthParts FEarthParts::Build(AActor* Owner, USceneComponent* Parent, const FString& Model, float Paint)
 {
 	FEarthParts Out;

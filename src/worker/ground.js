@@ -81,6 +81,7 @@ export function buildNodes(roads) {
 
 export function drawRoads(paint, roads, nodes, urban) {
   const JOINT = [112, 108, 101, PAVE], GUTTER = [126, 124, 118, PAVE], FACE = [70, 69, 67, PAVE], CURB = [168, 165, 158, PAVE], WALK = [158, 154, 146, PAVE], WHITE = [214, 214, 208, PAVE], YELLOW = [212, 164, 52, PAVE];
+  const mark = paint.marks || paint; // Unreal gets the markings as thin meshes of their own
   const tone = (r) => { const v = /motorway/.test(r.cls) ? 96 : MAJOR.test(r.cls) ? 74 : r.cls === 'alley' ? 98 : 80; return [v, v, v + 1, PAVE]; };
   const cars = roads.filter((r) => r.drive), foot = roads.filter((r) => !r.drive);
   for (const n of nodes.values()) {
@@ -91,7 +92,7 @@ export function drawRoads(paint, roads, nodes, urban) {
   for (const r of cars) { r.back = [setback(r, 0), setback(r, 1)]; r.walk = urban && r.level === 0 && /^(primary|secondary|tertiary|residential|unclassified|living_street)$/.test(r.cls); }
   for (const r of foot) {
     if (r.cls === 'rail' || r.cls === 'tram') continue;
-    if (r.cls === 'runway' || r.cls === 'taxiway') { paint.strip(r.pts, -r.width / 2, r.width / 2, GROUND.runway); if (r.cls === 'runway') paint.strip(r.pts, -0.5, 0.5, WHITE, 60, 60, 36, 24); else paint.strip(r.pts, -0.12, 0.12, YELLOW); continue; }
+    if (r.cls === 'runway' || r.cls === 'taxiway') { paint.strip(r.pts, -r.width / 2, r.width / 2, GROUND.runway); if (r.cls === 'runway') mark.strip(r.pts, -0.5, 0.5, WHITE, 60, 60, 36, 24); else mark.strip(r.pts, -0.12, 0.12, YELLOW); continue; }
     if (r.cls !== 'crosswalk') paint.strip(r.pts, -r.width / 2, r.width / 2, /path|track/.test(r.cls) ? [128, 116, 94, 200] : WALK);
   }
   const TER = 1.9, SW = 1.5; // grass strip and sidewalk, metres
@@ -109,7 +110,7 @@ export function drawRoads(paint, roads, nodes, urban) {
   for (const r of cars) { const c = tone(r); paint.strip(r.pts, -r.width / 2, r.width / 2, c); }
   for (const n of nodes.values()) { let w = 0, c = null, up = false; for (const e of n.roads) { if (e.r.level) up = true; if (e.r.width > w) { w = e.r.width; c = tone(e.r); } } if (n.roads.length > 1 && !up) paint.disc(n.x, n.z, w / 2, c); }
   for (const r of cars) {
-    const [a, b] = r.back, w = r.width / 2, two = !r.oneway;
+    const [a, b] = r.back, w = r.width / 2, two = !r.oneway, ink = r.level ? paint : mark;
     if (r.level === 0 && r.drive && !/driveway|aisle/.test(r.cls) && r.len > 8) { // worn wheel paths, sealed cracks, manholes, and a concrete gutter at the kerb
       const c = tone(r)[0], lanes = r.oneway && r.width < 7 ? [0] : [-w / 2, w / 2]; for (const l of lanes) for (const s of [-0.8, 0.8]) paint.strip(r.pts, l + s - 0.28, l + s + 0.28, [c - 7, c - 7, c - 6, PAVE], a, b);
       let q = Math.abs(Math.sin(r.pts[0] * 12.9 + r.pts[1] * 78.2)) * 1e4; const rnd = () => (q = (q * 16807 + 11) % 2147483647) / 2147483647;
@@ -117,18 +118,18 @@ export function drawRoads(paint, roads, nodes, urban) {
       if (r.walk) for (const s of [-1, 1]) { const t0 = a ? a + 2 : 0, t1 = b ? b + 2 : 0; paint.strip(r.pts, s * (w - 0.42), s * w, GUTTER, t0, t1); paint.strip(r.pts, s * (w - 0.01), s * (w + 0.09), FACE, t0, t1); }
     }
     if (/^(motorway|trunk|primary|secondary|tertiary)$/.test(r.cls)) {
-      if (two) for (const s of [-0.16, 0.16]) paint.strip(r.pts, s - 0.06, s + 0.06, YELLOW, a && a + 3.6, b && b + 3.6);
-      else if (r.cls === 'motorway') { paint.strip(r.pts, -w + 1.4, -w + 1.52, YELLOW); paint.strip(r.pts, w - 2.4, w - 2.28, WHITE); }
+      if (two) for (const s of [-0.16, 0.16]) ink.strip(r.pts, s - 0.06, s + 0.06, YELLOW, a && a + 3.6, b && b + 3.6);
+      else if (r.cls === 'motorway') { ink.strip(r.pts, -w + 1.4, -w + 1.52, YELLOW); ink.strip(r.pts, w - 2.4, w - 2.28, WHITE); }
       const split = r.cls === 'motorway' ? [-0.4] : two ? (r.cls === 'tertiary' ? [] : [-w / 2, w / 2]) : [0];
-      for (const s of split) paint.strip(r.pts, s - 0.06, s + 0.06, WHITE, a && a + 3.6, b && b + 3.6, 3, 9);
+      for (const s of split) ink.strip(r.pts, s - 0.06, s + 0.06, WHITE, a && a + 3.6, b && b + 3.6, 3, 9);
     }
     for (const e of [0, 1]) { // stop line and crosswalk where the junction is controlled
       const n = r.ends[e]; if (!n.signal || n.deg < 3 || !r.walk || r.len < 16) continue;
       const L = r.len, at = (s) => pointAt(r.pts, e ? L - s : s), back = r.back[e];
-      for (let o = -w + 0.5; o < w - 0.3; o += 1.2) { const p = at(back + 1), q = at(back + 3.2); paint.quad(p[0] - p[3] * o, p[1] + p[2] * o, q[0] - q[3] * o, q[1] + q[2] * o, q[0] - q[3] * (o + 0.5), q[1] + q[2] * (o + 0.5), p[0] - p[3] * (o + 0.5), p[1] + p[2] * (o + 0.5), WHITE); }
+      for (let o = -w + 0.5; o < w - 0.3; o += 1.2) { const p = at(back + 1), q = at(back + 3.2); ink.quad(p[0] - p[3] * o, p[1] + p[2] * o, q[0] - q[3] * o, q[1] + q[2] * o, q[0] - q[3] * (o + 0.5), q[1] + q[2] * (o + 0.5), p[0] - p[3] * (o + 0.5), p[1] + p[2] * (o + 0.5), WHITE); }
       const lo = e ? (two ? 0.2 : -w + 0.2) : -w + 0.2, hi = e ? w - 0.2 : two ? -0.2 : 0; // traffic keeps right
-      if (hi > lo && !(r.oneway > 0 && e === 0) && !(r.oneway < 0 && e === 1)) { const p = at(back + 4.2), q = at(back + 4.7); paint.quad(p[0] - p[3] * lo, p[1] + p[2] * lo, q[0] - q[3] * lo, q[1] + q[2] * lo, q[0] - q[3] * hi, q[1] + q[2] * hi, p[0] - p[3] * hi, p[1] + p[2] * hi, WHITE); }
+      if (hi > lo && !(r.oneway > 0 && e === 0) && !(r.oneway < 0 && e === 1)) { const p = at(back + 4.2), q = at(back + 4.7); ink.quad(p[0] - p[3] * lo, p[1] + p[2] * lo, q[0] - q[3] * lo, q[1] + q[2] * lo, q[0] - q[3] * hi, q[1] + q[2] * hi, p[0] - p[3] * hi, p[1] + p[2] * hi, WHITE); }
     }
-    if (r.cls === 'parking_aisle') for (const s of [-1, 1]) for (let d = 3; d < r.len - 3; d += 2.7) { const p = pointAt(r.pts, d), o0 = s * w, o1 = s * (w + 5.2); paint.quad(p[0] - p[3] * o0 - p[2] * 0.05, p[1] + p[2] * o0 - p[3] * 0.05, p[0] - p[3] * o1 - p[2] * 0.05, p[1] + p[2] * o1 - p[3] * 0.05, p[0] - p[3] * o1 + p[2] * 0.05, p[1] + p[2] * o1 + p[3] * 0.05, p[0] - p[3] * o0 + p[2] * 0.05, p[1] + p[2] * o0 + p[3] * 0.05, WHITE); }
+    if (r.cls === 'parking_aisle') for (const s of [-1, 1]) for (let d = 3; d < r.len - 3; d += 2.7) { const p = pointAt(r.pts, d), o0 = s * w, o1 = s * (w + 5.2); ink.quad(p[0] - p[3] * o0 - p[2] * 0.05, p[1] + p[2] * o0 - p[3] * 0.05, p[0] - p[3] * o1 - p[2] * 0.05, p[1] + p[2] * o1 - p[3] * 0.05, p[0] - p[3] * o1 + p[2] * 0.05, p[1] + p[2] * o1 + p[3] * 0.05, p[0] - p[3] * o0 + p[2] * 0.05, p[1] + p[2] * o0 + p[3] * 0.05, WHITE); }
   }
 }

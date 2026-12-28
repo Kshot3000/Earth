@@ -17,13 +17,13 @@ bash scripts/shots.sh "a 0,0,170 0,-90"   # pictures and speed, without a window
 | `AEarthPlayer` | Walks, runs, jumps, swims, and takes a parked car (E) or a bike (B). |
 | `AEarthVehicle` | Drives cars and bikes. |
 | `AEarthStreets` | Moving traffic that obeys signals and stop signs, people on the sidewalks, and the signals themselves. |
-| `AEarthWeather` | The real time and the live weather, handed to the sky. `-EarthHour=13.5` holds the clock, `-EarthClear` ignores the weather. |
+| `AEarthWeather` | The real time and the live weather, handed to the sky. `-EarthHour=13.5` holds the clock, `-EarthClear` ignores the weather, `-EarthSky=overcast` (or `clear`, `rain`, `snow`, `fog`) sets it. Also feeds `MPC_World`. |
 | `AEarthHUD` | Street name, weather, speed and key hints. |
 | `FEarthParts` | Builds a car or a person from `SM_<name>_<node>` meshes and `City/parts.json`. |
 | `AEarthShots` | Takes pictures and measures speed from the command line. |
 
 Centimetres, X east, Y south, Z up. North is yaw -90. Models face +Y at yaw 0.
 
-`-EarthDemo` plays by itself for about 50 seconds (walk, run, bike, car) and writes `EARTHLOG demo` lines, for testing with nobody at the keyboard.
+`-EarthDemo` plays by itself for about 95 seconds (walk, bike, borrow a parked car, then drive along the streets from second 43 to 88) and writes `EARTHLOG demo` lines, for testing with nobody at the keyboard.
 
 Rules for code: no maps, Blueprints or other binary assets. Load assets by path at run time (`/Game/Models/SM_<name>`) and carry on when one is missing, because a fresh clone has none.

@@ -13,6 +13,11 @@ public:
 	virtual void StartPlay() override;
 	virtual APawn* SpawnDefaultPawnFor_Implementation(AController* NewPlayer, AActor* StartSpot) override;
 
+private:
+	/** A clear stretch of sidewalk near the middle of town, with a view along the street. */
+	bool FindStart(FVector& Spot, float& Yaw) const;
+
+public:
 	UPROPERTY() TObjectPtr<class AEarthSky> Sky;
 	UPROPERTY() TObjectPtr<class AEarthCity> City;
 	UPROPERTY() TObjectPtr<class AEarthWeather> Weather;

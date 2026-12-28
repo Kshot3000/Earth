@@ -132,7 +132,13 @@ void AEarthVehicle::Move(float Throttle, float Turn, bool bBrake, float Dt)
 	{
 		FHitResult H;
 		if (!GetWorld()->SweepSingleByChannel(H, Spot + Mid, Spot + Mid + Step, GetActorQuat(), ECC_Vehicle, Shape, Q)) { Spot += Step; break; }
-		if (H.bStartPenetrating) { Spot += FVector(H.Normal.X, H.Normal.Y, 0).GetSafeNormal() * FMath::Min(H.PenetrationDepth + 1.f, 40.f); if (FMath::Abs(H.Normal.Z) > .6f) { Spot += Step; break; } continue; }
+		if (H.bStartPenetrating)
+		{
+			const FVector Out = FVector(H.Normal.X, H.Normal.Y, 0).GetSafeNormal();
+			if (Out.IsZero() || FMath::Abs(H.Normal.Z) > .6f) { Spot += Step; break; }   // no side to leave by: let it drive on
+			Spot += Out * FMath::Min(H.PenetrationDepth + 1.f, 40.f);
+			continue;
+		}
 		if (H.ImpactNormal.Z > .6f) { Spot += Step; break; }   // a slope, not a wall: the wheels deal with it
 		const FVector2D N = FVector2D(H.ImpactNormal.X, H.ImpactNormal.Y).GetSafeNormal();
 		if (N.IsZero()) break;
