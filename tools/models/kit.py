@@ -332,7 +332,7 @@ class Model:
         ax, c = (0, s, 0), (x, y, r)
         self.lathe([(-w * .42, r * .62), (-w / 2, r * .72), (-w / 2, r * .9), (-w * .36, r), (w * .36, r), (w / 2, r * .9), (w / 2, r * .72), (w * .42, r * .62)], 'tire', c, ax, 28, caps=False)
         self.lathe([(-w * .3, r * .64), (w * .43, r * .66), (w * .45, r * .63), (w * .36, r * .57)], rim, c, ax, 28, caps=False)
-        self.lathe([(w * .08, 0), (w * .1, r * .6)], 'trim', c, ax, 20)
+        self.lathe([(w * .08, 0), (w * .1, r * .6)], 'tire', c, ax, 20)
         if LOD:
             self.lathe([(w * .34, r * .6), (w * .36, 0)], rim, c, ax, 14)
         else:
