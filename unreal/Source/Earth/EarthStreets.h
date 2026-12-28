@@ -1,0 +1,83 @@
+#pragma once
+#include "EarthParts.h"
+#include "GameFramework/Actor.h"
+#include "EarthStreets.generated.h"
+
+/** Traffic, people on the sidewalks and working signals round the player. Nobody here gets hurt: drivers stop and people step aside. Metres inside. */
+UCLASS()
+class EARTH_API AEarthStreets : public AActor
+{
+	GENERATED_BODY()
+public:
+	AEarthStreets();
+	virtual void BeginPlay() override;
+	virtual void Tick(float Seconds) override;
+
+	/** Is somebody close enough to talk to? */
+	bool Someone(const FVector& Near) const { return Closest(Near) != INDEX_NONE; }
+	/** Greets the closest person. False when nobody is there. */
+	bool Talk(const FVector& Near);
+	FString Saying() const { return SayFor > 0 ? Words : FString(); }
+	int32 CarCount() const { return Cars.Num(); }
+	int32 PeopleCount() const { return People.Num(); }
+
+private:
+	struct FStreet
+	{
+		TArray<FVector2D> Line;
+		TArray<double> Along;                 // distance from the start to each point
+		FString Ends[2];
+		float Width = 8, Kmh = 0, Back[2] = { 0, 0 };
+		int32 OneWay = 0, Control[2] = { 0, 0 }, Node[2] = { 0, 0 };
+		bool bCars = false, bWalk = false, bMotorway = false, bLink = false;
+		double Length() const { return Along.Last(); }
+	};
+	struct FEnd { int32 Street; int32 End; };
+	struct FCar
+	{
+		TWeakObjectPtr<class AEarthVehicle> Body;
+		int32 Street = 0, Way = 1;
+		TArray<FVector2D> Path;
+		TArray<double> Along;
+		FVector2D Spot = FVector2D::ZeroVector;
+		float S = 0, V = 6, Wait = 0, Turn = 0, Yaw = 0, Steer = 0, Z = 0, Pitch = 0;
+		bool bCleared = false, bGone = false;
+	};
+	struct FWalker
+	{
+		TWeakObjectPtr<AActor> Holder;
+		FEarthParts Body;
+		int32 Street = 0, Way = 1, Side = 1;
+		FVector2D Spot = FVector2D::ZeroVector, Dodge = FVector2D::ZeroVector;
+		float S = 0, V = 1.3f, Yaw = 0, Z = 0, Phase = 0, Stride = 1, Scare = 0, Chat = 0;
+		bool bJogs = false;
+	};
+	struct FSignal { FVector Base; float Yaw; int32 Node, Axis; float Arm; int32 Shown = -1; UPrimitiveComponent* Bulbs[2] = { nullptr, nullptr }; };
+
+	void ReadTile(const FString& Id);
+	void MakeSignals();
+	void ShowSignals();
+	static int32 SignalState(int32 Node, int32 Axis, float Time);   // 0 green, 1 amber, 2 red
+	static TArray<float> Lanes(const FStreet& R);
+	static TArray<double> Measure(const TArray<FVector2D>& P);
+	static FVector2D On(const TArray<FVector2D>& P, const TArray<double>& Along, double S, FVector2D* Heading = nullptr);
+	TArray<FVector2D> LanePath(const FStreet& R, int32 Way, float Off) const;
+	void AddCar(const FVector2D& Me, float Min);
+	bool NextStreet(FCar& C);
+	void MoveCars(float Dt, const FVector2D& Me);
+	void AddWalker(const FVector2D& Me, float Min);
+	void MovePeople(float Dt, const FVector2D& Me);
+	FVector2D WalkTarget(const FWalker& W) const;
+	int32 Closest(const FVector& Near) const;
+	float Floor(const FVector2D& P, float NearZ) const;
+
+	TArray<FStreet> Streets;
+	TMap<FString, TArray<FEnd>> Nodes;
+	TArray<int32> CarPool, WalkPool;
+	TArray<FCar> Cars;
+	TArray<FWalker> People;
+	TArray<FSignal> Signals;
+	UPROPERTY() TArray<TObjectPtr<class UMaterialInstanceDynamic>> Glow;
+	FString Words;
+	float SayFor = 0, Scan = 0, Clock = 0;
+};

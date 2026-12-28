@@ -99,14 +99,14 @@ export function buildTile(f, grid, S, tx, ty, opt) {
     const road = near(cx, cz, 75), seed = hash2(Math.round((cx * 2 * Q) / S) + tx * 7919, Math.round((cz * 2 * Q) / S) + ty * 104729), fit = fitModel(b, H, road, seed, opt.models, sideStreet), n0 = swap.n;
     const info = addBuilding(fit ? swap : cells[cj * CELLS + ci], b, H, road, seed, opt.models);
     if (fit) { for (let i = n0; i < swap.n; i++) swapAt.push(fit.x, fit.z); models.push(fit); } else if (info.model) { if (info.model.name === 'pier_light' && opt.waterLevel != null) info.model.y = Math.max(info.model.y, opt.waterLevel - 0.3); models.push(info.model); }
-    if (b.kind !== 'canopy') solids.push(info); if (fit) info.porch = null; info.road = road; if (info.door) yards.push(info);
+    if (b.kind !== 'canopy') solids.push(info); if (fit) info.porch = null; info.road = road; if (fit?.wing && info.door) garageWing(info, fit); if (info.door) yards.push(info);
   }
   const cars = [], signs = signsFor(solids, f.places, H);
   for (const s of [...solids]) if (s.porch) solids.push({ ring: s.porch, base: s.base, top: s.base + 3, wheels: true }); // cars bump into porches, people walk up to the door
   for (const y of yards) { // front walks, driveways and the car on them
     const d = y.door, rd = near(d.x, d.z, 45); if (!rd || y.kind === 'garage' && y.area > 200) continue; const [, , dist, half] = rd;
-    if (y.kind === 'house' && dist - half < 30) { const e = dist - half - 0.2; pave.quad(d.x + d.nz * 0.55, d.z - d.nx * 0.55, d.x - d.nz * 0.55, d.z + d.nx * 0.55, d.x + d.nx * e - d.nz * 0.55, d.z + d.nz * e + d.nx * 0.55, d.x + d.nx * e + d.nz * 0.55, d.z + d.nz * e - d.nx * 0.55, [160, 156, 148, 255]); }
-    const side = y.seed < 0.5 ? 1 : -1, isGarage = y.kind === 'garage', off = isGarage ? 0 : side * (d.l / 2 + 2), dx = -d.nz * off, dz = d.nx * off, w = isGarage ? Math.min(2.9, d.l / 2) : 1.5, back = isGarage ? 0 : -7;
+    if (y.path) for (const q of y.path) pave.quad(...q, [160, 156, 148, 255]); else if (y.kind === 'house' && dist - half < 30) { const e = dist - half - 0.2; pave.quad(d.x + d.nz * 0.55, d.z - d.nx * 0.55, d.x - d.nz * 0.55, d.z + d.nx * 0.55, d.x + d.nx * e - d.nz * 0.55, d.z + d.nz * e + d.nx * 0.55, d.x + d.nx * e + d.nz * 0.55, d.z + d.nz * e - d.nx * 0.55, [160, 156, 148, 255]); }
+    const side = y.seed < 0.5 ? 1 : -1, isGarage = y.kind === 'garage' || !!y.path, off = isGarage ? 0 : side * (d.l / 2 + 2), dx = -d.nz * off, dz = d.nx * off, w = isGarage ? Math.min(2.9, d.l / 2) : 1.5, back = isGarage ? 0 : -7;
     if ((isGarage || y.kind === 'house') && dist - half < 40) {
       const X = (a, o) => d.x + dx - d.nz * o + d.nx * a, Z = (a, o) => d.z + dz + d.nx * o + d.nz * a, e = dist - half + 0.3; let clear = dist - half > 5; for (let a = isGarage ? 2 : back; a < e - 1; a += 2) if (occ.at(X(a, 0), Z(a, 0)) & 5) clear = false;
       if (clear) { const c = y.seed * 7 % 1 < 0.6 ? [150, 147, 141, 255] : [86, 86, 88, 255]; pave.quad(X(back, -w), Z(back, -w), X(back, w), Z(back, w), X(e, w), Z(e, w), X(e, -w), Z(e, -w), c); for (let a = back; a < e; a += 1.5) occ.poly([X(a, -w), Z(a, -w), X(a, w), Z(a, w), X(a + 2, w), Z(a + 2, w), X(a + 2, -w), Z(a + 2, -w)], 2); if (R() < 0.5 && e > 6) { const a = Math.min(e - 5.5, 3); cars.push(X(a, 0), Z(a, 0), Math.atan2(d.nx, d.nz) + (R() < 0.8 ? 0 : Math.PI), R()); } }
@@ -189,6 +189,13 @@ function markSignals(f, nodes) {
 }
 
 /** Nearest road lookup: (x, z, reach) -> [dirx, dirz, distance, half width, name]. */
+/** An L-shaped house has its garage in the front wing: the driveway starts there, and a short walk joins it to the front door. */
+function garageWing(info, fit) {
+  const nx = Math.sin(fit.h), nz = Math.cos(fit.h), at = (x, z) => { const a = x * fit.s[0] * (fit.mirror ? -1 : 1), d = z * fit.s[2]; return [fit.x + a * nz + d * nx, fit.z - a * nx + d * nz]; };
+  const [x, z] = at(4.3, 7.6), strip = (x0, z0, x1, z1) => [...at(x0, z0), ...at(x1, z0), ...at(x1, z1), ...at(x0, z1)];
+  info.door = { x, z, nx, nz, l: 6 * fit.s[0] }; info.path = [strip(-0.7, 1, 0.5, 9.6), strip(0.5, 8.4, 2.4, 9.6)];
+}
+
 /** Pump islands under the canopies of gas stations, across the canopy so cars drive through between them. */
 function fuelPumps(f, H, misc, solids) {
   const fuel = f.places.filter((p) => /gas station|fuel/.test(p.cat));
