@@ -727,9 +727,9 @@
  },
  "ranch_house": {
   "size": {
-   "length": 9,
+   "length": 9.9,
    "width": 12,
-   "height": 4.6
+   "height": 4.7
   },
   "max_tris": 4000,
   "nodes": [
@@ -867,6 +867,162 @@
    "length": 0.34,
    "width": 0.54,
    "height": 1.76
+  },
+  "max_tris": 5000,
+  "lod": 800,
+  "max_kb": 400,
+  "nodes": [
+   "body",
+   "head",
+   "upper_arm_L",
+   "upper_arm_R",
+   "forearm_L",
+   "forearm_R",
+   "thigh_L",
+   "thigh_R",
+   "shin_L",
+   "shin_R"
+  ],
+  "mats": [
+   "skin",
+   "hair",
+   "jacket",
+   "trousers",
+   "shoes"
+  ],
+  "only": [
+   "skin",
+   "hair",
+   "jacket",
+   "trousers",
+   "shoes",
+   "trim",
+   "white"
+  ],
+  "kind": "person"
+ },
+ "man_2": {
+  "size": {
+   "length": 0.39,
+   "width": 0.56,
+   "height": 1.79
+  },
+  "max_tris": 5000,
+  "lod": 800,
+  "max_kb": 400,
+  "nodes": [
+   "body",
+   "head",
+   "upper_arm_L",
+   "upper_arm_R",
+   "forearm_L",
+   "forearm_R",
+   "thigh_L",
+   "thigh_R",
+   "shin_L",
+   "shin_R"
+  ],
+  "mats": [
+   "skin",
+   "hair",
+   "jacket",
+   "trousers",
+   "shoes"
+  ],
+  "only": [
+   "skin",
+   "hair",
+   "jacket",
+   "trousers",
+   "shoes",
+   "trim",
+   "white"
+  ],
+  "kind": "person"
+ },
+ "woman_2": {
+  "size": {
+   "length": 0.38,
+   "width": 0.54,
+   "height": 1.83
+  },
+  "max_tris": 5000,
+  "lod": 800,
+  "max_kb": 400,
+  "nodes": [
+   "body",
+   "head",
+   "upper_arm_L",
+   "upper_arm_R",
+   "forearm_L",
+   "forearm_R",
+   "thigh_L",
+   "thigh_R",
+   "shin_L",
+   "shin_R"
+  ],
+  "mats": [
+   "skin",
+   "hair",
+   "jacket",
+   "trousers",
+   "shoes"
+  ],
+  "only": [
+   "skin",
+   "hair",
+   "jacket",
+   "trousers",
+   "shoes",
+   "trim",
+   "white"
+  ],
+  "kind": "person"
+ },
+ "man_3": {
+  "size": {
+   "length": 0.45,
+   "width": 0.56,
+   "height": 1.77
+  },
+  "max_tris": 5000,
+  "lod": 800,
+  "max_kb": 400,
+  "nodes": [
+   "body",
+   "head",
+   "upper_arm_L",
+   "upper_arm_R",
+   "forearm_L",
+   "forearm_R",
+   "thigh_L",
+   "thigh_R",
+   "shin_L",
+   "shin_R"
+  ],
+  "mats": [
+   "skin",
+   "hair",
+   "jacket",
+   "trousers",
+   "shoes"
+  ],
+  "only": [
+   "skin",
+   "hair",
+   "jacket",
+   "trousers",
+   "shoes",
+   "trim",
+   "white"
+  ],
+  "kind": "person"
+ },
+ "man_4": {
+  "size": {
+   "length": 0.37,
+   "width": 0.62,
+   "height": 1.77
   },
   "max_tris": 5000,
   "lod": 800,
