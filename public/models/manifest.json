@@ -654,6 +654,90 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "cape_cod",
+      "file": "cape_cod.glb",
+      "kind": "building",
+      "size": [
+        9.06,
+        7.06,
+        11.38
+      ],
+      "triangles": 2194,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "cottage",
+      "file": "cottage.glb",
+      "kind": "building",
+      "size": [
+        8.07,
+        5.06,
+        9.52
+      ],
+      "triangles": 1904,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "garage_two_car",
+      "file": "garage_two_car.glb",
+      "kind": "building",
+      "size": [
+        6.9,
+        4.15,
+        7.05
+      ],
+      "triangles": 762,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "shed",
+      "file": "shed.glb",
+      "kind": "building",
+      "size": [
+        3.1,
+        2.88,
+        4.04
+      ],
+      "triangles": 546,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "shop_single",
+      "file": "shop_single.glb",
+      "kind": "building",
+      "size": [
+        10.16,
+        5.22,
+        19.34
+      ],
+      "triangles": 666,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "fuel_island",
+      "file": "fuel_island.glb",
+      "kind": "street",
+      "size": [
+        1.2,
+        1.9,
+        5.0
+      ],
+      "triangles": 1404,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }

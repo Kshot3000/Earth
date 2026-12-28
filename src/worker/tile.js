@@ -133,7 +133,7 @@ export function buildTile(f, grid, S, tx, ty, opt) {
     if (!r.walk || r.level || r.len < 60 || hash2(Math.round(r.pts[0]) + tx * 31, Math.round(r.pts[1]) + ty * 17) % 9) continue;
     const p = pointAt(r.pts, r.back[0] + 7), o = r.width / 2 + 1.0, x = p[0] - p[3] * o, z = p[1] + p[2] * o; if (x > 0 && z > 0 && x < S && z < S && !(occ.at(x, z) & 7)) misc.push({ kind: 'mailbox', x, y: H(x, z), z, a: [-p[3], p[2]] });
   }
-  moorBoats(f, waters, occ, misc, hash2(tx, ty));
+  moorBoats(f, waters, occ, misc, hash2(tx, ty)); fuelPumps(f, H, misc, solids);
   const forest = opt.lat != null && Math.abs(opt.lat) < 24 ? [TREE.broad, TREE.palm] : [TREE.broad, TREE.tall];
   const kindOf = () => (R() < 0.13 ? (R() < 0.6 ? TREE.spruce : TREE.pine) : forest[R() < 0.55 ? 0 : 1]);
   for (const r of f.roads) {
@@ -189,6 +189,21 @@ function markSignals(f, nodes) {
 }
 
 /** Nearest road lookup: (x, z, reach) -> [dirx, dirz, distance, half width, name]. */
+/** Pump islands under the canopies of gas stations, across the canopy so cars drive through between them. */
+function fuelPumps(f, H, misc, solids) {
+  const fuel = f.places.filter((p) => /gas station|fuel/.test(p.cat));
+  for (const b of f.buildings) {
+    if (b.kind !== 'canopy') continue; const p = b.ring, [x0, z0, x1, z1] = bounds(p), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; if (!fuel.some((q) => Math.hypot(q.x - cx, q.z - cz) < 60)) continue;
+    let l = 0, ux = 1, uz = 0; for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length, dx = p[j] - p[i], dz = p[j + 1] - p[i + 1], d = Math.hypot(dx, dz); if (d > l) { l = d; ux = dx / d; uz = dz / d; } }
+    let a0 = Infinity, a1 = -Infinity, d0 = Infinity, d1 = -Infinity; for (let i = 0; i < p.length; i += 2) { const a = p[i] * ux + p[i + 1] * uz, d = -p[i] * uz + p[i + 1] * ux; a0 = Math.min(a0, a); a1 = Math.max(a1, a); d0 = Math.min(d0, d); d1 = Math.max(d1, d); }
+    const L = a1 - a0, W = d1 - d0; if (W < 5.6 || L < 7) continue; const n = Math.max(1, Math.floor(L / 8)), rows = W > 17 ? 2 : 1;
+    for (let i = 0; i < n; i++) for (let r = 0; r < rows; r++) {
+      const a = a0 + ((i + 0.5) * L) / n, d = d0 + ((r + 0.5) * W) / rows, x = a * ux - d * uz, z = a * uz + d * ux; if (!inside(x, z, p)) continue; const y = H(x, z), c = (s, t) => [x + ux * s - uz * t, z + uz * s + ux * t];
+      misc.push({ kind: 'fuel_island', x, y, z, a: [-uz, ux] }); const ring = [...c(-0.6, -2.5), ...c(0.6, -2.5), ...c(0.6, 2.5), ...c(-0.6, 2.5)]; solids.push({ ring, base: y, top: y + 1.8 });
+    }
+  }
+}
+
 /** Boats tied up along narrow docks. Long breakwaters and fishing piers stay empty. */
 function moorBoats(f, waters, occ, misc, seed) {
   const R = rng(seed + 5), docks = f.areas.filter((a) => a.pier), taken = [];
