@@ -8,11 +8,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Frame, lonLatToTile } from '../../src/geo.js';
+import { boulders } from './shore.mjs';
 import { readPng, writePng } from './png.mjs';
 import { glb } from './glb.mjs';
 import { drape } from './drape.mjs';
 import { farMeshes } from './far.mjs';
-import { N } from '../../src/worker/dem.js';
+import { N, sampler } from '../../src/worker/dem.js';
 import { gltfToUnrealCm, headingToYaw, manifestSizeCm, modelScale, round1, toUnrealCm } from './units.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -95,6 +96,8 @@ async function main() {
     const grid = await heights(14, x, y); if (!grid.some((v) => v)) throw new Error(`no heights for ${x}/${y}: is the network up?`);
     const build = (models, marks) => buildTile(fromBaked(JSON.parse(fs.readFileSync(file)), S), grid.slice(), S, x, y, { waterLevel: city.waterLevel, lat, models, marks }), t = build(sizes, true), id = `${x}_${y}`;
     const [ox, oz] = frame.tileOrigin(x, y), meshes = meshesFromTile(t, S), data = placementFromTile(t, x, y, ox, oz, S);
+    const rocks = fromBaked(JSON.parse(fs.readFileSync(file)), S).areas.filter((a) => a.kind === 'rock').map((a) => a.rings[0]);
+    data.objects.push(...boulders(rocks, t.waters, sampler(t.grid, S), S, x * 31 + y).map((b) => ({ kind: b.kind, at: toUnrealCm(b.x, b.y, b.z, ox, oz), yaw: headingToYaw(b.a), scale: b.scale })));
     fs.writeFileSync(path.join(out, `${id}.glb`), glb(meshes));
     // A small picture first tells how much of the tile is water.
     const rough = rasterize([t.areas, t.pave], S, 256)[1], wet = rough.reduce((n, v) => n + (v === 0), 0) / rough.length, shore = wet > 0.02 && t.waters.some((w) => w.level === city.waterLevel);
@@ -115,7 +118,7 @@ async function main() {
     parts[m.name] = partsFromGlb(m, fs.readFileSync(path.join(root, 'public/models', m.file)));
   }
   fs.writeFileSync(path.join(out, 'parts.json'), JSON.stringify(parts));
-  const spawnH = await (async () => { const { sampler } = await import('../../src/worker/dem.js'), [ox, oz] = frame.tileOrigin(cx, cy); return sampler(await heights(14, cx, cy), S)(-ox, -oz); })();
+  const spawnH = await (async () => { const [ox, oz] = frame.tileOrigin(cx, cy); return sampler(await heights(14, cx, cy), S)(-ox, -oz); })();
   fs.writeFileSync(path.join(out, 'city.json'), JSON.stringify({ city: city.name, lon, lat, tiles, lake, tileSize: round1(S * 100), waterLevel: city.waterLevel * 100, spawn: [0, 0, round1(spawnH * 100)], groundPixels: PX, pixels, far: true }, null, 1)); console.log(count);
 }
 
