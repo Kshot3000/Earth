@@ -932,6 +932,34 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "warehouse",
+      "file": "warehouse.glb",
+      "kind": "building",
+      "size": [
+        50.0,
+        6.0,
+        35.0
+      ],
+      "triangles": 2312,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "big_box",
+      "file": "big_box.glb",
+      "kind": "building",
+      "size": [
+        80.0,
+        7.0,
+        63.0
+      ],
+      "triangles": 2590,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
