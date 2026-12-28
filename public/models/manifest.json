@@ -1024,6 +1024,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "picnic_table",
+      "file": "picnic_table.glb",
+      "kind": "street",
+      "size": [
+        1.8,
+        0.76,
+        1.55
+      ],
+      "triangles": 264,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
