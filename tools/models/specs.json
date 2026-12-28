@@ -1484,7 +1484,7 @@
   "nodes": [
    "body"
   ],
-  "max_kb": 300,
+  "max_kb": 400,
   "max_mats": 8,
   "kind": "street"
  },
