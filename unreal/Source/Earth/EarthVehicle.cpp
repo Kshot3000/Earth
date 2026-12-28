@@ -60,7 +60,7 @@ void AEarthVehicle::Setup(const FString& Model, float Paint)
 	const FVector S = Parts.Size;   // across, along, up
 	HalfWidth = S.X / 2;
 	const float Up = FMath::Max(20.f, (S.Z - Clearance) / 2);
-	Box->SetBoxExtent(FVector(S.Y / 2, bBike ? 25.f : S.X / 2 - 12.f, Up));   // mirrors do not count
+	Box->SetBoxExtent(FVector(S.Y / 2, bBike ? 25.f : FMath::Max(25.f, S.X / 2 - 12.f), Up));   // mirrors do not count
 	Box->SetRelativeLocation(FVector(0, 0, Clearance + Up));
 	const USceneComponent *F = Parts.Find(TEXT("wheel_FL")), *R = Parts.Find(TEXT("wheel_RL"));
 	if (F && R) WheelBase = FMath::Max(.8f, (F->GetRelativeLocation().Y - R->GetRelativeLocation().Y) / 100.f);
@@ -225,11 +225,12 @@ void AEarthVehicle::Move(float Throttle, float Turn, bool bBrake, float Dt)
 	const float L = (WheelBase / 2 + .2f) * 100.f;
 	SetActorLocation(Spot);
 	float Back = Floor(FVector2D(Spot) - Ahead * L), Front = Floor(FVector2D(Spot) + Ahead * L);
-	if (G && G->City && FMath::Min(Back, Front) < G->City->WaterLevel - 70.f && Old.Z > G->City->WaterLevel - 70.f)
+	if (G && G->City && FMath::Min(Back, Front) < G->City->WaterLevel - 70.f && !Dry.IsZero())
 	{
-		Velocity *= -.3f; Spot = Old; SetActorLocation(Spot);
+		Velocity *= -.3f; Spot = Dry; SetActorLocation(Spot);
 		Back = Floor(FVector2D(Spot) - Ahead * L); Front = Floor(FVector2D(Spot) + Ahead * L);
 	}
+	else Dry = Spot;
 	const float Ground = (Back + Front) / 2;
 	if (Height > Ground + 25.f) { Fall -= 980.f * Dt; Height = FMath::Max(Ground, Height + Fall * Dt); }
 	else { Fall = 0; Height = FMath::Lerp(Height, Ground, FMath::Min(1.f, Dt * 14.f)); }

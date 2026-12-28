@@ -33,6 +33,7 @@ public:
 	/** Somebody leans on this car with theirs: it gives way slowly, so nobody can be boxed in for good. Metres a second. */
 	void Shove(const FVector2D& Way) { if (bTraffic) { Pushed = Way; PushFor = .25f; } else Velocity = Way; }
 	FVector2D Pushed = FVector2D::ZeroVector;
+	float Rolling = 0;   // metres a second, for cars in traffic
 	float PushFor = 0;   // seconds left; AEarthStreets moves cars in traffic
 
 private:
@@ -48,6 +49,7 @@ private:
 	UPROPERTY() TObjectPtr<class USpotLightComponent> Beam;
 	UPROPERTY() TObjectPtr<USceneComponent> Hull;   // leans and pitches; the box stays level
 	FVector2D Velocity = FVector2D::ZeroVector;      // metres a second
+	FVector Dry = FVector::ZeroVector;   // the last place out of the water
 	float WheelBase = 2.7f, Steer = 0, Fall = 0, Roll = 0, Tilt = 0, Squat = 0, Spin = 0, Idle = 9.f, Height = 0;
 	bool bFirstPerson = false, bBus = false;
 };

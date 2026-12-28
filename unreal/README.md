@@ -20,6 +20,7 @@ bash scripts/shots.sh "a 0,0,170 0,-90"   # pictures and speed, without a window
 | `AEarthWeather` | The real time and the live weather, handed to the sky. `-EarthHour=13.5` holds the clock, `-EarthClear` ignores the weather, `-EarthSky=overcast` (or `clear`, `rain`, `snow`, `fog`) sets it. Also feeds `MPC_World`. |
 | `AEarthPlane`, `AEarthAir` | The light plane (P), and aircraft that cross the sky. |
 | `AEarthPrecipitation` | Rain and snow round the camera. |
+| `AEarthSound` | Wind, rain, city, birds, waves, steps, engines and the closest cars. The sounds come from `Tools/sounds.mjs`, see [docs/SOUNDS.md](../docs/SOUNDS.md). |
 | `AEarthNight` | Light under the street lamps closest to the player. |
 | `AEarthHUD` | Street name, weather, speed and key hints. |
 | `FEarthParts` | Builds a car or a person from `SM_<name>_<node>` meshes and `City/parts.json`. |

@@ -518,6 +518,7 @@ void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)
 		C.Z = FMath::Lerp(C.Z, (Z0 + Z1) / 2, FMath::Min(1.f, Dt * 12));
 		C.Pitch = FMath::RadiansToDegrees(FMath::Atan2(Z1 - Z0, 280.f));
 		Body->Shine(bDark && FVector2D::Distance(C.Spot, Me) < 130);
+		Body->Rolling = C.V;
 		Body->Glide(FVector(C.Spot * 100.0, C.Z), C.Yaw, C.Pitch, C.Steer, (C.Reverse > 0 ? -1.6f : C.V) * Dt);
 	}
 	for (int32 I = Cars.Num() - 1; I >= 0; --I) if (Cars[I].bGone) { if (AEarthVehicle* V = Cars[I].Body.Get()) V->Destroy(); Cars.RemoveAtSwap(I); }

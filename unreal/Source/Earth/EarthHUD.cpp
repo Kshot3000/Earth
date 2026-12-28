@@ -5,6 +5,7 @@
 #include "EarthPlane.h"
 #include "EarthPlayer.h"
 #include "EarthShots.h"
+#include "EarthSound.h"
 #include "EarthStreets.h"
 #include "EarthVehicle.h"
 #include "EarthWeather.h"
@@ -82,7 +83,7 @@ void AEarthHUD::Menu(float S, float W, float H)
 		if (bBack || bEnter || bClick) bHelp = false;
 		return;
 	}
-	static const TCHAR* Rows[] = { TEXT("Resume"), TEXT("Controls"), TEXT("Quit") };
+	const TCHAR* Rows[] = { TEXT("Resume"), TEXT("Controls"), AEarthSound::bOn ? TEXT("Sound: on") : TEXT("Sound: off"), TEXT("Quit") };
 	const int32 Count = UE_ARRAY_COUNT(Rows);
 	if (Hit(EKeys::Down) || Hit(EKeys::S) || Hit(EKeys::Gamepad_DPad_Down)) Row = (Row + 1) % Count;
 	if (Hit(EKeys::Up) || Hit(EKeys::W) || Hit(EKeys::Gamepad_DPad_Up)) Row = (Row + Count - 1) % Count;
@@ -97,6 +98,7 @@ void AEarthHUD::Menu(float S, float W, float H)
 	if (!bEnter && !(bClick && Over != INDEX_NONE)) return;
 	if (Row == 0) Pause(false);
 	else if (Row == 1) bHelp = true;
+	else if (Row == 2) AEarthSound::bOn = !AEarthSound::bOn;
 	else UKismetSystemLibrary::QuitGame(this, PC, EQuitPreference::Quit, false);
 }
 

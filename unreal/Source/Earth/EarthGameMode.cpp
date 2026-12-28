@@ -7,6 +7,7 @@
 #include "EarthPrecipitation.h"
 #include "EarthShots.h"
 #include "EarthSky.h"
+#include "EarthSound.h"
 #include "EarthStreets.h"
 #include "EarthWeather.h"
 #include "Engine/World.h"
@@ -29,7 +30,7 @@ void AEarthGameMode::InitGame(const FString& MapName, const FString& Options, FS
 	Streets = GetWorld()->SpawnActor<AEarthStreets>();
 	Night = GetWorld()->SpawnActor<AEarthNight>();
 	GetWorld()->SpawnActor<AEarthPrecipitation>();
-	if (!AEarthShots::Wanted()) GetWorld()->SpawnActor<AEarthAir>();
+	if (!AEarthShots::Wanted()) { GetWorld()->SpawnActor<AEarthAir>(); GetWorld()->SpawnActor<AEarthSound>(); }
 }
 
 void AEarthGameMode::StartPlay()

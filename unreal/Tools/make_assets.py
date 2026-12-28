@@ -1,5 +1,5 @@
 """Makes everything in Content/: textures, materials, models and map tiles. Run with: bash scripts/assets.sh
-EARTH_ONLY=materials,models,city picks steps. EARTH_NAMES=sedan,4195_6046 picks models or tiles."""
+EARTH_ONLY=materials,models,sounds,city picks steps. EARTH_NAMES=sedan,4195_6046 picks models or tiles."""
 import json, os
 import unreal
 
@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)).replace("\\", "/")
 ROOT = os.path.dirname(os.path.dirname(HERE))
 BAKED, MODELS = ROOT + "/build/unreal", ROOT + "/public/models"
 MAT = "/Game/Materials"
-ONLY = [s for s in os.environ.get("EARTH_ONLY", "textures,materials,models,trees,city").split(",") if s]
+ONLY = [s for s in os.environ.get("EARTH_ONLY", "textures,materials,models,trees,sounds,city").split(",") if s]
 NAMES = [s for s in os.environ.get("EARTH_NAMES", "").split(",") if s]
 LAYERS = ["asphalt", "concrete", "grass", "brick", "shingle", "plaster", "sand", "bark"]   # the numbers in Shaders/Earth.ush
 WORLD = {"Wet": 0.0, "Snow": 0.0, "Night": 0.0, "Late": 0.0, "Winter": 0.7, "WindX": 3.0, "WindY": 1.0}
@@ -219,6 +219,19 @@ def trees():
             raise RuntimeError(f"{n} did not import")
 
 
+def sounds():
+    """Made by Tools/sounds.mjs. A recording with the same name in unreal/Sounds goes first."""
+    folder, better = BAKED + "/sounds", ROOT + "/unreal/Sounds"
+    for f in sorted(os.listdir(folder)):
+        file = f"{better}/{f}" if os.path.exists(f"{better}/{f}") else f"{folder}/{f}"
+        task = unreal.AssetImportTask()
+        for k, v in dict(filename=file, destination_path="/Game/Sounds", destination_name="S_" + f[:-4], automated=True, replace_existing=True, save=True).items():
+            task.set_editor_property(k, v)
+        TOOLS.import_asset_tasks([task])
+        if not unreal.load_asset("/Game/Sounds/S_" + f[:-4]):
+            raise RuntimeError(f"{f} did not import")
+
+
 def city():
     c = unreal.TextureCompressionSettings
     for t in json.load(open(BAKED + "/city.json"))["tiles"]:
@@ -241,6 +254,6 @@ def city():
 
 
 for step in ONLY:
-    {"textures": textures, "materials": materials, "models": models, "trees": trees, "city": city}[step]()
+    {"textures": textures, "materials": materials, "models": models, "trees": trees, "sounds": sounds, "city": city}[step]()
     unreal.log(f"EARTHLOG {step} ready")
 unreal.log("EARTH ASSETS DONE")

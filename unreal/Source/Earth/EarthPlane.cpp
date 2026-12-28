@@ -114,7 +114,7 @@ void AEarthPlane::Fly(const FEarthControls& C, float Dt)
 	TArray<FHitResult> Hits;
 	const FVector Up(0, 0, 190);
 	GetWorld()->SweepMultiByObjectType(Hits, From + Up, To + Up, FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeSphere(150.f), FCollisionQueryParams(SCENE_QUERY_STAT(EarthFly), false, this));
-	for (const FHitResult& H : Hits) if (H.GetComponent() && !H.GetComponent()->ComponentHasTag(TEXT("Ground"))) { Again(TEXT("That was close. You are back in the air, nice and level.")); return; }
+	for (const FHitResult& H : Hits) if (!H.bStartPenetrating && H.GetComponent() && !H.GetComponent()->ComponentHasTag(TEXT("Ground"))) { Again(TEXT("That was close. You are back in the air, nice and level.")); return; }
 
 	const float Land = Town->GroundAt(FVector2D(To)), Floor = FMath::Max(Land, Town->WaterLevel);
 	if (To.Z < Floor)
