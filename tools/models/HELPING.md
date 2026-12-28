@@ -4,14 +4,13 @@ Earth is a browser game where people walk, drive and fly through the real world,
 
 ## What is open
 
-These four are free to take. Hermes makes everything else, so please leave the rest. Done, with thanks to Sol: bungalow, two_flat, storefront.
+These three are free to take. Hermes makes everything else (trees and street objects), so please leave the rest. Done, with thanks to Sol: bungalow, two_flat, storefront, city_bus, school_bus, helicopter, airliner.
 
 Sizes are metres: length x width x height. The front faces +X. `specs.json` holds the exact limits and the node and material names each model needs.
 
-1. **city_bus**, 12.2 x 2.6 x 3.2. Modern low-floor city bus: large side windows, big flat windscreen, two glass double doors on the right side (at the front and in the middle), a blank destination sign.
-2. **airliner**, 39.5 long x 35.8 span x 12.5. Narrow-body jet with two engines under swept wings, a row of small windows, plain white without airline colours.
-3. **helicopter**, 11.8 x 10.2 x 3.2. Light helicopter with a bubble cabin, skids and a slim tail boom. Nodes `rotor` and `tail_rotor` turn around their hubs.
-4. **school_bus**, 11 x 2.45 x 3.1. American yellow school bus with a bonnet, black rub rails, a row of windows and a stop arm folded on the left. No words.
+1. **semi**, 7.2 x 2.5 x 3.8. American highway tractor without a trailer: long bonnet, sleeper cab, exhaust stacks, fifth wheel, no brand. Two back axles: the second one has the nodes `wheel_RL2` and `wheel_RR2`.
+2. **van**, 5.6 x 2.4 x 2.5. Tall delivery van with a short bonnet, a sliding door on the right side and no windows behind the front doors.
+3. **police**, 4.95 x 2.15 x 1.62. Start from `models/sedan.py`. Black and white in `paint` and `trim`, a light bar on the roof with `light_blue` and `light_rear`, a push bar in front. No text or badges.
 
 ### Extra rules for vehicles and aircraft
 
@@ -22,7 +21,7 @@ Sizes are metres: length x width x height. The front faces +X. `specs.json` hold
 
 ## How to make one
 
-1. Start from the branch `hermes/models`, or from `main` if that branch is gone, and make your own branch, for example `sol/city_bus`.
+1. Start from the branch `hermes/models`, or from `main` if that branch is gone, and make your own branch, for example `sol/semi`.
 2. Read `kit.py`, which has every shape you can use, and a finished script: `models/sedan.py` for vehicles, `models/light_plane.py` for aircraft.
 3. Write `models/<name>.py` with one function, `build(m)`.
 4. Run `bash make.sh <name>` in this folder. It builds the model, checks it and draws `pics/<name>.png` from four sides. Repeat until it says `RESULT PASS`.
