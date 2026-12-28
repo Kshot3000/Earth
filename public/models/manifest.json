@@ -940,6 +940,34 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "house_two_storey_deep",
+      "file": "house_two_storey_deep.glb",
+      "kind": "building",
+      "size": [
+        10.59,
+        8.57,
+        17.31
+      ],
+      "triangles": 3374,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "apartment_low",
+      "file": "apartment_low.glb",
+      "kind": "building",
+      "size": [
+        28.09,
+        5.56,
+        21.31
+      ],
+      "triangles": 1852,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
