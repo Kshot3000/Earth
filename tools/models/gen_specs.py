@@ -4,7 +4,7 @@ N = ['paint', 'glass', 'trim', 'tire', 'rim', 'light_front', 'light_rear']
 V = dict(max_tris=15000, lod=1500, nodes=W, mats=N, only=N)
 def S(l, w, h): return dict(size=dict(length=l, width=w, height=h))
 O = lambda t=1500: dict(max_tris=t, nodes=['body'], max_kb=300, max_mats=3)
-P = dict(max_tris=5000, lod=800, max_kb=400, nodes=['body', 'head'] + [a + s for a in ('upper_arm_', 'forearm_', 'thigh_', 'shin_') for s in 'LR'], mats=['skin', 'hair', 'jacket', 'trousers', 'shoes'], only=['skin', 'hair', 'jacket', 'trousers', 'shoes', 'trim'])
+P = dict(max_tris=5000, lod=800, max_kb=400, nodes=['body', 'head'] + [a + s for a in ('upper_arm_', 'forearm_', 'thigh_', 'shin_') for s in 'LR'], mats=['skin', 'hair', 'jacket', 'trousers', 'shoes'], only=['skin', 'hair', 'jacket', 'trousers', 'shoes', 'trim', 'white'])
 six = W + ['wheel_RL2', 'wheel_RR2']
 D = {
  'sedan': {**S(4.85, 2.1, 1.45), **V}, 'hatchback': {**S(4.2, 2.03, 1.48), **V}, 'suv': {**S(4.75, 2.17, 1.75), **V},
@@ -18,11 +18,12 @@ D = {
  'frame_house_2': {**S(12, 8.4, 9.2), **O(10000), 'max_mats': 8}, 'school': {**S(25, 46, 16), **O(12000), 'max_mats': 8}, 'gas_station': {**S(26, 20, 5.6), **O(9000), 'max_mats': 8}, 'factory': {**S(41, 25, 15), **O(12000), 'max_mats': 8},
  'church': {**S(27, 12.4, 24), **O(10000), 'max_mats': 8}, 'bus_shelter': {**S(1.7, 3.8, 2.6), **O(3000), 'max_mats': 5}, 'fishing_boat': {**S(10.6, 3.6, 5.2), **O(7000), 'max_mats': 8},
  'garage': {**S(6.6, 4.6, 4.1), **O(5000), 'max_mats': 8}, 'tavern': {**S(17.2, 8.4, 9), **O(10000), 'max_mats': 8}, 'sailboat': {**S(8.2, 2.7, 11.5), **O(6000), 'max_mats': 8},
- 'ranch_house': {**S(9, 12, 4.6), **O(4000), 'max_mats': 7}, 'cape_cod': {**S(11, 9, 6.6), **O(4000), 'max_mats': 7}, 'cottage': {**S(9, 8, 5), **O(4000), 'max_mats': 7},
+ 'ranch_house': {**S(9.9, 12, 4.7), **O(4000), 'max_mats': 7}, 'cape_cod': {**S(11, 9, 6.6), **O(4000), 'max_mats': 7}, 'cottage': {**S(9, 8, 5), **O(4000), 'max_mats': 7},
  'garage_two_car': {**S(7, 7, 4.2), **O(1000), 'max_mats': 6}, 'shed': {**S(4, 3, 2.9), **O(1000), 'max_mats': 5}, 'shop_single': {**S(18, 10, 5), **O(4000), 'max_mats': 7}, 'fuel_island': {**S(5, 1.2, 1.9), **O(1500)},
  'man': {**S(.34, .56, 1.8), **P}, 'woman': {**S(.34, .54, 1.76), **P},
+ 'man_2': {**S(.39, .56, 1.79), **P}, 'woman_2': {**S(.38, .54, 1.83), **P}, 'man_3': {**S(.45, .56, 1.77), **P}, 'man_4': {**S(.37, .62, 1.77), **P},
  'lighthouse': {**S(12, 8, 17), **O(12000), 'max_mats': 8}, 'pier_light': {**S(4, 4, 15), **O(8000), 'max_mats': 8}, 'bungalow': {**S(13, 8, 6.2), **O(10000), 'max_mats': 8}, 'two_flat': {**S(15, 7.6, 9.5), **O(10000), 'max_mats': 8}, 'storefront': {**S(18, 8, 8.5), **O(10000), 'max_mats': 8},
 }
 for n, d in D.items():
-    d['kind'] = 'vehicle' if n in 'sedan hatchback suv pickup van police city_bus school_bus semi streetcar bicycle'.split() else 'aircraft' if n in 'light_plane airliner helicopter'.split() else 'building' if n in 'ranch_house cape_cod cottage garage_two_car shed shop_single frame_house garage tavern church frame_house_2 school gas_station factory lighthouse pier_light bungalow two_flat storefront'.split() else 'person' if n in ('man', 'woman') else 'tree' if n in 'maple maple_bare spruce'.split() else 'street'
+    d['kind'] = 'vehicle' if n in 'sedan hatchback suv pickup van police city_bus school_bus semi streetcar bicycle'.split() else 'aircraft' if n in 'light_plane airliner helicopter'.split() else 'building' if n in 'ranch_house cape_cod cottage garage_two_car shed shop_single frame_house garage tavern church frame_house_2 school gas_station factory lighthouse pier_light bungalow two_flat storefront'.split() else 'person' if n in ('man', 'woman', 'man_2', 'woman_2', 'man_3', 'man_4') else 'tree' if n in 'maple maple_bare spruce'.split() else 'street'
 json.dump(D, open('specs.json', 'w'), indent=1)

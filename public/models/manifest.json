@@ -490,6 +490,170 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "man",
+      "file": "man.glb",
+      "kind": "person",
+      "size": [
+        0.56,
+        1.77,
+        0.33
+      ],
+      "triangles": 4880,
+      "nodes": [
+        "body",
+        "forearm_L",
+        "forearm_R",
+        "head",
+        "shin_L",
+        "shin_R",
+        "thigh_L",
+        "thigh_R",
+        "upper_arm_L",
+        "upper_arm_R"
+      ],
+      "lod": "man_lod.glb",
+      "lod_triangles": 678
+    },
+    {
+      "name": "woman",
+      "file": "woman.glb",
+      "kind": "person",
+      "size": [
+        0.51,
+        1.77,
+        0.35
+      ],
+      "triangles": 4776,
+      "nodes": [
+        "body",
+        "forearm_L",
+        "forearm_R",
+        "head",
+        "shin_L",
+        "shin_R",
+        "thigh_L",
+        "thigh_R",
+        "upper_arm_L",
+        "upper_arm_R"
+      ],
+      "lod": "woman_lod.glb",
+      "lod_triangles": 678
+    },
+    {
+      "name": "man_2",
+      "file": "man_2.glb",
+      "kind": "person",
+      "size": [
+        0.56,
+        1.77,
+        0.37
+      ],
+      "triangles": 4860,
+      "nodes": [
+        "body",
+        "forearm_L",
+        "forearm_R",
+        "head",
+        "shin_L",
+        "shin_R",
+        "thigh_L",
+        "thigh_R",
+        "upper_arm_L",
+        "upper_arm_R"
+      ],
+      "lod": "man_2_lod.glb",
+      "lod_triangles": 740
+    },
+    {
+      "name": "woman_2",
+      "file": "woman_2.glb",
+      "kind": "person",
+      "size": [
+        0.51,
+        1.83,
+        0.38
+      ],
+      "triangles": 4800,
+      "nodes": [
+        "body",
+        "forearm_L",
+        "forearm_R",
+        "head",
+        "shin_L",
+        "shin_R",
+        "thigh_L",
+        "thigh_R",
+        "upper_arm_L",
+        "upper_arm_R"
+      ],
+      "lod": "woman_2_lod.glb",
+      "lod_triangles": 760
+    },
+    {
+      "name": "man_3",
+      "file": "man_3.glb",
+      "kind": "person",
+      "size": [
+        0.56,
+        1.77,
+        0.47
+      ],
+      "triangles": 4988,
+      "nodes": [
+        "body",
+        "forearm_L",
+        "forearm_R",
+        "head",
+        "shin_L",
+        "shin_R",
+        "thigh_L",
+        "thigh_R",
+        "upper_arm_L",
+        "upper_arm_R"
+      ],
+      "lod": "man_3_lod.glb",
+      "lod_triangles": 714
+    },
+    {
+      "name": "man_4",
+      "file": "man_4.glb",
+      "kind": "person",
+      "size": [
+        0.6,
+        1.77,
+        0.37
+      ],
+      "triangles": 4868,
+      "nodes": [
+        "body",
+        "forearm_L",
+        "forearm_R",
+        "head",
+        "shin_L",
+        "shin_R",
+        "thigh_L",
+        "thigh_R",
+        "upper_arm_L",
+        "upper_arm_R"
+      ],
+      "lod": "man_4_lod.glb",
+      "lod_triangles": 714
+    },
+    {
+      "name": "ranch_house",
+      "file": "ranch_house.glb",
+      "kind": "building",
+      "size": [
+        12.02,
+        4.74,
+        10.06
+      ],
+      "triangles": 1422,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }

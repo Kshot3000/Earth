@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { lit, lamp, modelMaterial } from '../render/materials.js';
 import { DELIVERED } from '../render/furniture.js';
+import { personGeometry } from './people.js';
 import { FITS } from '../worker/buildings.js';
 
 const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -97,12 +98,14 @@ function fixedModel(scene, m) { // one mesh per material, nothing moves
   return { size: m.size, landmark: LANDMARK.test(m.name), kind: m.kind, parts: Object.entries(by).map(([n, p]) => ({ name: n, geo: mergeGeometries(p.geos), mat: m.kind === 'street' && n === 'glass' ? MAT.pane : modelMaterial(p.src, n, m.kind === 'building' && !LANDMARK.test(m.name)) })) };
 }
 export async function loadModels(base) {
-  const M = {}; for (const k of TRAFFIC) M[k] = loft(SHAPES[k]); M.plane = plane(); M.airliner = airliner(); M.bicycle = bicycle(); M.fixed = {};
+  const M = {}; for (const k of TRAFFIC) M[k] = loft(SHAPES[k]); M.plane = plane(); M.airliner = airliner(); M.bicycle = bicycle(); M.fixed = {}; M.people = {};
   const alias = { light_plane: 'plane', delivery_van: 'van', city_bus: 'bus', hatch: 'hatchback' };
   const USED = new Set([...Object.keys(FITS), ...Object.keys(DELIVERED)]); // the rest of the manifest is not downloaded
   try {
     const list = (await (await fetch(new URL('models/manifest.json', base))).json()).models, L = new GLTFLoader();
-    await Promise.all(list.map(async (m) => { const k = alias[m.name] || m.name; if (!(k in M)) { if (/building|street/.test(m.kind) && (USED.has(m.name) || LANDMARK.test(m.name))) try { M.fixed[m.name] = fixedModel((await L.loadAsync(new URL(`models/${m.file}`, base).href)).scene, m); } catch (e) { console.warn('model', m.name, e); } return; } try { const g = fromGLB((await L.loadAsync(new URL(`models/${m.file}`, base).href)).scene); if (!g.parts.paint) return; if (m.lod) { const l = fromGLB((await L.loadAsync(new URL(`models/${m.lod}`, base).href)).scene); g.lod = l; } if (SEAT[k]) g.seat = SEAT[k]; M[k] = g; } catch (e) { console.warn('model', m.name, e); } }));
+    await Promise.all(list.map(async (m) => {
+      if (m.kind === 'person') { try { const [near, far] = await Promise.all([m.file, m.lod || m.file].map(async (f) => personGeometry((await L.loadAsync(new URL(`models/${f}`, base).href)).scene))); M.people[m.name] = { near, far }; } catch (e) { console.warn('model', m.name, e); } return; }
+      const k = alias[m.name] || m.name; if (!(k in M)) { if (/building|street/.test(m.kind) && (USED.has(m.name) || LANDMARK.test(m.name))) try { M.fixed[m.name] = fixedModel((await L.loadAsync(new URL(`models/${m.file}`, base).href)).scene, m); } catch (e) { console.warn('model', m.name, e); } return; } try { const g = fromGLB((await L.loadAsync(new URL(`models/${m.file}`, base).href)).scene); if (!g.parts.paint) return; if (m.lod) { const l = fromGLB((await L.loadAsync(new URL(`models/${m.lod}`, base).href)).scene); g.lod = l; } if (SEAT[k]) g.seat = SEAT[k]; M[k] = g; } catch (e) { console.warn('model', m.name, e); } }));
   } catch (e) { console.warn('models', e); }
   return M;
 }
