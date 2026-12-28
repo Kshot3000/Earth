@@ -28,6 +28,7 @@ private:
 	void LookForRide();
 	void Ride(class AEarthVehicle* Vehicle);
 	class AEarthCity* City() const;
+	class AEarthStreets* Streets() const;
 
 	FEarthParts Body;
 	float SteppedOut = -1.f;

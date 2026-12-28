@@ -5,6 +5,7 @@
 #include "EarthCity.h"
 #include "EarthControls.h"
 #include "EarthGameMode.h"
+#include "EarthStreets.h"
 #include "EarthVehicle.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/StaticMesh.h"
@@ -53,6 +54,12 @@ AEarthCity* AEarthPlayer::City() const
 {
 	const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>();
 	return G ? G->City : nullptr;
+}
+
+AEarthStreets* AEarthPlayer::Streets() const
+{
+	const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>();
+	return G ? G->Streets : nullptr;
 }
 
 void AEarthPlayer::BeginPlay()
@@ -106,6 +113,7 @@ void AEarthPlayer::Tick(float Seconds)
 		const FVector Side = GetActorLocation() + GetActorRightVector() * 120.f - FVector(0, 0, HalfHeight);
 		if (AEarthVehicle* V = AEarthVehicle::Make(GetWorld(), TEXT("bicycle"), Side, GetActorRotation().Yaw, .3f)) Ride(V);
 	}
+	else if (C.bUse && !FEarthControls::Demo() && Streets() && Streets()->Talk(GetActorLocation())) Prompt.Empty();
 	else if (C.bUse && GetWorld()->GetTimeSeconds() > SteppedOut + .3f)
 	{
 		LookForRide();
@@ -142,7 +150,7 @@ void AEarthPlayer::LookForRide()
 		if (AEarthVehicle* V = Cast<AEarthVehicle>(O.GetActor()))
 		{
 			const float D = FVector::DistSquared(V->GetActorLocation(), GetActorLocation());
-			if (D < Best && !V->GetController()) { Best = D; NearVehicle = V; NearSet = nullptr; }
+			if (D < Best && !V->GetController() && !V->bTraffic) { Best = D; NearVehicle = V; NearSet = nullptr; }
 		}
 		else if (UInstancedStaticMeshComponent* Set = Cast<UInstancedStaticMeshComponent>(O.GetComponent()))
 		{
@@ -152,7 +160,8 @@ void AEarthPlayer::LookForRide()
 			if (D < Best) { Best = D; NearSet = Set; NearIndex = O.ItemIndex; NearVehicle = nullptr; }
 		}
 	}
-	if (NearVehicle.IsValid()) Prompt = NearVehicle->bBike ? TEXT("E  Ride this bike") : TEXT("E  Get in");
+	if (Streets() && Streets()->Someone(GetActorLocation())) Prompt = TEXT("E  Say hello");
+	else if (NearVehicle.IsValid()) Prompt = NearVehicle->bBike ? TEXT("E  Ride this bike") : TEXT("E  Get in");
 	else if (NearSet.IsValid()) Prompt = TEXT("E  Borrow this car");
 }
 
@@ -218,14 +227,5 @@ void AEarthPlayer::Animate(float Seconds)
 	const float Want = V < .15f ? 0 : V < 2.4f ? V / 1.9f : 1.f + FMath::Min(1.f, (V - 2.f) / 4.f);
 	Stride = FMath::FInterpTo(Stride, Want, Seconds, 9.f);
 	Phase = FMath::Fmod(Phase + Seconds * (V > 3.f ? 11.f : V * 4.3f), 2.f * PI);
-	const float Walk = FMath::Min(Stride, 1.f), Run = FMath::Clamp(Stride - 1.f, 0.f, 1.f);
-	for (int32 I = 0; I < 2; ++I)
-	{
-		const float P = Phase + (I ? PI : 0.f), S = FMath::Sin(P);
-		const TCHAR* Names[2][4] = { { TEXT("thigh_L"), TEXT("shin_L"), TEXT("upper_arm_L"), TEXT("forearm_L") }, { TEXT("thigh_R"), TEXT("shin_R"), TEXT("upper_arm_R"), TEXT("forearm_R") } };
-		Body.Swing(Names[I][0], -S * (.42f * Walk + .32f * Run));
-		Body.Swing(Names[I][1], FMath::Max(0.f, FMath::Sin(P - 1.1f)) * (.75f * Walk + .75f * Run) + .03f);
-		Body.Swing(Names[I][2], S * (.36f * Walk + .45f * Run));
-		Body.Swing(Names[I][3], -(.18f + .12f * Walk + 1.2f * Run));
-	}
+	Body.Walk(Phase, Stride);
 }

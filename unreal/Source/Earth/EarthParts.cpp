@@ -81,3 +81,22 @@ void FEarthParts::Swing(const TCHAR* Name, float Radians) const
 {
 	if (USceneComponent* C = Find(Name)) C->SetRelativeRotation(FQuat(FVector(1, 0, 0), -Radians));
 }
+
+void FEarthParts::Walk(float Phase, float Stride, bool bWave) const
+{
+	const float Slow = FMath::Min(Stride, 1.f), Fast = FMath::Clamp(Stride - 1.f, 0.f, 1.f);
+	for (int32 I = 0; I < 2; ++I)
+	{
+		const float P = Phase + (I ? PI : 0.f), S = FMath::Sin(P);
+		const TCHAR* Names[2][4] = { { TEXT("thigh_L"), TEXT("shin_L"), TEXT("upper_arm_L"), TEXT("forearm_L") }, { TEXT("thigh_R"), TEXT("shin_R"), TEXT("upper_arm_R"), TEXT("forearm_R") } };
+		Swing(Names[I][0], -S * (.42f * Slow + .32f * Fast));
+		Swing(Names[I][1], FMath::Max(0.f, FMath::Sin(P - 1.1f)) * (.75f * Slow + .75f * Fast) + .03f);
+		Swing(Names[I][2], S * (.36f * Slow + .45f * Fast));
+		Swing(Names[I][3], -(.18f + .12f * Slow + 1.2f * Fast));
+	}
+	if (bWave)
+	{
+		Swing(TEXT("upper_arm_R"), -1.9f);
+		Swing(TEXT("forearm_R"), -1.1f + .35f * FMath::Sin(Phase * 3.f));
+	}
+}

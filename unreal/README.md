@@ -14,6 +14,7 @@ bash scripts/city.sh           # bake 9 map tiles (docs/UNREAL.md)
 | `AEarthSky` | Light, sky, clouds and haze. `SetSun(elevation, bearing)` is for the clock and the weather. |
 | `AEarthPlayer` | Walks, runs, jumps, swims, and takes a parked car (E) or a bike (B). |
 | `AEarthVehicle` | Drives cars and bikes. |
+| `AEarthStreets` | Moving traffic that obeys signals and stop signs, people on the sidewalks, and the signals themselves. |
 | `AEarthWeather` | The real time and the live weather, handed to the sky. `-EarthHour=13.5` holds the clock, `-EarthClear` ignores the weather. |
 | `AEarthHUD` | Street name, weather, speed and key hints. |
 | `FEarthParts` | Builds a car or a person from `SM_<name>_<node>` meshes and `City/parts.json`. |

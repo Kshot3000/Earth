@@ -71,7 +71,7 @@ for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) {
     signals: rows(t.signals, 7, (a) => ({ at: P(a[0], a[1], a[2]), yaw: deg(a[3]), node: a[4], axis: a[5], arm: r1(a[6] * 100) })), stops: rows(t.stops, 4, (a) => ({ at: P(a[0], a[1], a[2]), yaw: deg(a[3]) })),
     parked: rows(t.cars, 5, (a) => ({ at: P(a[0], a[1], a[2]), yaw: deg(a[3]), pick: +a[4].toFixed(4) })), objects: t.misc.map((m) => ({ kind: m.kind, at: P(m.x, m.y, m.z), yaw: m.a ? deg(Math.atan2(m.a[0], m.a[1])) : 0 })),
     signs: t.signs.map((s) => ({ text: s.t, at: P(s.x, s.y, s.z), yaw: deg(Math.atan2(s.nx, s.nz)), width: r1(s.w * 100) })),
-    roads: t.edges.map((e) => ({ class: e.cls, name: e.name, width: r1(e.w * 100), oneway: e.one, kmh: e.speed, level: e.level, walk: e.walk, from: e.a, to: e.b, control: e.ctl, nodes: e.ids, line: line(e.pts) })),
+    roads: t.edges.map((e) => ({ class: e.cls, name: e.name, width: r1(e.w * 100), oneway: e.one, kmh: e.speed, level: e.level, walk: e.walk, from: e.a, to: e.b, control: e.ctl, back: e.back.map((v) => r1(v * 100)), nodes: e.ids, line: line(e.pts) })),
   };
   fs.writeFileSync(path.join(out, `${id}.json`), JSON.stringify(data)); tiles.push(id);
   for (const k of Object.keys(data)) if (Array.isArray(data[k]) && !['tile', 'origin'].includes(k)) count[k] = (count[k] || 0) + data[k].length; console.log(id, meshes.reduce((n, m) => n + m.idx.length / 3, 0), 'triangles');

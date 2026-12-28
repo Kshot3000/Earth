@@ -15,5 +15,7 @@ struct EARTH_API FEarthParts
 	USceneComponent* Find(const TCHAR* Name) const { USceneComponent* const* C = Nodes.Find(Name); return C ? *C : nullptr; }
 	/** Swing about the model's left-right axis. Positive moves what hangs below the pivot backwards, and rolls a wheel forwards. */
 	void Swing(const TCHAR* Name, float Radians) const;
+	/** Poses a person. Phase runs from 0 to two pi per two steps; Stride is 0 standing, 1 walking, 2 running. */
+	void Walk(float Phase, float Stride, bool bWave = false) const;
 	bool Has(const TCHAR* Name) const { return Nodes.Contains(Name); }
 };

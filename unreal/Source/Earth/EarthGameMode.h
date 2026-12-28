@@ -16,4 +16,5 @@ public:
 	UPROPERTY() TObjectPtr<class AEarthSky> Sky;
 	UPROPERTY() TObjectPtr<class AEarthCity> City;
 	UPROPERTY() TObjectPtr<class AEarthWeather> Weather;
+	UPROPERTY() TObjectPtr<class AEarthStreets> Streets;
 };

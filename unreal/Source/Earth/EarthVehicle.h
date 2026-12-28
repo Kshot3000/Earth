@@ -14,6 +14,8 @@ public:
 
 	/** Makes `Model` with its wheels on the ground at `Where`, facing `Yaw`. */
 	static AEarthVehicle* Make(UWorld* World, const FString& Model, const FVector& Where, float Yaw, float Paint);
+	/** For traffic: puts the car somewhere and turns its wheels to match. Degrees, radians, metres. */
+	void Glide(const FVector& Where, float Yaw, float Pitch, float Steering, float Metres);
 	float SpeedKmh() const { return Velocity.Size() * 3.6f; }
 
 	UPROPERTY() TObjectPtr<class AEarthPlayer> Driver;
@@ -22,12 +24,13 @@ public:
 	UPROPERTY() TObjectPtr<class USpringArmComponent> Arm;
 	UPROPERTY() TObjectPtr<class UCameraComponent> Camera;
 	float HalfWidth = 95.f;
-	bool bBike = false;
+	bool bBike = false, bTraffic = false;
 
 private:
 	void Setup(const FString& Model, float Paint);
 	void Look(const struct FEarthControls& C, float Seconds);
 	void Move(float Throttle, float Turn, bool bBrake, float Seconds);
+	void TurnWheels(float Metres);
 	float Floor(const FVector2D& At) const;
 
 	FEarthParts Parts;

@@ -65,6 +65,7 @@ void AEarthVehicle::Setup(const FString& Model, float Paint)
 	Arm->TargetArmLength = bBike ? 440.f : bBus ? 1360.f : 660.f;
 	Arm->SetRelativeLocation(FVector(0, 0, bBus ? 300.f : 150.f));
 	Height = GetActorLocation().Z;
+	Arm->SetComponentTickEnabled(false);   // only the car being driven needs its camera
 }
 
 /** What the wheels stand on: the highest still thing not far above the car. */
@@ -82,12 +83,14 @@ void AEarthVehicle::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
 	Seconds = FMath::Min(Seconds, .05f);
+	if (bTraffic) return;   // AEarthStreets moves it
 	APlayerController* PC = Cast<APlayerController>(GetController());
 	FEarthControls C;
 	if (PC) C = FEarthControls::Read(PC, Seconds);
 	else if (Velocity.IsNearlyZero(.05)) return;   // parked
 	Move(PC ? C.Forward : 0.f, C.Right, PC ? C.bBrake : true, Seconds);
 	if (!PC) return;
+	if (!Arm->IsComponentTickEnabled()) Arm->SetComponentTickEnabled(true);
 	Look(C, Seconds);
 	if (C.bUse && Driver && GetWorld()->GetTimeSeconds() > Boarded + .3f && FMath::Abs(SpeedKmh()) < 15.f) { Velocity = FVector2D::ZeroVector; Driver->StepOut(this); }
 }
@@ -161,13 +164,27 @@ void AEarthVehicle::Move(float Throttle, float Turn, bool bBrake, float Dt)
 	Roll = FMath::Lerp(Roll, bBike ? FMath::Clamp(Rate * Vf * 5.2f, -31.f, 31.f) : FMath::Clamp(-Rate * Vf * .34f, -3.4f, 3.4f), FMath::Min(1.f, Dt * 6.f));
 	Hull->SetRelativeRotation(FRotator(Tilt + (bBike ? 0.f : Squat), 0, Roll));
 
-	Spin += Vf * Dt;
+	TurnWheels(Vf * Dt);
+}
+
+void AEarthVehicle::TurnWheels(float Metres)
+{
+	Spin += Metres;
 	for (const TCHAR* Name : { TEXT("wheel_FL"), TEXT("wheel_FR"), TEXT("wheel_RL"), TEXT("wheel_RR") }) if (USceneComponent* W = Parts.Find(Name))
 	{
 		const float R = FMath::Max(.2f, W->GetRelativeLocation().Z / 100.f);
 		const FQuat Rolling(FVector(1, 0, 0), -FMath::Fmod(Spin / R, 2.f * PI)), Turned(FVector(0, 0, 1), Name[6] == TEXT('F') ? Steer : 0.f);
 		W->SetRelativeRotation(Turned * Rolling);
 	}
+}
+
+void AEarthVehicle::Glide(const FVector& Where, float Yaw, float Pitch, float Steering, float Metres)
+{
+	SetActorLocationAndRotation(Where, FRotator(0, Yaw, 0));
+	Hull->SetRelativeRotation(FRotator(Pitch, 0, 0));
+	Height = Where.Z;
+	Steer = Steering;
+	TurnWheels(Metres);
 }
 
 void AEarthVehicle::Look(const FEarthControls& C, float Seconds)

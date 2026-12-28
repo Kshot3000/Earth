@@ -4,6 +4,7 @@
 #include "EarthGameMode.h"
 #include "EarthPlayer.h"
 #include "EarthShots.h"
+#include "EarthStreets.h"
 #include "EarthVehicle.h"
 #include "EarthWeather.h"
 #include "Engine/Canvas.h"
@@ -51,12 +52,14 @@ void AEarthHUD::DrawHUD()
 	{
 		Next = GetWorld()->GetTimeSeconds() + .5f;
 		Here = Street();
+		const AEarthGameMode* Mode = GetWorld()->GetAuthGameMode<AEarthGameMode>();
 		if (FEarthControls::Demo())
-			if (const APawn* P = GetOwningPawn()) UE_LOG(LogEarthHUD, Display, TEXT("EARTHLOG demo %.1f s: %s at %s, %.1f m/s, on %s"), GetWorld()->GetTimeSeconds(), *P->GetClass()->GetName(), *P->GetActorLocation().ToCompactString(), Cast<AEarthVehicle>(P) ? Cast<AEarthVehicle>(P)->SpeedKmh() / 3.6f : P->GetVelocity().Size() / 100.f, *Here);
+			if (const APawn* P = GetOwningPawn()) UE_LOG(LogEarthHUD, Display, TEXT("EARTHLOG demo %.1f s: %s at %s, %.1f m/s, on %s, %d cars and %d people about"), GetWorld()->GetTimeSeconds(), *P->GetClass()->GetName(), *P->GetActorLocation().ToCompactString(), Cast<AEarthVehicle>(P) ? Cast<AEarthVehicle>(P)->SpeedKmh() / 3.6f : P->GetVelocity().Size() / 100.f, *Here, Mode && Mode->Streets ? Mode->Streets->CarCount() : 0, Mode && Mode->Streets ? Mode->Streets->PeopleCount() : 0);
 	}
 	Put(Here, 32 * S, 28 * S, 1.6f * S, FLinearColor::White);
 	const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>();
 	if (G && G->Weather) Put(G->Weather->Line(), W - 32 * S, 28 * S, 1.3f * S, FLinearColor::White, 1);
+	if (G && G->Streets) Put(G->Streets->Saying(), W / 2, H - 200 * S, 1.4f * S, FLinearColor(1.f, .93f, .75f), .5f);
 	if (const AEarthVehicle* V = Cast<AEarthVehicle>(GetOwningPawn()))
 	{
 		Put(FString::Printf(TEXT("%.0f mph"), V->SpeedKmh() * .621f), W - 32 * S, H - 80 * S, 2.2f * S, FLinearColor::White, 1);

@@ -4,6 +4,7 @@
 #include "EarthPlayer.h"
 #include "EarthShots.h"
 #include "EarthSky.h"
+#include "EarthStreets.h"
 #include "EarthWeather.h"
 #include "Engine/World.h"
 #include "GameFramework/DefaultPawn.h"
@@ -22,6 +23,7 @@ void AEarthGameMode::InitGame(const FString& MapName, const FString& Options, FS
 	Weather = GetWorld()->SpawnActor<AEarthWeather>();
 	City = GetWorld()->SpawnActor<AEarthCity>();
 	City->Load();   // Before the player arrives, so that there is ground to stand on.
+	Streets = GetWorld()->SpawnActor<AEarthStreets>();
 }
 
 void AEarthGameMode::StartPlay()
