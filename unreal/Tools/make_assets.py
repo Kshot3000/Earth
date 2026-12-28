@@ -140,6 +140,8 @@ def materials():
                      + [("Pick", lambda m, y: expr(m, unreal.MaterialExpressionPerInstanceCustomData, -900, y, data_index=0, const_default_value=-1.0), ""),
                         ("Own", lambda m, y: expr(m, unreal.MaterialExpressionScalarParameter, -900, y, parameter_name="OwnPaint", default_value=0.0, use_custom_primitive_data=True, primitive_data_index=0), "")], emissive=True)   # Pick: per copy. Own: SetCustomPrimitiveDataFloat(0).
 
+    rain()
+
     # One instance for every material name in the models. M_ is for things that stand still, V_ for cars, aircraft and people.
     seen = {}
     for m in manifest():
@@ -159,6 +161,20 @@ def materials():
             MEL.set_material_instance_scalar_parameter_value(i, k, float(v))
         MEL.update_material_instance(i)
         EAL.save_loaded_asset(i)
+
+
+def rain():
+    """Rain and snow in the air: see-through, and lit by whatever is round it, so it shows by day and under street lamps."""
+    mat = asset("M_Rain", MAT, unreal.Material, unreal.MaterialFactoryNew())
+    MEL.delete_all_material_expressions(mat)
+    mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    mat.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+    for make, prop in ((colour("Color"), MP.MP_BASE_COLOR), (scalar("Opacity", .5), MP.MP_OPACITY), (scalar("Roughness", .7), MP.MP_ROUGHNESS)):
+        if not MEL.connect_material_property(make(mat, 0), "", prop):
+            raise RuntimeError("M_Rain: could not connect")
+    MEL.set_material_usage(mat, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
+    MEL.recompile_material(mat)
+    EAL.save_loaded_asset(mat)
 
 
 def manifest(): return json.load(open(MODELS + "/manifest.json"))["models"]

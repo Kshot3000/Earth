@@ -190,6 +190,11 @@ void AEarthVehicle::Move(float Throttle, float Turn, bool bBrake, float Dt)
 	if (Driver) Q.AddIgnoredActor(Driver);
 	const FCollisionShape Shape = Box->GetCollisionShape();
 	const FVector Mid(0, 0, Box->GetRelativeLocation().Z);
+	auto Lean = [&](const FHitResult& Hit, const FVector2D& Away)
+	{
+		AEarthVehicle* Other = Cast<AEarthVehicle>(Hit.GetActor());
+		if (Other && Driver && !Other->Driver && FMath::Abs(Throttle) > .1f) Other->Shove(Away * 1.6);
+	};
 	for (int32 I = 0; I < 3 && !Step.IsNearlyZero(.01); ++I)
 	{
 		FHitResult H;
@@ -198,12 +203,14 @@ void AEarthVehicle::Move(float Throttle, float Turn, bool bBrake, float Dt)
 		{
 			const FVector Out = FVector(H.Normal.X, H.Normal.Y, 0).GetSafeNormal();
 			if (Out.IsZero() || FMath::Abs(H.Normal.Z) > .6f) { Spot += Step; break; }   // no side to leave by: let it drive on
+			Lean(H, -FVector2D(Out));
 			Spot += Out * FMath::Min(H.PenetrationDepth + 1.f, 40.f);
 			continue;
 		}
 		if (H.ImpactNormal.Z > .6f) { Spot += Step; break; }   // a slope, not a wall: the wheels deal with it
 		const FVector2D N = FVector2D(H.ImpactNormal.X, H.ImpactNormal.Y).GetSafeNormal();
 		if (N.IsZero()) break;
+		Lean(H, -N);
 		Spot += Step * FMath::Max(0.f, H.Time - .01f);
 		const float Into = Velocity | N;
 		if (Into < 0) { Velocity -= N * Into * 1.25f; Velocity *= .96f; Vf = Velocity | Ahead; }

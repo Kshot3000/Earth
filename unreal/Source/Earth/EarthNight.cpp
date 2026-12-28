@@ -98,6 +98,6 @@ void AEarthNight::Tick(float Seconds)
 			Lights[I]->SetWorldLocation(Lamps[Holds[I]]);
 		}
 		Lights[I]->SetVisibility(Holds[I] != INDEX_NONE);
-		Lights[I]->SetIntensity(9000.f * Dark);
+		Lights[I]->SetIntensity(2600.f * Dark);
 	}
 }

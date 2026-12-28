@@ -414,13 +414,19 @@ void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)
 		float Top = R.Kmh > 0 ? R.Kmh / 3.6f : R.Width > 9 ? 13.5f : 10.5f, Gap = 60, Ahead = Top;
 		if (C.S < C.Turn) Top = FMath::Min(Top, 5.5f);
 
+		bool bCrossed = false, bRoomBehind = true;
+		C.Free -= Dt;
 		for (const FCar& O : Cars) if (&O != &C)
 		{
 			const FVector2D D = O.Spot - C.Spot;
 			const float A = D | F, Side = FMath::Abs(CrossOf(F, D)), Same = FMath::Cos(FMath::DegreesToRadians(O.Yaw - C.Yaw));
-			if (A < .5f || A > 45) continue;
-			if (Side < (Same > .5f ? 1.5f : 1.9f) && (Same > -.4f || (A < 7 && Side < 1.2f)) && A - C.Half - O.Half < Gap) { Gap = A - C.Half - O.Half; Ahead = O.V * FMath::Max(0.f, Same); }
+			if (A < 0 && A > -C.Half - O.Half - 4.f && Side < 1.9f) bRoomBehind = false;
+			if (A < .5f || A > 45 || (Same < .5f && C.Free > 0)) continue;
+			if (Side < (Same > .5f ? 1.5f : 1.9f) && (Same > -.4f || (A < 7 && Side < 1.2f)) && A - C.Half - O.Half < Gap) { Gap = A - C.Half - O.Half; Ahead = O.V * FMath::Max(0.f, Same); bCrossed = Same < .5f; }
 		}
+		// Two cars that wait for each other would stand there for ever: after a while one of them goes.
+		C.Jam = bCrossed && C.V < .2f ? C.Jam + Dt : 0.f;
+		if (C.Jam > 4.f + C.Street % 4) { C.Jam = 0; C.Free = 3.f; }
 		auto StopFor = [&](const FVector2D& Spot, float Size, float Moving = 0)
 		{
 			const FVector2D D = Spot - C.Spot;
@@ -431,10 +437,12 @@ void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)
 		const float Before = Gap;
 		if (FMath::Abs(MyZ - C.Z) < 400) StopFor(Me, bDriving ? 2.f : .6f, C.Goal - C.Shift);
 		C.Held = bDriving && C.Reverse <= 0 && Gap < Before && C.V < .4f ? C.Held + Dt : 0.f;
-		if (C.Held > 2.f)
+		// Behind somebody who queues they wait longer than nose to nose.
+		const bool bSameWay = bDriving && (WayOf(Pawn->GetActorRotation().Yaw) | F) > .5;
+		if (C.Held > (bSameWay ? 9.f : 2.f))
 		{
 			const FVector2D D = Me - C.Spot;
-			C.Held = 0; C.Reverse = 3.5f; C.Aside = 9.f;
+			C.Held = 0; C.Reverse = bRoomBehind ? 3.5f : 0.f; C.Aside = 9.f;
 			C.Goal = CrossOf(F, D) > 0 ? -3.4f : 3.4f;
 		}
 		if ((C.Aside -= Dt) <= 0) C.Goal = 0;
@@ -464,6 +472,15 @@ void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)
 		if (C.Reverse > 0) { C.V = 0; C.Reverse -= 1.6f * Dt; C.S = FMath::Max(0.f, C.S - 1.6f * Dt); }
 		C.Shift = FMath::FInterpConstantTo(C.Shift, C.Goal, Dt, .2f + C.V * .45f);
 		C.S += C.V * Dt;
+		if (Body->PushFor > 0)
+		{
+			const FVector2D By = Body->Pushed * Dt;
+			Body->PushFor -= Dt;
+			C.V = C.Held = C.Reverse = 0;
+			C.S = FMath::Clamp(C.S + float(By | F), 0.f, float(C.Along.Last()));
+			C.Shift = FMath::Clamp(C.Shift + float(CrossOf(F, By)), -5.f, 5.f);
+			C.Goal = C.Shift; C.Aside = 5;
+		}
 		if (C.S >= C.Along.Last() && !NextStreet(C))
 		{
 			C.S = C.Along.Last(); C.V = 0;
