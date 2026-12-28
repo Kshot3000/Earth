@@ -160,6 +160,7 @@ function lighthouse(m, x, y, z) {
 /** Which delivered building model fits this footprint, if any. The size on the map decides, stretched only a little. `lo`/`hi` limit the stretch, `h` the mapped height, `fill` how much of its box the footprint covers. */
 export const FITS = {
   bungalow: { kinds: ['house'], h: [0, 5.4] }, two_flat: { kinds: ['house', 'apartment'], h: [5.4, 11] }, frame_house: { kinds: ['house'], h: [5.4, 11] }, frame_house_2: { kinds: ['house'], h: [5.4, 11] },
+  ranch_house: { kinds: ['house'], h: [0, 5.4] }, cape_cod: { kinds: ['house'], h: [0, 5.4] },
   garage: { kinds: ['garage'], lo: 0.8, hi: 1.25, h: [0, 6] }, storefront: { kinds: ['retail'], h: [0, 11] }, tavern: { kinds: ['retail', 'apartment'], lo: 0.75, hi: 1.3, fill: 0.78, slope: 0.8, corner: true },
   church: { kinds: ['church'], lo: 0.72, hi: 1.6, fill: 0.62, slope: 0.8 }, school: { kinds: ['school'], lo: 0.7, hi: 1.4, fill: 0.72, slope: 0.8 }, factory: { kinds: ['industrial'], lo: 0.72, hi: 1.4, fill: 0.8, slope: 0.8 },
 };

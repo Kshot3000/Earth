@@ -22,7 +22,9 @@ function body() {
   return mergeGeometries(g);
 }
 const SKIN = ['#f0cdb4', '#e0ac88', '#bd8a6c', '#93664e', '#674738', '#432f27'], HAIR = ['#1a1512', '#33241a', '#5b3d26', '#8a6a44', '#8f8a84', '#3b2f2a'], TOP = ['#2b3a4d', '#5a1f24', '#2f4a3a', '#3b3b3f', '#7a7468', '#8a4b2a', '#1e1f22', '#51607a', '#a09a8c', '#6b2f4a'], LEG = ['#1f2530', '#2c3340', '#3a3630', '#17181a', '#4b4a48', '#39465a'];
-export function look(r) { const p = (a) => a[Math.floor(r() * a.length)]; return { skin: p(SKIN), hair: p(HAIR), top: p(TOP), leg: p(LEG), h: 0.92 + r() * 0.1, woman: r() < 0.5 }; }
+// the plainer two turn up more often
+const KINDS = ['man', 'man', 'woman', 'woman', 'woman', 'man_2', 'woman_2', 'woman_2', 'man_3', 'man_4'], COAT = /_2$/; // long coats need short steps
+export function look(r) { const p = (a) => a[Math.floor(r() * a.length)]; return { skin: p(SKIN), hair: p(HAIR), top: p(TOP), leg: p(LEG), h: 0.92 + r() * 0.1, kind: p(KINDS) }; }
 
 /** The body material and the one for its shadow. `detailed` people bring their own face and zip. */
 function materials(detailed) {
@@ -55,20 +57,21 @@ export function personGeometry(scene) {
 
 const FAR = 22; // from here on the light copy does
 export class Crowd {
-  /** `people` holds { man, woman }, each { near, far } geometry; without them everyone gets the built-in body. */
+  /** `people` holds one entry per name in KINDS, each { near, far } geometry; without them everyone gets the built-in body. */
   constructor(scene, people = {}, max = 90) {
     this.max = max; this.sets = {}; const make = (g, { mat, depth }) => {
       const a = {}; for (const [k, n] of [['iPose', 4], ['iSkin', 3], ['iHair', 3], ['iTop', 3], ['iLeg', 3]]) { const at = new THREE.InstancedBufferAttribute(new Float32Array(max * n), n); at.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, at); a[k] = at; }
       const mesh = new THREE.InstancedMesh(g, mat, max); mesh.customDepthMaterial = depth; mesh.castShadow = true; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.count = 0; scene.add(mesh); return { mesh, a, n: 0 };
     };
-    const fine = materials(true); for (const k of ['man', 'woman']) if (people[k]) this.sets[k] = { near: make(people[k].near, fine), far: make(people[k].far, fine) };
+    const fine = materials(true); for (const k of new Set(KINDS)) if (people[k]) this.sets[k] = { near: make(people[k].near, fine), far: make(people[k].far, fine) };
     if (!this.sets.man || !this.sets.woman) { const s = make(body(), materials(false)); for (const k of ['man', 'woman']) this.sets[k] ||= { near: s, far: s }; }
+    for (const k of new Set(KINDS)) this.sets[k] ||= this.sets[/^w/.test(k) ? 'woman' : 'man'];
     this.all = [...new Set(Object.values(this.sets).flatMap((s) => [s.near, s.far]))]; this.c = new THREE.Color(); this.M = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.s = new THREE.Vector3();
   }
   begin(cam) { this.cam = cam; for (const s of this.all) s.n = 0; }
   add(x, y, z, heading, L, phase, stride, action = 0, lean = 0) {
-    const kind = this.sets[L.woman ? 'woman' : 'man'], s = Math.hypot(x - this.cam.x, y - this.cam.y, z - this.cam.z) > FAR ? kind.far : kind.near, i = s.n; if (i >= this.max) return; s.n++;
-    this.M.compose(this.v.set(x, y, z), this.q.setFromAxisAngle(UP, heading), this.s.setScalar(L.h * (L.woman ? 0.95 : 1))); s.mesh.setMatrixAt(i, this.M); s.a.iPose.setXYZW(i, phase, stride, action, lean);
+    const woman = /^w/.test(L.kind || ''), coat = COAT.test(L.kind || ''), kind = this.sets[coat && (stride > 1 || action > 1) ? (woman ? 'woman' : 'man') : L.kind || 'man'], s = Math.hypot(x - this.cam.x, y - this.cam.y, z - this.cam.z) > FAR ? kind.far : kind.near, i = s.n; if (i >= this.max) return; s.n++;
+    this.M.compose(this.v.set(x, y, z), this.q.setFromAxisAngle(UP, heading), this.s.setScalar(L.h * (woman ? 0.95 : 1))); s.mesh.setMatrixAt(i, this.M); s.a.iPose.setXYZW(i, phase, coat ? Math.min(stride, 0.6) : stride, action, lean);
     for (const [k, c] of [['iSkin', L.skin], ['iHair', L.hair], ['iTop', L.top], ['iLeg', L.leg]]) { this.c.set(c); s.a[k].setXYZ(i, this.c.r, this.c.g, this.c.b); }
   }
   end() { for (const { mesh, a, n } of this.all) { mesh.count = n; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true; for (const k of Object.values(a)) k.needsUpdate = true; } }

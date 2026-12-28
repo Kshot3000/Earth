@@ -39,7 +39,11 @@ export class World {
   /** Once the player is moving about, new map pieces take turns, one step per frame, so none of them holds up the picture. */
   turn() {
     if (!this.centreReady) return Promise.resolve();
-    return (this.queue = (this.queue || Promise.resolve()).then(() => new Promise((res) => { const late = setTimeout(res, 100); requestAnimationFrame(() => { clearTimeout(late); res(); }); })));
+    return new Promise((res) => { (this.queue ||= []).push(res); if (this.queue.length === 1) this.nextTurn(performance.now()); });
+  }
+  nextTurn(t0) { // where frames are slow, more steps go into each, so the map still keeps up with a car
+    let done = false; const go = () => { if (done) return; done = true; const t = performance.now(), n = Math.min(4, Math.max(1, Math.round((t - t0) / 16))); for (const res of this.queue.splice(0, n)) res(); if (this.queue.length) this.nextTurn(t); };
+    requestAnimationFrame(go); setTimeout(go, 100);
   }
   /** Adds a mesh and draws it once even off screen, so its data reaches the graphics card now and not when the player turns. */
   place(t, m) { m.frustumCulled = false; m.onAfterRender = () => { m.frustumCulled = true; m.onAfterRender = () => {}; }; t.group.add(m); m.updateMatrixWorld(); }
@@ -104,7 +108,7 @@ export class World {
   async photo(tx, ty, z, dz, done) {
     const n = 2 ** dz, c = document.createElement('canvas'); c.width = c.height = 256 * n; const g = c.getContext('2d'); let ok = 0;
     await Promise.all(Array.from({ length: n * n }, async (_, i) => { try { const r = await fetch(`${PHOTO}/${z + dz}/${ty * n + ((i / n) | 0)}/${tx * n + (i % n)}`); if (!r.ok) return; const b = await createImageBitmap(await r.blob()); g.drawImage(b, (i % n) * 256, ((i / n) | 0) * 256); ok++; } catch { /* the drawn ground stays */ } }));
-    if (ok < n * n) return; const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; done(t);
+    if (ok < n * n) return; const image = await createImageBitmap(c); await this.turn(); const t = new THREE.Texture(image); t.needsUpdate = true; t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; done(t);
   }
   drop(k) { const t = this.tiles.get(k); this.tiles.delete(k); if (!t) return; this.offTile?.(t); this.scene.remove(t.group); t.group.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.userData.own) { o.material.map.dispose(); o.material.dispose(); } }); t.flat?.forEach((m) => { this.flat.remove(m); m.geometry.dispose(); }); t.tex?.dispose(); t.photo?.dispose(); t.ground?.dispose(); t.wall?.dispose(); t.swapWall?.dispose(); }
   dropFar(k) { const t = this.far.get(k); this.far.delete(k); if (!t) return; this.scene.remove(t.group); t.group.traverse((o) => o.geometry?.dispose()); t.tex?.dispose(); t.photo?.dispose(); t.ground?.dispose(); }
