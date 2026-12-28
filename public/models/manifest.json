@@ -1122,6 +1122,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "playground_set",
+      "file": "playground_set.glb",
+      "kind": "street",
+      "size": [
+        5.87,
+        3.41,
+        6.89
+      ],
+      "triangles": 1896,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
