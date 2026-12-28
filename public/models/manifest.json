@@ -490,6 +490,56 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "man",
+      "file": "man.glb",
+      "kind": "person",
+      "size": [
+        0.56,
+        1.8,
+        0.33
+      ],
+      "triangles": 4940,
+      "nodes": [
+        "body",
+        "forearm_L",
+        "forearm_R",
+        "head",
+        "shin_L",
+        "shin_R",
+        "thigh_L",
+        "thigh_R",
+        "upper_arm_L",
+        "upper_arm_R"
+      ],
+      "lod": "man_lod.glb",
+      "lod_triangles": 658
+    },
+    {
+      "name": "woman",
+      "file": "woman.glb",
+      "kind": "person",
+      "size": [
+        0.51,
+        1.8,
+        0.35
+      ],
+      "triangles": 4796,
+      "nodes": [
+        "body",
+        "forearm_L",
+        "forearm_R",
+        "head",
+        "shin_L",
+        "shin_R",
+        "thigh_L",
+        "thigh_R",
+        "upper_arm_L",
+        "upper_arm_R"
+      ],
+      "lod": "woman_lod.glb",
+      "lod_triangles": 658
     }
   ]
 }
