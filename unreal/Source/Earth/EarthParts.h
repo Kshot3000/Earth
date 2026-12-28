@@ -9,6 +9,7 @@ struct EARTH_API FEarthParts
 {
 	FVector Size = FVector(180, 450, 150);   // across, along, up
 	TMap<FString, USceneComponent*> Nodes;   // owned by the actor
+	bool bFine = true;                       // false: far away, drawn in one piece
 
 	/** Makes the parts of `Model` under `Parent`. Paint, 0 to 1, goes to custom primitive data 0. */
 	static FEarthParts Build(AActor* Owner, USceneComponent* Parent, const FString& Model, float Paint = 0);
@@ -19,5 +20,12 @@ struct EARTH_API FEarthParts
 	void Swing(const TCHAR* Name, float Radians) const;
 	/** Poses a person. Phase runs from 0 to two pi per two steps; Stride is 0 standing, 1 walking, 2 running. */
 	void Walk(float Phase, float Stride, bool bWave = false) const;
+	/** Beyond Limit metres the parts make way for one mesh in one piece. Ten moving parts for each person cost far more than one. */
+	void Seen(float Metres, float Limit);
 	bool Has(const TCHAR* Name) const { return Nodes.Contains(Name); }
+
+private:
+	class UStaticMeshComponent* Whole = nullptr;
+	FString Kind;
+	float Colour = 0;
 };

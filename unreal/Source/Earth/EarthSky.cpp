@@ -75,10 +75,16 @@ void AEarthSky::SetSun(float Elevation, float Bearing)
 	// X is east and Y is south, so a bearing of 0 (north) is yaw -90. Light travels away from the sun.
 	Sun->SetWorldRotation(FRotator(-Elevation, Bearing - 90.f + 180.f, 0));
 	// The atmosphere reddens and dims a low sun by itself. Thick cloud takes most of the direct light.
-	const float Up = FMath::Clamp((Elevation + 1.f) / 2.f, 0.f, 1.f), Through = FMath::Lerp(1.f, .025f, Grey());
+	const float Up = FMath::Clamp((Elevation + 1.f) / 2.f, 0.f, 1.f), Through = FMath::Lerp(1.f, .015f, Grey());
 	Sun->SetIntensity(75000.f * Up * Through);
 	// The eye does not open wide by day, or a wall in the sun turns into a white patch.
 	Post->Settings.AutoExposureMinBrightness = FMath::Lerp(FMath::Lerp(-.5f, 1.3f, Grey()), FMath::Lerp(11.4f, 7.5f, Grey()), FMath::Clamp((Elevation + 4.f) / 14.f, 0.f, 1.f));
+	// A grey day is not a bright one, and its colours are deeper than the plain light of the sky leaves them.
+	const float Dull = Grey() * Up;
+	Post->Settings.bOverride_AutoExposureBias = Post->Settings.bOverride_ColorSaturation = Post->Settings.bOverride_ColorContrast = true;
+	Post->Settings.AutoExposureBias = FMath::Lerp(1.f, .35f, Dull);
+	Post->Settings.ColorSaturation = FVector4(1, 1, 1, FMath::Lerp(1.05f, 1.22f, Dull));
+	Post->Settings.ColorContrast = FVector4(1, 1, 1, FMath::Lerp(1.f, 1.08f, Dull));
 	// The game opens with eyes already used to the light. After that they take their time.
 	const float Quick = !GetWorld() || GetWorld()->GetTimeSeconds() < 5.f ? 100.f : 0.f;
 	Post->Settings.bOverride_AutoExposureSpeedUp = Post->Settings.bOverride_AutoExposureSpeedDown = true;

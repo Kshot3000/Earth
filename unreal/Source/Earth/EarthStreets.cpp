@@ -42,7 +42,7 @@ void AEarthStreets::BeginPlay()
 	Super::BeginPlay();
 	if (const TSharedPtr<FJsonObject> City = ReadCityFile(TEXT("city.json"))) for (const auto& T : City->GetArrayField(TEXT("tiles"))) ReadTile(T->AsString() + TEXT(".json"));
 	MakeSignals();
-	for (const TCHAR* Name : { TEXT("sedan"), TEXT("suv"), TEXT("pickup"), TEXT("hatchback"), TEXT("van"), TEXT("police"), TEXT("semi"), TEXT("city_bus"), TEXT("bicycle"), TEXT("man"), TEXT("woman"), TEXT("man_2"), TEXT("woman_2"), TEXT("man_3"), TEXT("man_4") }) FEarthParts::Load(Name, Ready);
+	for (const TCHAR* Name : { TEXT("sedan"), TEXT("suv"), TEXT("pickup"), TEXT("hatchback"), TEXT("van"), TEXT("police"), TEXT("semi"), TEXT("ambulance"), TEXT("fire_engine"), TEXT("box_truck"), TEXT("motorcycle"), TEXT("city_bus"), TEXT("bicycle"), TEXT("man"), TEXT("woman"), TEXT("man_2"), TEXT("woman_2"), TEXT("man_3"), TEXT("man_4") }) FEarthParts::Load(Name, Ready);
 }
 
 // ---------------------------------------------------------------- the map
@@ -293,13 +293,14 @@ void AEarthStreets::AddCar(const FVector2D& Me, float Min)
 	const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>();
 	C.Z = G && G->City ? G->City->GroundAt(C.Spot * 100.0) : 0;
 	C.Z0 = C.Z1 = C.Z;
-	static const TArray<TPair<const TCHAR*, float>> Mix = { { TEXT("sedan"), .30f }, { TEXT("suv"), .61f }, { TEXT("pickup"), .78f }, { TEXT("hatchback"), .90f }, { TEXT("van"), .955f }, { TEXT("police"), .97f }, { TEXT("city_bus"), .985f }, { TEXT("semi"), 1.f } };
+	static const TArray<TPair<const TCHAR*, float>> Mix = { { TEXT("sedan"), .30f }, { TEXT("suv"), .61f }, { TEXT("pickup"), .78f }, { TEXT("hatchback"), .90f }, { TEXT("van"), .93f }, { TEXT("box_truck"), .957f }, { TEXT("police"), .97f }, { TEXT("ambulance"), .976f }, { TEXT("fire_engine"), .98f }, { TEXT("city_bus"), .99f }, { TEXT("semi"), 1.f } };
 	const float Pick = FMath::FRand();
 	FString Kind = TEXT("sedan");
 	for (const TPair<const TCHAR*, float>& M : Mix) if (Pick <= M.Value) { Kind = M.Key; break; }
-	if (R.Width < 9 && (Kind == TEXT("semi") || Kind == TEXT("city_bus"))) Kind = TEXT("suv");   // big ones keep to the main streets
-	const bool bWhite = Kind == TEXT("police") || (Kind == TEXT("van") && FMath::RandBool());
-	AEarthVehicle* V = AEarthVehicle::Make(GetWorld(), Kind, FVector(C.Spot * 100.0, C.Z), C.Yaw, bWhite ? .05f : FMath::FRand());
+	if (R.Width < 9 && (Kind == TEXT("semi") || Kind == TEXT("city_bus") || Kind == TEXT("fire_engine") || Kind == TEXT("box_truck"))) Kind = TEXT("suv");   // big ones keep to the main streets
+	const bool bWhite = Kind == TEXT("police") || Kind == TEXT("ambulance") || ((Kind == TEXT("van") || Kind == TEXT("box_truck")) && FMath::RandBool());
+	const float Paint = bWhite ? .05f : Kind == TEXT("fire_engine") ? .65f : FMath::FRand();   // places in the list of car colours in Earth.ush
+	AEarthVehicle* V = AEarthVehicle::Make(GetWorld(), Kind, FVector(C.Spot * 100.0, C.Z), C.Yaw, Paint);
 	if (!V) return;
 	V->bTraffic = true;
 	C.Half = V->Box->GetUnscaledBoxExtent().X / 100.f;
@@ -524,6 +525,7 @@ void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)
 		C.Z = FMath::Lerp(C.Z, (C.Z0 + C.Z1) / 2, FMath::Min(1.f, Dt * 12));
 		Body->Shine(bDark && FVector2D::Distance(C.Spot, Me) < 130);
 		Body->Rolling = C.V;
+		Body->Seen(FVector2D::Distance(C.Spot, Me));
 		Body->Glide(FVector(C.Spot * 100.0, C.Z), C.Yaw, C.Pitch, C.Steer, (C.Reverse > 0 ? -1.6f : C.V) * Dt);
 	}
 	for (int32 I = Cars.Num() - 1; I >= 0; --I) if (Cars[I].bGone) { if (AEarthVehicle* V = Cars[I].Body.Get()) V->Destroy(); Cars.RemoveAtSwap(I); }
@@ -618,6 +620,7 @@ void AEarthStreets::MovePeople(float Dt, const FVector2D& Me)
 		W.Phase = FMath::Fmod(W.Phase + Dt * (W.Chat > 0 ? 2.5f : Stride > 1.4f ? 10.5f : 4.4f * W.V), 2 * PI);
 		W.Z = FMath::Lerp(W.Z, Floor(W.Spot, W.Z), FMath::Min(1.f, Dt * 14));
 		A->SetActorLocationAndRotation(FVector(W.Spot * 100.0, W.Z), FRotator(0, W.Yaw, 0));
+		W.Body.Seen(FVector2D::Distance(W.Spot, Me), 55.f);
 		W.Body.Walk(W.Phase, W.Stride, W.Chat > 2.5f);
 	}
 }

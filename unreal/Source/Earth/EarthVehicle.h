@@ -29,7 +29,9 @@ public:
 	UPROPERTY() TObjectPtr<class USpringArmComponent> Arm;
 	UPROPERTY() TObjectPtr<class UCameraComponent> Camera;
 	float HalfWidth = 95.f;
-	bool bBike = false, bTraffic = false;
+	bool bBike = false, bMotor = false, bTraffic = false;   // bMotor: a bike with an engine
+	/** For traffic: how far the player is, in metres. */
+	void Seen(float Metres) { Parts.Seen(Metres, 60.f); }
 	/** Somebody leans on this car with theirs: it gives way slowly, so nobody can be boxed in for good. Metres a second. */
 	void Shove(const FVector2D& Way) { if (bTraffic) { Pushed = Way; PushFor = .25f; } else Velocity = Way; }
 	FVector2D Pushed = FVector2D::ZeroVector;

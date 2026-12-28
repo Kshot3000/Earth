@@ -75,7 +75,7 @@ void AEarthHUD::Menu(float S, float W, float H)
 		static const TCHAR* Lines[] = {
 			TEXT("On foot   WASD walk   Mouse look   Shift run   Space jump   V view"),
 			TEXT("E   Talk to somebody or get into a car"),
-			TEXT("B   Bike        P   Plane"),
+			TEXT("B   Bike        M   Motorcycle        P   Plane"),
 			TEXT("Car   W gas   S brake and reverse   A D steer   Space handbrake   E get out when slow"),
 			TEXT("Plane   S climb   W dive   A D bank   Shift more power   Space less power   P back to the street") };
 		for (int32 I = 0; I < UE_ARRAY_COUNT(Lines); ++I) Put(Lines[I], W / 2, H * .36f + I * 52 * S, 1.3f * S, FLinearColor::White, .5f);
@@ -136,6 +136,6 @@ void AEarthHUD::DrawHUD()
 	else if (const AEarthPlayer* P = Cast<AEarthPlayer>(GetOwningPawn()))
 	{
 		Put(P->Prompt, W / 2, H - 120 * S, 1.3f * S, FLinearColor::White, .5f);
-		if (GetWorld()->GetTimeSeconds() < 20.f) Put(TEXT("WASD walk   Shift run   Space jump   B bike   P plane   V view   Esc menu"), W / 2, H - 70 * S, 1.1f * S, FLinearColor(1, 1, 1, .85f), .5f);
+		if (GetWorld()->GetTimeSeconds() < 20.f) Put(TEXT("WASD walk   Shift run   Space jump   B bike   M motorcycle   P plane   V view   Esc menu"), W / 2, H - 70 * S, 1.1f * S, FLinearColor(1, 1, 1, .85f), .5f);
 	}
 }

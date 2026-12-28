@@ -158,7 +158,7 @@ void AEarthSound::Tick(float Seconds)
 
 	// Your car: five gears, and more voice when it pulls.
 	float Firing = 0, Voice = 0;
-	if (bInside)
+	if (bInside || (Car && Car->bMotor))
 	{
 		static constexpr float Tops[] = { 8.f, 15.f, 23.f, 33.f, 60.f };
 		const float V = FMath::Abs(Car->Speed());
@@ -167,6 +167,7 @@ void AEarthSound::Tick(float Seconds)
 		if (Gear < 4 && V > Tops[Gear]) ++Gear;
 		else if (Gear > 0 && V < Tops[Gear - 1] * .72f) --Gear;
 		Firing = FMath::Clamp(27.f + 128.f * V / Tops[Gear], 27.f, 175.f);   // explosions a second
+		if (Car->bMotor) Firing = FMath::Min(195.f, Firing * 1.3f);
 		Voice = .3f + .3f * FMath::Max(0.f, Pull) + .15f * V / Tops[Gear];
 	}
 	const float Upper = FMath::SmoothStep(55.f, 80.f, Firing);

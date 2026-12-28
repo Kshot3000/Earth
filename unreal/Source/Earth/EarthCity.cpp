@@ -144,7 +144,8 @@ void AEarthCity::LoadTile(const FString& Id)
 		FString Kind = O->GetStringField(TEXT("kind"));
 		if (Kind == TEXT("busstop")) Kind = TEXT("bus_shelter");
 		if (Kind == TEXT("pole")) Kind = TEXT("power_pole");
-		Place(Kind, At(O), O->GetNumberField(TEXT("yaw")), FVector::OneVector, 0);
+		const FVector P = At(O);
+		Place(Kind, P, O->GetNumberField(TEXT("yaw")), FVector::OneVector, GetTypeHash(FIntPoint(int32(P.X), int32(P.Y))));
 	});
 	Each(TEXT("roads"), [&](const TSharedPtr<FJsonObject>& O)
 	{

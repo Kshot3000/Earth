@@ -5,6 +5,8 @@
 #include "EarthVehicle.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogEarthDemo, Log, All);
 
@@ -40,7 +42,9 @@ FEarthControls FEarthDemo::Play(const APlayerController* PC, float Seconds)
 	if (Spot(End)) Report(Plane ? TEXT("STILL in the plane") : TEXT("back from the flight"));
 	C.bPlane = Spot(TakeOff) || (Plane && Spot(LeavePlane));
 	if (Plane) { C.bRun = true; C.Right = T > 100 && T < 103 ? .4f : T > 104 && T < 106.5f ? -.4f : 0.f; }
-	C.bBike = Spot(AskBike) && !Car;
+	// -EarthMoto takes the motorcycle instead of the bicycle.
+	static const bool bMoto = FParse::Param(FCommandLine::Get(), TEXT("EarthMoto"));
+	(bMoto ? C.bMoto : C.bBike) = Spot(AskBike) && !Car;
 	C.bUse = (Car && (Spot(LeaveBike) || Spot(LeaveCar))) || (!Car && Spot(Borrow));
 	if (Spot(Cycle) || Spot(Leave) || Spot(OpenRoad))
 	{

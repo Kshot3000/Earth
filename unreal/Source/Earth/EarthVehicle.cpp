@@ -54,8 +54,9 @@ AEarthVehicle* AEarthVehicle::Make(UWorld* World, const FString& Model, const FV
 
 void AEarthVehicle::Setup(const FString& Model, float Paint)
 {
-	bBike = Model == TEXT("bicycle");
-	bBus = Model.Contains(TEXT("bus")) || Model == TEXT("semi");
+	bMotor = Model == TEXT("motorcycle");
+	bBike = bMotor || Model == TEXT("bicycle");
+	bBus = Model.Contains(TEXT("bus")) || Model == TEXT("semi") || Model == TEXT("fire_engine") || Model == TEXT("box_truck");
 	Parts = FEarthParts::Build(this, Hull, Model, Paint);
 	const FVector S = Parts.Size;   // across, along, up
 	HalfWidth = S.X / 2;
@@ -70,6 +71,20 @@ void AEarthVehicle::Setup(const FString& Model, float Paint)
 	Arm->SetComponentTickEnabled(false);   // only the car being driven needs its camera
 }
 
+/** Two bones that end at a point in the hull's space. Bend: 1 for a knee, -1 for an elbow. */
+static void Reach(const FEarthParts& Who, const TCHAR* Upper, const TCHAR* Lower, const FTransform& Root, const FVector& Point, float LowerLength, float Bend)
+{
+	USceneComponent *U = Who.Find(Upper), *L = Who.Find(Lower);
+	if (!U || !L) return;
+	const FVector To = Root.InverseTransformPosition(Point) - U->GetRelativeLocation(), X(1, 0, 0);
+	const float A = L->GetRelativeLocation().Size(), B = LowerLength, D = FMath::Clamp(float(To.Size()), FMath::Abs(A - B) + 1.f, A + B - .5f);
+	const float Lift = FMath::Acos(FMath::Clamp((A * A + D * D - B * B) / (2 * A * D), -1.f, 1.f)), Fold = PI - FMath::Acos(FMath::Clamp((A * A + B * B - D * D) / (2 * A * B), -1.f, 1.f));
+	// First in the plane the limb swings in, then sideways to where the point really is.
+	const float Aim = FMath::Atan2(To.Y, -To.Z);
+	U->SetRelativeRotation(FQuat::FindBetweenNormals(FVector(0, FMath::Sin(Aim), -FMath::Cos(Aim)), To.GetSafeNormal()) * FQuat(X, Aim + Bend * Lift));
+	L->SetRelativeRotation(FQuat(X, -Bend * Fold));
+}
+
 /** The player on the bike: hips on the saddle, hands on the bar, feet following the pedals. */
 void AEarthVehicle::SeatRider()
 {
@@ -81,11 +96,23 @@ void AEarthVehicle::SeatRider()
 		// The model faces +Y inside its holder, so leaning forward is a roll about its X axis.
 		if (USceneComponent* Root = Rider.Find(TEXT("root")))
 		{
-			const FQuat Lean = FQuat(FRotator(-13, 0, 0)) * FQuat(FRotator(0, -90, 0));
-			Root->SetRelativeLocationAndRotation(FVector(-25, 0, 101) - Lean.RotateVector(FVector(0, 0, Hip)), Lean);
+			const FQuat Lean = FQuat(FRotator(bMotor ? -14 : -13, 0, 0)) * FQuat(FRotator(0, -90, 0));
+			Root->SetRelativeLocationAndRotation((bMotor ? FVector(-22, 0, 93) : FVector(-25, 0, 101)) - Lean.RotateVector(FVector(0, 0, Hip)), Lean);
 		}
 	}
 	if (USceneComponent* Root = Rider.Find(TEXT("root"))) if (Root->IsVisible() == bFirstPerson) Root->SetVisibility(!bFirstPerson, true);
+	if (bMotor)
+	{
+		// Hands on the grips, feet on the pegs.
+		const USceneComponent* Root = Rider.Find(TEXT("root"));
+		if (!Root) return;
+		const FTransform At = Root->GetRelativeTransform();
+		Reach(Rider, TEXT("thigh_L"), TEXT("shin_L"), At, FVector(4, -20, 31), 45.f, 1);
+		Reach(Rider, TEXT("thigh_R"), TEXT("shin_R"), At, FVector(4, 20, 31), 45.f, 1);
+		Reach(Rider, TEXT("upper_arm_L"), TEXT("forearm_L"), At, FVector(29, -42, 104), 36.f, -1);
+		Reach(Rider, TEXT("upper_arm_R"), TEXT("forearm_R"), At, FVector(29, 42, 104), 36.f, -1);
+		return;
+	}
 	const TCHAR* Names[2][4] = { { TEXT("thigh_L"), TEXT("shin_L"), TEXT("upper_arm_L"), TEXT("forearm_L") }, { TEXT("thigh_R"), TEXT("shin_R"), TEXT("upper_arm_R"), TEXT("forearm_R") } };
 	for (int32 I = 0; I < 2; ++I)
 	{
@@ -111,11 +138,11 @@ void AEarthVehicle::Shine(bool bOn)
 		Beam->SetMobility(EComponentMobility::Movable);
 		Beam->SetRelativeLocationAndRotation(FVector(Parts.Size.Y / 2 + 6.f, 0, bBike ? 95.f : 68.f), FRotator(-5, 0, 0));
 		Beam->SetIntensityUnits(ELightUnits::Candelas);
-		Beam->SetIntensity(bBike ? 700.f : 6000.f);
+		Beam->SetIntensity(bBike && !bMotor ? 700.f : 6000.f);
 		Beam->SetLightColor(FLinearColor(1.f, .93f, .82f));
 		Beam->SetInnerConeAngle(12.f);
 		Beam->SetOuterConeAngle(36.f);
-		Beam->SetAttenuationRadius(bBike ? 2000.f : 5000.f);
+		Beam->SetAttenuationRadius(bBike && !bMotor ? 2000.f : 5000.f);
 		Beam->SetCastShadows(!bTraffic);
 		Beam->RegisterComponent();
 		AddInstanceComponent(Beam);
@@ -162,7 +189,7 @@ void AEarthVehicle::Move(float Throttle, float Turn, bool bBrake, float Dt)
 	float Yaw = FMath::DegreesToRadians(GetActorRotation().Yaw);
 	FVector2D Ahead(FMath::Cos(Yaw), FMath::Sin(Yaw)), Side(-Ahead.Y, Ahead.X);
 	float Vf = Velocity | Ahead, Vs = Velocity | Side;
-	const float Top = bBike ? 11.f : bBus ? 25.f : 50.f, Power = bBike ? 2.4f : bBus ? 2.6f : 5.6f, Grip = bBike ? .75f : .95f;
+	const float Top = bMotor ? 48.f : bBike ? 11.f : bBus ? 25.f : 50.f, Power = bMotor ? 7.f : bBike ? 2.4f : bBus ? 2.6f : 5.6f, Grip = bMotor ? .9f : bBike ? .75f : .95f;
 
 	float A = 0;
 	if (Throttle > .05f) A = Vf < -.5f ? 9.f * Throttle : Power * Throttle * (1.f - FMath::Pow(FMath::Max(0.f, Vf) / Top, 1.6f));
@@ -261,6 +288,7 @@ void AEarthVehicle::TurnWheels(float Metres)
 {
 	Spin += Metres;
 	Pedal = FMath::Fmod(Pedal + Metres * 1.35f, 2.f * PI);
+	if (!Parts.bFine) return;
 	for (const TCHAR* Name : { TEXT("wheel_FL"), TEXT("wheel_FR"), TEXT("wheel_RL"), TEXT("wheel_RR"), TEXT("wheel_RL2"), TEXT("wheel_RR2") }) if (USceneComponent* W = Parts.Find(Name))
 	{
 		const float R = FMath::Max(.2f, W->GetRelativeLocation().Z / 100.f);

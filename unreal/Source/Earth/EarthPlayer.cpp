@@ -111,10 +111,10 @@ void AEarthPlayer::Tick(float Seconds)
 	if ((Scan -= Seconds) < 0) { Scan = .2f; LookForRide(); }
 
 	if (C.bPlane && GetWorld()->GetTimeSeconds() > SteppedOut + .3f) TakePlane();
-	else if (C.bBike)
+	else if (C.bBike || C.bMoto)
 	{
 		const FVector Side = GetActorLocation() + GetActorRightVector() * 120.f - FVector(0, 0, HalfHeight);
-		if (AEarthVehicle* V = AEarthVehicle::Make(GetWorld(), TEXT("bicycle"), Side, GetActorRotation().Yaw, .3f)) Ride(V);
+		if (AEarthVehicle* V = AEarthVehicle::Make(GetWorld(), C.bMoto ? TEXT("motorcycle") : TEXT("bicycle"), Side, GetActorRotation().Yaw, .3f)) Ride(V);
 	}
 	else if (C.bUse && !FEarthControls::Demo() && Streets() && Streets()->Talk(GetActorLocation())) Prompt.Empty();
 	else if (C.bUse && GetWorld()->GetTimeSeconds() > SteppedOut + .3f)

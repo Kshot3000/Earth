@@ -60,7 +60,7 @@ export function placementFromTile(t, x, y, ox, oz, S) {
     models: t.models.map((m) => ({ name: m.name, at: P(m.x, m.y, m.z), yaw: headingToYaw(m.h), scale: modelScale(m.s, m.mirror), seed: m.seed ?? 0 })),
     trees: rows(t.trees, 5, (a) => ({ at: P(a[0], a[1], a[2]), scale: +a[3].toFixed(3), kind: a[4] })), lamps: rows(t.lamps, 5, (a) => ({ at: P(a[0], a[1], a[2]), yaw: headingToYaw(a[3]), tall: !!a[4] })),
     signals: rows(t.signals, 7, (a) => ({ at: P(a[0], a[1], a[2]), yaw: headingToYaw(a[3]), node: a[4], axis: a[5], arm: round1(a[6] * 100) })), stops: rows(t.stops, 4, (a) => ({ at: P(a[0], a[1], a[2]), yaw: headingToYaw(a[3]) })),
-    parked: rows(t.cars, 5, (a) => ({ at: P(a[0], a[1], a[2]), yaw: headingToYaw(a[3]), pick: +a[4].toFixed(4) })), objects: t.misc.map((m) => ({ kind: m.kind, at: P(m.x, m.y, m.z), yaw: m.a ? headingToYaw(Math.atan2(m.a[0], m.a[1])) : 0 })),
+    parked: rows(t.cars, 5, (a) => ({ at: P(a[0], a[1], a[2]), yaw: headingToYaw(a[3]), pick: +a[4].toFixed(4) })), objects: t.misc.map((m) => ({ kind: m.kind === 'sailboat' && Math.abs(Math.round(m.x * 7 + m.z * 13)) % 5 < 2 ? 'motorboat' : m.kind, at: P(m.x, m.y, m.z), yaw: m.a ? headingToYaw(Math.atan2(m.a[0], m.a[1])) : 0 })),
     signs: t.signs.map((s) => ({ text: s.t, at: P(s.x, s.y, s.z), yaw: headingToYaw(Math.atan2(s.nx, s.nz)), width: round1(s.w * 100) })),
     roads: t.edges.map((e) => ({ class: e.cls, name: e.name, width: round1(e.w * 100), oneway: e.one, kmh: e.speed, level: e.level, walk: e.walk, from: e.a, to: e.b, control: e.ctl, back: e.back.map((v) => round1(v * 100)), nodes: e.ids, line: line(e.pts) })),
   };

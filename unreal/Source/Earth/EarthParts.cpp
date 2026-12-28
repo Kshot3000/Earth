@@ -33,6 +33,7 @@ static FVector ToVector(const TArray<TSharedPtr<FJsonValue>>& A) { return A.Num(
 
 void FEarthParts::Load(const FString& Model, TArray<TObjectPtr<UObject>>& Keep)
 {
+	if (UStaticMesh* Mesh = PartMesh(TEXT("SM_") + Model)) Keep.Add(Mesh);
 	const TSharedPtr<FJsonObject>* Info = nullptr;
 	if (!PartsFile() || !PartsFile()->TryGetObjectField(Model, Info)) return;
 	for (const auto& Pair : (*Info)->GetObjectField(TEXT("nodes"))->Values)
@@ -42,6 +43,7 @@ void FEarthParts::Load(const FString& Model, TArray<TObjectPtr<UObject>>& Keep)
 FEarthParts FEarthParts::Build(AActor* Owner, USceneComponent* Parent, const FString& Model, float Paint)
 {
 	FEarthParts Out;
+	Out.Kind = Model; Out.Colour = Paint;
 	USceneComponent* Holder = NewObject<USceneComponent>(Owner);
 	Holder->SetupAttachment(Parent);
 	Holder->SetRelativeRotation(FRotator(0, -90, 0));
@@ -85,6 +87,29 @@ FEarthParts FEarthParts::Build(AActor* Owner, USceneComponent* Parent, const FSt
 	return Out;
 }
 
+void FEarthParts::Seen(float Metres, float Limit)
+{
+	const bool bNow = Metres < (bFine ? Limit * 1.1f : Limit);
+	if (bNow == bFine) return;
+	USceneComponent* Root = Find(TEXT("root"));
+	if (!Whole && Root)
+	{
+		UStaticMesh* Mesh = PartMesh(TEXT("SM_") + Kind);
+		if (!Mesh) return;
+		Whole = NewObject<UStaticMeshComponent>(Root->GetOwner());
+		Whole->SetupAttachment(Root);
+		Whole->SetStaticMesh(Mesh);
+		Whole->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Whole->SetCustomPrimitiveDataFloat(0, Colour);
+		Whole->RegisterComponent();
+		Root->GetOwner()->AddInstanceComponent(Whole);
+	}
+	if (!Whole) return;
+	bFine = bNow;
+	Whole->SetVisibility(!bFine);
+	for (const auto& [Name, Node] : Nodes) if (Node != Root) Node->SetVisibility(bFine);
+}
+
 void FEarthParts::Swing(const TCHAR* Name, float Radians) const
 {
 	if (USceneComponent* C = Find(Name)) C->SetRelativeRotation(FQuat(FVector(1, 0, 0), -Radians));
@@ -92,6 +117,7 @@ void FEarthParts::Swing(const TCHAR* Name, float Radians) const
 
 void FEarthParts::Walk(float Phase, float Stride, bool bWave) const
 {
+	if (!bFine) return;
 	const float Slow = FMath::Min(Stride, 1.f), Fast = FMath::Clamp(Stride - 1.f, 0.f, 1.f);
 	for (int32 I = 0; I < 2; ++I)
 	{
