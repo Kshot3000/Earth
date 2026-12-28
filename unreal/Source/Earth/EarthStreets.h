@@ -46,6 +46,7 @@ private:
 		TArray<double> Along;
 		FVector2D Spot = FVector2D::ZeroVector;
 		float S = 0, V = 6, Wait = 0, Turn = 0, Yaw = 0, Steer = 0, Z = 0, Pitch = 0;
+		float Jam = 0, Free = 0;   // seconds stuck behind a car that comes from elsewhere, seconds of not waiting for such cars
 		float Half = 2.4f, Held = 0, Reverse = 0, Aside = 0, Goal = 0, Shift = 0;   // getting round the player's car: seconds held up, metres to back up, seconds to keep to the side, metres to the right
 		bool bCleared = false, bGone = false;
 	};

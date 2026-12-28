@@ -27,6 +27,10 @@ public:
 	UPROPERTY() TObjectPtr<class UCameraComponent> Camera;
 	float HalfWidth = 95.f;
 	bool bBike = false, bTraffic = false;
+	/** Somebody leans on this car with theirs: it gives way slowly, so nobody can be boxed in for good. Metres a second. */
+	void Shove(const FVector2D& Way) { if (bTraffic) { Pushed = Way; PushFor = .25f; } else Velocity = Way; }
+	FVector2D Pushed = FVector2D::ZeroVector;
+	float PushFor = 0;   // seconds left; AEarthStreets moves cars in traffic
 
 private:
 	void Setup(const FString& Model, float Paint);

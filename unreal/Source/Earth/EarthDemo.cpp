@@ -13,7 +13,7 @@ FEarthControls FEarthDemo::Play(const APlayerController* PC, float Seconds)
 	// Seconds since the start.
 	static constexpr float Walk = 3, Run = 9, AskBike = 12.5f, Cycle = 14, StopBike = 26, LeaveBike = 28.5f, Borrow = 29.5f, Leave = 31, OpenRoad = 43, StopCar = 88, LeaveCar = 92, Done = 94, TakeOff = 96, Aloft = 112, LeavePlane = 113, End = 116;
 
-	static float Last = 0, Slow = 0, Back = 0, Queue = 0, Metres = 0, Fastest = 0;
+	static float Last = 0, Slow = 0, Back = 0, Queue = 0, Pass = 0, Metres = 0, Fastest = 0;
 	static int32 Stuck = 0;
 	static bool bRoute = false;
 	static FVector Was = FVector::ZeroVector;
@@ -49,7 +49,7 @@ FEarthControls FEarthDemo::Play(const APlayerController* PC, float Seconds)
 		bRoute = G->Streets->BeginRoute(At, Lane, Yaw);
 		// A parked car can be boxed in. The rest of the drive starts on the street whatever happened before.
 		if (bRoute && Car && T >= OpenRoad) { Report(TEXT("moved to the street")); Car->Glide(Lane, Yaw, 0, 0, 0); Was = Lane; }
-		Slow = Back = Queue = 0;
+		Slow = Back = Queue = Pass = 0;
 	}
 	Last = T;
 
@@ -61,7 +61,8 @@ FEarthControls FEarthDemo::Play(const APlayerController* PC, float Seconds)
 	}
 	else if (bRiding)
 	{
-		const FVector2D To = G->Streets->RouteAhead(At, 5.f + Speed * .7f) - FVector2D(At);
+		FVector2D To = G->Streets->RouteAhead(At, 5.f + Speed * .7f) - FVector2D(At);
+		if ((Pass -= Seconds) > 0) { const FVector2D Way = To.GetSafeNormal(); To += FVector2D(Way.Y, -Way.X) * 340.0; }   // round it on the left
 		const float Off = FRotator::NormalizeAxis(FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X)) - Me->GetActorRotation().Yaw);
 		C.Right = FMath::Clamp(Off / 25.f, -1.f, 1.f);
 		const float Want = FMath::Lerp(Car->bBike ? 7.f : 13.f, 3.5f, FMath::Clamp(FMath::Abs(Off) / 35.f, 0.f, 1.f));
@@ -72,7 +73,10 @@ FEarthControls FEarthDemo::Play(const APlayerController* PC, float Seconds)
 		FCollisionQueryParams Mine(SCENE_QUERY_STAT(EarthDemo), false, Me);
 		const bool bBehind = PC->GetWorld()->SweepSingleByObjectType(Hit, Eye, Eye + Me->GetActorForwardVector() * (150.f + Speed * 110.f), FQuat::Identity, FCollisionObjectQueryParams(ECC_Vehicle), FCollisionShape::MakeSphere(60.f), Mine);
 		Queue = bBehind ? Queue + Seconds : 0.f;
-		if (bBehind && Queue < 8.f) C.bBrake = true;
+		// Red lights last 27 seconds. Somebody who does not face the same way is not queueing.
+		const bool bQueue = bBehind && Hit.GetActor() && (Hit.GetActor()->GetActorForwardVector() | Me->GetActorForwardVector()) > .5f;
+		if (Queue > (bQueue ? 29.f : 5.f)) { Pass = 5; Queue = 0; }
+		if (bBehind && Pass <= 0) C.bBrake = true;
 		else C.Forward = FMath::Clamp((Want - Speed) * .8f, -1.f, 1.f);
 	}
 	else C.bBrake = Car != nullptr;

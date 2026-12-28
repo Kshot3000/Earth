@@ -23,7 +23,9 @@ void AEarthPrecipitation::Fill(bool bSnow, const FVector& Fall)
 	if (!Sheets.Num())
 	{
 		UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-		if (UMaterialInterface* Plain = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"))) Look = UMaterialInstanceDynamic::Create(Plain, this);
+		UMaterialInterface* Plain = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_Rain.M_Rain"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (!Plain) Plain = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+		if (Plain) Look = UMaterialInstanceDynamic::Create(Plain, this);
 		for (int32 I = 0; I < 3; ++I)
 		{
 			UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this);
@@ -40,17 +42,21 @@ void AEarthPrecipitation::Fill(bool bSnow, const FVector& Fall)
 			Sheets.Add(C);
 		}
 	}
-	if (Look) Look->SetVectorParameterValue(TEXT("Color"), bSnow ? FLinearColor(.9f, .92f, .95f) : FLinearColor(.55f, .6f, .66f));
+	if (Look)
+	{
+		Look->SetVectorParameterValue(TEXT("Color"), bSnow ? FLinearColor(.95f, .96f, .98f) : FLinearColor(.85f, .9f, .95f));
+		Look->SetScalarParameterValue(TEXT("Opacity"), bSnow ? .95f : .5f);
+	}
 	const FQuat Lean = FRotationMatrix::MakeFromZ(-Fall.GetSafeNormal()).ToQuat();
 	for (UInstancedStaticMeshComponent* C : Sheets)
 	{
 		C->ClearInstances();
 		TArray<FTransform> All;
-		for (int32 N = 0; N < (bSnow ? 330 : 230); ++N)
+		for (int32 N = 0; N < (bSnow ? 900 : 700); ++N)
 		{
 			const FVector P(FMath::FRand() * RainCell.X, FMath::FRand() * RainCell.Y, FMath::FRand() * RainCell.Z);
 			const float S = .7f + FMath::FRand() * .7f;
-			const FTransform T(bSnow ? FQuat(FRotator(FMath::FRand() * 90, FMath::FRand() * 90, 0)) : Lean, FVector::ZeroVector, bSnow ? FVector(.011f * S) : FVector(.0022f, .0022f, .34f * S));
+			const FTransform T(bSnow ? FQuat(FRotator(FMath::FRand() * 90, FMath::FRand() * 90, 0)) : Lean, FVector::ZeroVector, bSnow ? FVector(.022f * S) : FVector(.006f, .006f, .55f * S));
 			// Every copy that can come within reach of the camera while the pattern moves by up to one cell.
 			for (double X = P.X - RainCell.X * 2; X < RainReach.X; X += RainCell.X) for (double Y = P.Y - RainCell.Y * 2; Y < RainReach.Y; Y += RainCell.Y) for (double Z = P.Z - RainCell.Z * 2; Z < RainReach.Z; Z += RainCell.Z)
 				if (Z > -RainReach.Z - RainCell.Z) { FTransform Q = T; Q.SetLocation(FVector(X, Y, Z)); All.Add(Q); }
@@ -75,7 +81,7 @@ void AEarthPrecipitation::Tick(float Seconds)
 		FHitResult H;
 		bRoof = GetWorld()->LineTraceSingleByObjectType(H, Eye + FVector(0, 0, 50), Eye + FVector(0, 0, 3000), FCollisionObjectQueryParams(ECC_WorldStatic));
 	}
-	const int32 Want = Heavy <= 0 || bRoof ? 0 : Heavy > .9f ? 3 : Heavy > .5f ? 2 : 1;
+	const int32 Want = Heavy <= 0 || bRoof ? 0 : Heavy > .7f ? 3 : Heavy > .3f ? 2 : 1;
 	if (Want)
 	{
 		const float From = FMath::DegreesToRadians(W.WindFrom), Blow = W.WindKmh / 3.6f * (bSnow ? .55f : .6f) * 100.f;

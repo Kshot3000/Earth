@@ -13,6 +13,8 @@
 #include "Engine/Font.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
+#include "Kismet/KismetSystemLibrary.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogEarthHUD, Log, All);
 
@@ -47,11 +49,65 @@ void AEarthHUD::Put(const FString& Text, float X, float Y, float Scale, const FL
 	DrawText(Text, Color, X - W * Align, Y, Font, Scale);
 }
 
+void AEarthHUD::Pause(bool bOn)
+{
+	APlayerController* PC = GetOwningPlayerController();
+	if (!PC) return;
+	bMenu = bOn; bHelp = false; Row = 0;
+	PC->SetPause(bOn);
+	PC->SetShowMouseCursor(bOn);
+	if (bOn) { FInputModeGameAndUI Mode; Mode.SetHideCursorDuringCapture(false); PC->SetInputMode(Mode); }
+	else PC->SetInputMode(FInputModeGameOnly());
+}
+
+void AEarthHUD::Menu(float S, float W, float H)
+{
+	APlayerController* PC = GetOwningPlayerController();
+	if (!PC) return;
+	auto Hit = [PC](const FKey& K) { return PC->WasInputKeyJustPressed(K); };
+	const bool bBack = Hit(EKeys::Escape) || Hit(EKeys::Gamepad_Special_Right) || Hit(EKeys::Gamepad_FaceButton_Right);
+	const bool bClick = Hit(EKeys::LeftMouseButton), bEnter = Hit(EKeys::Enter) || Hit(EKeys::Gamepad_FaceButton_Bottom);
+	DrawRect(FLinearColor(.01f, .015f, .02f, .62f), 0, 0, W, H);
+	Put(TEXT("Earth"), W / 2, H * .2f, 3.2f * S, FLinearColor::White, .5f);
+	if (bHelp)
+	{
+		static const TCHAR* Lines[] = {
+			TEXT("On foot   WASD walk   Mouse look   Shift run   Space jump   V view"),
+			TEXT("E   Talk to somebody or get into a car"),
+			TEXT("B   Bike        P   Plane"),
+			TEXT("Car   W gas   S brake and reverse   A D steer   Space handbrake   E get out when slow"),
+			TEXT("Plane   S climb   W dive   A D bank   Shift more power   Space less power   P back to the street") };
+		for (int32 I = 0; I < UE_ARRAY_COUNT(Lines); ++I) Put(Lines[I], W / 2, H * .36f + I * 52 * S, 1.3f * S, FLinearColor::White, .5f);
+		Put(TEXT("Esc  Back"), W / 2, H * .36f + 330 * S, 1.3f * S, FLinearColor(1.f, .85f, .5f), .5f);
+		if (bBack || bEnter || bClick) bHelp = false;
+		return;
+	}
+	static const TCHAR* Rows[] = { TEXT("Resume"), TEXT("Controls"), TEXT("Quit") };
+	const int32 Count = UE_ARRAY_COUNT(Rows);
+	if (Hit(EKeys::Down) || Hit(EKeys::S) || Hit(EKeys::Gamepad_DPad_Down)) Row = (Row + 1) % Count;
+	if (Hit(EKeys::Up) || Hit(EKeys::W) || Hit(EKeys::Gamepad_DPad_Up)) Row = (Row + Count - 1) % Count;
+	float X = 0, Y = 0;
+	const float First = H * .4f, Pitch = 74 * S;
+	int32 Over = INDEX_NONE;
+	if (PC->GetMousePosition(X, Y) && FMath::Abs(X - W / 2) < 220 * S && Y > First - 12 * S && Y < First - 12 * S + Pitch * Count) Over = FMath::Clamp(int32((Y - First + 12 * S) / Pitch), 0, Count - 1);
+	if (Over != INDEX_NONE && (bClick || !Mouse.Equals(FVector2D(X, Y), 1.0))) Row = Over;   // the mouse picks only when it moves
+	Mouse = FVector2D(X, Y);
+	for (int32 I = 0; I < Count; ++I) Put(Rows[I], W / 2, First + I * Pitch, 1.9f * S, I == Row ? FLinearColor(1.f, .85f, .5f) : FLinearColor(1, 1, 1, .8f), .5f);
+	if (bBack) { Pause(false); return; }
+	if (!bEnter && !(bClick && Over != INDEX_NONE)) return;
+	if (Row == 0) Pause(false);
+	else if (Row == 1) bHelp = true;
+	else UKismetSystemLibrary::QuitGame(this, PC, EQuitPreference::Quit, false);
+}
+
 void AEarthHUD::DrawHUD()
 {
 	Super::DrawHUD();
 	if (!Canvas || AEarthShots::Wanted()) return;   // pictures stay clean
 	const float S = FMath::Max(1.f, Canvas->ClipY / 1080.f), W = Canvas->ClipX, H = Canvas->ClipY;
+	const APlayerController* PC = GetOwningPlayerController();
+	if (bMenu) { Menu(S, W, H); return; }
+	if (PC && (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Right))) { Pause(true); return; }
 	if (GetWorld()->GetTimeSeconds() > Next)
 	{
 		Next = GetWorld()->GetTimeSeconds() + .5f;
@@ -78,6 +134,6 @@ void AEarthHUD::DrawHUD()
 	else if (const AEarthPlayer* P = Cast<AEarthPlayer>(GetOwningPawn()))
 	{
 		Put(P->Prompt, W / 2, H - 120 * S, 1.3f * S, FLinearColor::White, .5f);
-		if (GetWorld()->GetTimeSeconds() < 20.f) Put(TEXT("WASD walk   Shift run   Space jump   B bike   P plane   V view   Esc quit"), W / 2, H - 70 * S, 1.1f * S, FLinearColor(1, 1, 1, .85f), .5f);
+		if (GetWorld()->GetTimeSeconds() < 20.f) Put(TEXT("WASD walk   Shift run   Space jump   B bike   P plane   V view   Esc menu"), W / 2, H - 70 * S, 1.1f * S, FLinearColor(1, 1, 1, .85f), .5f);
 	}
 }
