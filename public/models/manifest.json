@@ -308,6 +308,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "power_pole",
+      "file": "power_pole.glb",
+      "kind": "street",
+      "size": [
+        2.4,
+        11.12,
+        0.83
+      ],
+      "triangles": 1406,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }

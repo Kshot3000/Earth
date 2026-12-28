@@ -476,9 +476,9 @@
  },
  "power_pole": {
   "size": {
-   "length": 0.5,
+   "length": 0.8,
    "width": 2.4,
-   "height": 11
+   "height": 11.1
   },
   "max_tris": 1500,
   "nodes": [
