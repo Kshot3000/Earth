@@ -949,6 +949,90 @@
   "max_mats": 7,
   "kind": "building"
  },
+ "watertower": {
+  "size": {
+   "length": 17,
+   "width": 17,
+   "height": 38
+  },
+  "max_tris": 6000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 5,
+  "kind": "street"
+ },
+ "tower": {
+  "size": {
+   "length": 4,
+   "width": 15,
+   "height": 33
+  },
+  "max_tris": 5000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 4,
+  "kind": "street"
+ },
+ "fountain": {
+  "size": {
+   "length": 5,
+   "width": 5,
+   "height": 2.2
+  },
+  "max_tris": 4000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 5,
+  "kind": "street"
+ },
+ "art": {
+  "size": {
+   "length": 2.4,
+   "width": 2.4,
+   "height": 3.2
+  },
+  "max_tris": 3000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 4,
+  "kind": "street"
+ },
+ "picnic_table": {
+  "size": {
+   "length": 1.5,
+   "width": 1.8,
+   "height": 0.76
+  },
+  "max_tris": 1500,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "kind": "street"
+ },
+ "trash_can": {
+  "size": {
+   "length": 0.62,
+   "width": 0.62,
+   "height": 1.05
+  },
+  "max_tris": 2500,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "kind": "street"
+ },
  "man": {
   "size": {
    "length": 0.34,
@@ -1253,4 +1337,4 @@
   "max_mats": 8,
   "kind": "building"
  }
-}
+}
