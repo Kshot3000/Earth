@@ -34,7 +34,7 @@ These are estimates from the texture format, not measurements. Decided: 8192 for
 | 2 | Background loading and unloading, still 9 tiles | No frame over 50 ms on a drive and a flight across all tiles |
 | 3 | All 80 tiles baked | Drive from the harbor to I-94 without a stop |
 | 4 | The far ring | From the plane the city goes on to the horizon |
-| 5 | Racine | The same with a second city, and memory stays flat |
+| 5 | Racine | The same with a second city, and memory stays flat. The map data is in `public/data/us/wi/racine` (110 tiles, 5 of them lake) and joins Kenosha without a gap: `export.mjs --city us/wi/kenosha,us/wi/racine --radius all` makes one map of 190 tiles |
 
 ## Later
 
