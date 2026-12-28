@@ -280,6 +280,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "bench",
+      "file": "bench.glb",
+      "kind": "street",
+      "size": [
+        1.8,
+        0.83,
+        0.68
+      ],
+      "triangles": 920,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
