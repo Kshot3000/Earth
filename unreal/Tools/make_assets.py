@@ -134,7 +134,7 @@ def materials():
     ground = material("M_Ground", "ground(EARTH_ARGS, pow(max(G, 0.), 1. / 2.2), K, C, R, B);", [("G", picture("Ground", True), "RGB"), ("K", picture("Kind", False), "R")])
     material("M_Water", "water(EARTH_ARGS, float2(Wx, Wy), T, C, R, B);", [("Wx", wind("WindX"), ""), ("Wy", wind("WindY"), ""), ("T", lambda m, y: expr(m, unreal.MaterialExpressionTime, -900, y), "")])
     material("M_Bank", "bank(EARTH_ARGS, C); R = .95;", [], open_sided=True)
-    material("M_Land", "ground(EARTH_ARGS, lerp(float3(.47, .50, .33), float3(.36, .41, .27), smoothstep(.35, .65, noiseAt(EARTH_ARGS, vW.xz * .0007).g)), .5, C, R, B);", [])
+    material("M_Land", "ground(EARTH_ARGS, fields(EARTH_ARGS), .5, C, R, B);", [])
     model = material("M_Model", "C = painted(Color, Paint, Paint >= 3. && Pick < 0. ? Own : Pick); R = Roughness; M = Metalness; model(EARTH_ARGS, N, Layer, Size, Window, C, R, M, E, B); E = E * 60. + Color * Glow;",
                      [("Color", colour("Color"), "RGB")] + [(n, scalar(n, v), "") for n, v in (("Roughness", .8), ("Metalness", 0), ("Paint", 0), ("Layer", -2), ("Size", 1), ("Window", 0), ("Glow", 0))]
                      + [("Pick", lambda m, y: expr(m, unreal.MaterialExpressionPerInstanceCustomData, -900, y, data_index=0, const_default_value=-1.0), ""),
@@ -252,6 +252,7 @@ def city():
         EAL.save_loaded_asset(s)
         far(t, i)
         unreal.log(f"EARTHLOG tile {t}")
+    beyond()
 
 
 def far(t, ground):
@@ -267,8 +268,19 @@ def far(t, ground):
             EAL.save_loaded_asset(s)
 
 
+def beyond():
+    """The country outside the map. EARTH_NAMES=beyond imports only this."""
+    if NAMES and "beyond" not in NAMES:
+        return
+    # Without Nanite, which would round off places on a mesh of 130 km.
+    if not unreal.EarthImport.import_glb(f"{BAKED}/beyond.glb", "/Game/City", "SM_beyond_far", MAT + "/", False, False):
+        raise RuntimeError("the land beyond the map did not import")
+    unreal.log("EARTHLOG beyond ready")
+
+
 def fars():
     """Only the far meshes, for tiles that are already imported."""
+    beyond()
     for t in json.load(open(BAKED + "/city.json"))["tiles"]:
         if not NAMES or t in NAMES:
             far(t, unreal.load_asset(f"/Game/City/MI_{t}_ground"))

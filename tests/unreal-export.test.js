@@ -10,6 +10,7 @@ import { buildTile } from '../src/worker/tile.js';
 import { glb } from '../tools/unreal/glb.mjs';
 import { writePng } from '../tools/unreal/png.mjs';
 import { meshesFromTile, normals, partsFromGlb, placementFromTile, rasterize, solid } from '../tools/unreal/export.mjs';
+import { beyond } from '../tools/unreal/beyond.mjs';
 import { farMeshes } from '../tools/unreal/far.mjs';
 import { checkCity, checkExport, checkGlb, checkParts, checkPictures, checkTile, glbDocument } from '../tools/unreal/check.mjs';
 import { gltfToUnrealCm, headingToYaw, manifestSizeCm, modelScale } from '../tools/unreal/units.mjs';
@@ -133,4 +134,16 @@ test('a tile also comes as light meshes for the far view, facing outward', () =>
   const { pos, nor, idx } = leaves[0], at = (i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], [a, b, c] = [idx[0], idx[1], idx[2]].map(at);
   const u = b.map((v, k) => v - a[k]), v = c.map((q, k) => q - a[k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
   assert.ok(n[0] * nor[idx[1] * 3] + n[1] * -0.35 + n[2] * nor[idx[1] * 3 + 2] > 0);
+});
+
+test('the country beyond the map starts at the height of its edge and leaves the map itself open', () => {
+  const height = (x) => (x > S * 1.5 ? 174 : 200 + x / 1000), { land, water } = beyond([0, 0, 2 * S, S], height, 176.3, S);
+  const at = (m, i) => [m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]];
+  for (const m of [land, water]) for (let t = 0; t < m.idx.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => at(m, m.idx[t + k])), x = (a[0] + b[0] + c[0]) / 3, z = (a[2] + b[2] + c[2]) / 3;
+    assert.ok(x < 0 || x > 2 * S || z < 0 || z > S, 'a triangle lies on the map');
+    assert.ok((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) > 0, 'a triangle looks down');
+  }
+  for (let i = 0; i < land.pos.length / 3; i++) { const [x, y, z] = at(land, i); if (x === 0 && z >= 0 && z <= S) assert.ok(Math.abs(y - 200) < 0.01); }
+  for (let i = 0; i < water.pos.length / 3; i++) assert.ok(at(water, i)[0] > S, 'the lake reaches inland');
 });

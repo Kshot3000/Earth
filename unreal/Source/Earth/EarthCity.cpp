@@ -221,21 +221,33 @@ UStaticMeshComponent* AEarthCity::Flat(const TCHAR* Material, const FBox2D& Box,
 
 void AEarthCity::Horizon()
 {
-	// Beyond the tiles: the lake to the east and flat land to the west, so that the world does not end at the last tile.
-	const FVector2D Mid = Area.GetCenter();
-	const double Out = 1.2e7;
-	auto Put = [&](const TCHAR* Material, const FBox2D& B, double Z) { Flat(Material, B, Z); };
-	// Kenosha's shore runs north to south. East of this line every tile is lake.
-	double Coast = Area.Max.X;
-	for (const FSquare& S : Squares) if (S.bLake) Coast = FMath::Min(Coast, S.Box.Min.X);
-	// Only outside the tiles: some ground by the harbor lies as low as the lake.
+	// The country beyond the map comes from tools/unreal/beyond.mjs, out to 60 km.
 	const TCHAR* Water = TEXT("/Game/Materials/M_Water.M_Water");
-	Put(Water, FBox2D(FVector2D(Area.Max.X, Mid.Y - Out), FVector2D(Mid.X + Out, Mid.Y + Out)), WaterLevel);
-	Put(Water, FBox2D(FVector2D(Coast, Mid.Y - Out), FVector2D(Area.Max.X, Area.Min.Y)), WaterLevel);
-	Put(Water, FBox2D(FVector2D(Coast, Area.Max.Y), FVector2D(Area.Max.X, Mid.Y + Out)), WaterLevel);
-	Put(TEXT("/Game/Materials/M_Land.M_Land"), FBox2D(FVector2D(Mid.X - Out, Mid.Y - Out), FVector2D(Area.Min.X, Mid.Y + Out)), WaterLevel + 700);
-	Put(TEXT("/Game/Materials/M_Land.M_Land"), FBox2D(FVector2D(Area.Min.X, Mid.Y - Out), FVector2D(Coast, Area.Min.Y)), WaterLevel + 300);
-	Put(TEXT("/Game/Materials/M_Land.M_Land"), FBox2D(FVector2D(Area.Min.X, Area.Max.Y), FVector2D(Coast, Mid.Y + Out)), WaterLevel + 300);
+	if (UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/City/SM_beyond_far.SM_beyond_far"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		UStaticMeshComponent* C = Flat(Water, Area, 0);
+		C->EmptyOverrideMaterials();
+		C->SetStaticMesh(Mesh);
+		C->SetRelativeTransform(FTransform::Identity);
+	}
+	else
+	{
+		UE_LOG(LogEarthCity, Warning, TEXT("EARTHLOG no SM_beyond_far: flat land and water round the map instead"));
+		// Beyond the tiles: the lake to the east and flat land to the west, so that the world does not end at the last tile.
+		const FVector2D Mid = Area.GetCenter();
+		const double Out = 1.2e7;
+		auto Put = [&](const TCHAR* Material, const FBox2D& B, double Z) { Flat(Material, B, Z); };
+		// Kenosha's shore runs north to south. East of this line every tile is lake.
+		double Coast = Area.Max.X;
+		for (const FSquare& S : Squares) if (S.bLake) Coast = FMath::Min(Coast, S.Box.Min.X);
+		// Only outside the tiles: some ground by the harbor lies as low as the lake.
+		Put(Water, FBox2D(FVector2D(Area.Max.X, Mid.Y - Out), FVector2D(Mid.X + Out, Mid.Y + Out)), WaterLevel);
+		Put(Water, FBox2D(FVector2D(Coast, Mid.Y - Out), FVector2D(Area.Max.X, Area.Min.Y)), WaterLevel);
+		Put(Water, FBox2D(FVector2D(Coast, Area.Max.Y), FVector2D(Area.Max.X, Mid.Y + Out)), WaterLevel);
+		Put(TEXT("/Game/Materials/M_Land.M_Land"), FBox2D(FVector2D(Mid.X - Out, Mid.Y - Out), FVector2D(Area.Min.X, Mid.Y + Out)), WaterLevel + 700);
+		Put(TEXT("/Game/Materials/M_Land.M_Land"), FBox2D(FVector2D(Area.Min.X, Mid.Y - Out), FVector2D(Coast, Area.Min.Y)), WaterLevel + 300);
+		Put(TEXT("/Game/Materials/M_Land.M_Land"), FBox2D(FVector2D(Area.Min.X, Area.Max.Y), FVector2D(Coast, Mid.Y + Out)), WaterLevel + 300);
+	}
 	// Where nothing has come yet: flat land or water.
 	for (FSquare& S : Squares)
 	{
