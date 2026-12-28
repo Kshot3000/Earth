@@ -462,6 +462,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "gas_station",
+      "file": "gas_station.glb",
+      "kind": "building",
+      "size": [
+        20.0,
+        5.5,
+        26.5
+      ],
+      "triangles": 2888,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
