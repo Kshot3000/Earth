@@ -35,7 +35,9 @@ private:
 	void TurnWheels(float Metres);
 	float Floor(const FVector2D& At) const;
 
-	FEarthParts Parts;
+	FEarthParts Parts, Rider;
+	void SeatRider();
+	float Pedal = 0;
 	UPROPERTY() TObjectPtr<class USpotLightComponent> Beam;
 	UPROPERTY() TObjectPtr<USceneComponent> Hull;   // leans and pitches; the box stays level
 	FVector2D Velocity = FVector2D::ZeroVector;      // metres a second

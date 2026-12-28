@@ -162,8 +162,14 @@ const LOOSE = { lo: 0.77, hi: 1.28, fill: 0.8 };
 export const FITS = {
   bungalow: { kinds: ['house'], h: [0, 5.4], ...LOOSE }, two_flat: { kinds: ['house', 'apartment'], h: [5.4, 11] }, frame_house: { kinds: ['house'], h: [5.4, 11], ...LOOSE }, frame_house_2: { kinds: ['house'], h: [5.4, 11], ...LOOSE },
   ranch_house: { kinds: ['house'], h: [0, 5.4], ...LOOSE }, cape_cod: { kinds: ['house'], h: [0, 5.4], ...LOOSE }, cottage: { kinds: ['house'], h: [0, 5.4], ...LOOSE },
-  house_l_ranch: { kinds: ['house'], h: [0, 5.4], lo: 0.76, hi: 1.28, fill: 0.62, wing: [0.56, 0.56] },
+  house_l_ranch: { kinds: ['house'], h: [0, 5.4], lo: 0.76, hi: 1.28, fill: 0.62, wing: [0.56, 0.56], yard: [4.3, 7.6, 1] },
+  // yard: the garage door (metres to the side and forward) and the front wall beside it. back: the wing points away from the street.
+  house_l_shallow: { kinds: ['house'], h: [0, 5.4], lo: 0.76, hi: 1.28, fill: 0.62, wing: [0.5, 0.7], yard: [4.4, 8.3, 3.5] }, house_l_back: { kinds: ['house'], h: [0, 5.4], lo: 0.76, hi: 1.28, fill: 0.62, wing: [0.5, 0.6], back: true },
+  house_square: { kinds: ['house'], h: [0, 5.4], ...LOOSE }, cottage_wide: { kinds: ['house'], h: [0, 5.4], ...LOOSE }, cottage_deep: { kinds: ['house'], h: [0, 5.4], ...LOOSE }, cottage_small: { kinds: ['house'], h: [0, 5.4], ...LOOSE },
+  house_two_storey_square: { kinds: ['house'], h: [5.4, 11], ...LOOSE }, house_two_storey_deep: { kinds: ['house'], h: [5.4, 11], ...LOOSE }, apartment_low: { kinds: ['apartment'], h: [0, 6.5], lo: 0.72, hi: 1.35, fill: 0.75 },
+  warehouse: { kinds: ['industrial', 'retail'], lo: 0.7, hi: 1.4, fill: 0.8, slope: 0.8 }, big_box: { kinds: ['retail', 'industrial'], lo: 0.7, hi: 1.4, fill: 0.75, slope: 0.8 },
   ranch_wide: { kinds: ['house'], h: [0, 5.4], ...LOOSE }, bungalow_deep: { kinds: ['house'], h: [0, 5.4], ...LOOSE }, apartment_two_storey: { kinds: ['apartment'], h: [4.5, 8.5], ...LOOSE },
+  house_two_storey_wide: { kinds: ['house'], h: [5.4, 11], ...LOOSE }, shop_box: { kinds: ['retail'], h: [0, 7], lo: 0.72, hi: 1.35, fill: 0.8 }, strip_mall: { kinds: ['retail'], h: [0, 7], lo: 0.72, hi: 1.35, fill: 0.8 },
   garage: { kinds: ['garage'], lo: 0.8, hi: 1.25, h: [0, 6] }, garage_two_car: { kinds: ['garage'], lo: 0.8, hi: 1.25, h: [0, 6] }, shed: { kinds: ['garage'], lo: 0.75, hi: 1.3, h: [0, 5] }, shop_single: { kinds: ['retail'], h: [0, 6.5], lo: 0.75, hi: 1.3 }, storefront: { kinds: ['retail'], h: [0, 11] }, tavern: { kinds: ['retail', 'apartment'], lo: 0.75, hi: 1.3, fill: 0.78, slope: 0.8, corner: true },
   church: { kinds: ['church'], lo: 0.72, hi: 1.6, fill: 0.62, slope: 0.8 }, school: { kinds: ['school'], lo: 0.7, hi: 1.4, fill: 0.72, slope: 0.8 }, factory: { kinds: ['industrial'], lo: 0.72, hi: 1.4, fill: 0.8, slope: 0.8 },
 };
@@ -185,9 +191,9 @@ export function fitModel(b, H, toRoad, seed, sizes, atCorner) {
   for (const [name, f] of Object.entries(FITS)) {
     const m = sizes[name]; if (!m || !f.kinds.includes(b.kind) || f.h && b.h && (b.h < f.h[0] || b.h > f.h[1]) || fill < (f.fill || 0.86) || hi - lo > (f.slope || 0.5)) continue;
     const sx = w / m[0], sz = d / m[2]; if (Math.min(sx, sz) < (f.lo || 0.84) || Math.max(sx, sz) > (f.hi || 1.18)) continue;
-    let mirror = false; if (f.wing) { const at = (u, v) => { const e = a0 + u * w, o = d0 + v * d; return [e * nz + o * nx, -e * nx + o * nz]; }, R = covers(p, f.wing, 1, at), L = covers(p, f.wing, -1, at); if (Math.max(R, L) < 0.86 || fill > 0.9) continue; mirror = L > R; }
+    let mirror = false; if (f.wing) { const at = (u, v) => { const e = a0 + u * w, o = d0 + v * d; return [e * nz + o * nx, -e * nx + o * nz]; }, turn = f.back ? (u, v) => at(u, 1 - v) : at, R = covers(p, f.wing, 1, turn), L = covers(p, f.wing, -1, turn); if (Math.max(R, L) < 0.86 || fill > 0.9) continue; mirror = L > R; }
     if (f.corner && !atCorner?.(a1 * nz + (d1 - 4) * nx, -a1 * nx + (d1 - 4) * nz, nz, -nx)) continue;
-    ok.push({ name, seed, mirror, wing: !!f.wing, x: a * nz + c * nx, y: (lo + hi) / 2, z: -a * nx + c * nz, h: Math.atan2(nx, nz), s: [sx, Math.min(1.25, Math.max(1, Math.min(sx, sz))), sz] });
+    ok.push({ name, seed, mirror, wing: !!f.wing, yard: f.yard, x: a * nz + c * nx, y: (lo + hi) / 2, z: -a * nx + c * nz, h: Math.atan2(nx, nz), s: [sx, Math.min(1.25, Math.max(1, Math.min(sx, sz))), sz] });
   }
   const fits = ok.some((m) => m.wing) ? ok.filter((m) => m.wing) : ok; // an L-shaped lot gets the L-shaped house
   return fits.length ? fits[Math.floor(seed / 1000) % fits.length] : null;

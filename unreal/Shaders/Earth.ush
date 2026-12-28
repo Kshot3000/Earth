@@ -131,7 +131,7 @@ void bank(EARTH_PARAMS, inout float3 c)
 	c = float3(.156, .145, .122) * (.45 + .7 * n.b + .4 * (n2.b - .5));
 }
 
-// The same model stands in many streets: a number per copy picks its paint. Kind: 0 as made, 1 brick, 2 boards, 3 car.
+// The same model stands in many streets: a number per copy picks its paint. Kind: 0 as made, 1 brick, 2 boards, 3 car, 4 jacket, 5 trousers, 6 hair, 7 skin, 8 shoes.
 float3 painted(float3 c, float kind, float pick)
 {
 	static const float3 Bricks[5] = { float3(1, 1, 1), float3(.7, .62, .7), float3(.85, 1.45, 1.6), float3(1.35, 2.6, 2.9), float3(1.75, 4.1, 4.6) };
@@ -141,6 +141,21 @@ float3 painted(float3 c, float kind, float pick)
 	if (kind == 1.) return c * Bricks[min(4, (int)(pick * 5.))];
 	if (kind == 2.) return c * Boards[min(7, (int)(pick * 8.))];
 	if (kind == 3.) return Cars[min(9, (int)(pick * 10.))];
+	// Each piece of a person mixes the number its own way, so a red coat does not always come with black hair.
+	static const float3 Coats[12] = { float3(.03, .07, .13), float3(.02, .02, .023), float3(.3, .03, .03), float3(.05, .11, .06), float3(.42, .33, .2), float3(.16, .17, .18), float3(.5, .5, .47), float3(.05, .2, .32), float3(.4, .2, .03), float3(.2, .04, .12), float3(.12, .07, .04), float3(.45, .36, .06) };
+	static const float3 Legs[6] = { float3(.035, .04, .055), float3(.05, .09, .18), float3(.02, .02, .022), float3(.28, .22, .14), float3(.13, .13, .13), float3(.08, .1, .06) };
+	static const float3 Hairs[6] = { float3(.06, .035, .02), float3(.012, .01, .009), float3(.17, .09, .035), float3(.42, .28, .12), float3(.3, .29, .28), float3(.2, .06, .02) };
+	static const float3 Skins[6] = { float3(.62, .36, .24), float3(.7, .44, .32), float3(.48, .26, .15), float3(.3, .15, .08), float3(.16, .075, .04), float3(.55, .33, .19) };
+	if (kind >= 4.)
+	{
+		if (pick == 0.) return c;   // the player keeps the clothes the model was made with
+		float r = frac(pick * (kind == 4. ? 37.1 : kind == 5. ? 91.7 : kind == 6. ? 53.3 : kind == 7. ? 17.9 : 71.3));
+		if (kind == 4.) return Coats[min(11, (int)(r * 12.))];
+		if (kind == 5.) return Legs[min(5, (int)(r * 6.))];
+		if (kind == 6.) return Hairs[min(5, (int)(r * 6.))];
+		if (kind == 7.) return Skins[min(5, (int)(r * 6.))];
+		return lerp(c, float3(.35, .34, .32), step(.6, r));
+	}
 	return c;
 }
 

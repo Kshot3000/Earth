@@ -18,8 +18,16 @@ node tools/unreal/export.mjs --radius 1 --out build/unreal   # 9 tiles round dow
 | `<tile>_kind.png` | linear mask: 0 water, 128 grass or earth, about 190 to 220 gravel and mixed ground, 255 paved |
 | `<tile>.json` | everything that is placed |
 
-**Units.** The JSON is already in Unreal's: centimetres, X east, Y south, Z up, yaw in degrees. The start point is X 0, Y 0. Put each tile's meshes at `origin`; its Z is 0. On import, glTF (x, y, z) in metres must become Unreal (x, z, y) in centimetres. Check it with one tile: Lake Michigan is east, +X.
+**Units.** The JSON is already in Unreal's: centimetres, X east, Y south, Z up, yaw in degrees from -180 to 180. The start point is X 0, Y 0. Put each tile's meshes at `origin`; its Z is 0. On import, glTF (x, y, z) in metres must become Unreal (x, z, y) in centimetres. Check it with one tile: Lake Michigan is east, +X.
 
-**Placements.** `models` name a file in `public/models`; `scale` is X, Y, Z in Unreal's order, and a negative X means a mirrored house. Models face +Y at yaw 0. `buildings_*` leaves out every lot that has a model, so place all of them. `trees` have `kind` 0 and 1 broadleaf, 2 and 3 conifer, 4 palm. `roads` hold the centre lines for traffic: `from` and `to` are junction ids shared between tiles, `control` is 0 none, 1 signal, 2 stop at each end, `back` is how far the junction reaches into the street.
+**Placements.** `models` name a file in `public/models`; `scale` is X, Y, Z in Unreal's order, and a negative X means a mirrored house. Models face +Y at yaw 0, so east is yaw -90. The player faces +X, so north for the player is yaw -90. `buildings_*` leaves out every lot that has a model, so place all of them. `trees` have `kind` 0 and 1 broadleaf, 2 and 3 conifer, 4 palm. `roads` hold the centre lines for traffic: `from` and `to` are junction ids shared between tiles. `control` and `nodes` are pairs, one value for each end of the street (`control` is 0 none, 1 signal, 2 stop). `back` is the same kind of pair, how far the junction reaches into the street, in centimetres.
+
+Check a finished bake without Unreal:
+
+```sh
+node tools/unreal/check.mjs build/unreal
+```
+
+`npm test` runs those checks on one baked Kenosha tile and does not download heights.
 
 **Materials.** `M_Ground` uses the two pictures and blends close-up grass and asphalt detail by the mask. `M_Facade` draws windows from the wall data: UV0 is metres along and up the wall, UV1 is (kind, seed), UV2 is two more values, and the vertex colour is the paint. Kinds are listed at the top of `src/worker/buildings.js`; the browser version is `FACADE` in `src/render/materials.js`.

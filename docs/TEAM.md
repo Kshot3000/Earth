@@ -4,7 +4,7 @@ Earth is a Windows game in Unreal Engine 5.9 with models made in Blender 5.3. Al
 
 | Who | Does |
 | --- | --- |
-| Hermes | Houses, traffic signals and stop signs |
+| Hermes | Houses |
 | Sol (with Astra) | Vehicles, then boats |
 | Muse | Shops and warehouses |
 | Grok | Street and park objects |

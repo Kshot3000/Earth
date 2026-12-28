@@ -1,0 +1,122 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { Frame } from '../src/geo.js';
+import { N } from '../src/worker/dem.js';
+import { fromBaked } from '../src/worker/source.js';
+import { buildTile } from '../src/worker/tile.js';
+import { glb } from '../tools/unreal/glb.mjs';
+import { writePng } from '../tools/unreal/png.mjs';
+import { meshesFromTile, partsFromGlb, placementFromTile, rasterize } from '../tools/unreal/export.mjs';
+import { checkCity, checkExport, checkGlb, checkParts, checkPictures, checkTile, glbDocument } from '../tools/unreal/check.mjs';
+import { gltfToUnrealCm, headingToYaw, manifestSizeCm, modelScale } from '../tools/unreal/units.mjs';
+
+const manifest = JSON.parse(fs.readFileSync(new URL('../public/models/manifest.json', import.meta.url)));
+const sizes = Object.fromEntries(manifest.models.filter((m) => m.kind === 'building').map((m) => [m.name, m.size]));
+const spawn = [-87.8152, 42.5836], frame = new Frame(...spawn), S = frame.S;
+
+function built(id) {
+  const [x, y] = id.split('/').map(Number);
+  const raw = JSON.parse(fs.readFileSync(new URL(`../public/data/us/wi/kenosha/14/${id}.json`, import.meta.url)));
+  const grid = new Float32Array((N + 3) ** 2).fill(180);
+  const t = buildTile(fromBaked(raw, S), grid, S, x, y, { waterLevel: 176.3, lat: spawn[1], models: sizes });
+  const [ox, oz] = frame.tileOrigin(x, y);
+  return { x, y, ox, oz, t, place: placementFromTile(t, x, y, ox, oz, S) };
+}
+
+test('headings land on Unreal yaw, and a mirrored house flips X', () => {
+  assert.equal(headingToYaw(0), 0); // south, model +Y
+  assert.equal(headingToYaw(Math.PI / 2), -90); // east, model +X
+  assert.equal(headingToYaw(Math.PI), -180); // north
+  assert.equal(headingToYaw(-Math.PI / 2), 90); // west
+  assert.equal(headingToYaw(Math.PI * 1.5), 90); // a parked car turned an extra half turn
+  assert.equal(headingToYaw(Math.PI * 2), 0);
+  assert.deepEqual(modelScale([1.2, 1, 1.4], false), [1.2, 1.4, 1]);
+  assert.deepEqual(modelScale([1.2, 1, 1.4], true), [-1.2, 1.4, 1]);
+  assert.deepEqual(gltfToUnrealCm(1, 2, 3), [100, 300, 200]);
+  assert.deepEqual(manifestSizeCm([2.14, 1.45, 4.87]), [214, 487, 145]);
+});
+
+test('a car keeps across, along and up, and its wheels stay named', () => {
+  const sedan = manifest.models.find((m) => m.name === 'sedan');
+  const part = partsFromGlb(sedan, fs.readFileSync(new URL('../public/models/sedan.glb', import.meta.url)));
+  assert.deepEqual(part.size, [214, 487, 145]);
+  for (const name of ['body', 'wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR']) assert.equal(part.nodes[name].length, 3, name);
+  assert.ok(part.nodes.wheel_FL[2] > 20 && part.nodes.wheel_FL[2] < 80, `axle height ${part.nodes.wheel_FL[2]}`);
+  const man = partsFromGlb(manifest.models.find((m) => m.name === 'man'), fs.readFileSync(new URL('../public/models/man.glb', import.meta.url)));
+  assert.ok(man.size[1] < man.size[2], 'a person is taller than they are deep');
+  assert.ok(man.nodes.head && man.nodes.thigh_L && man.nodes.shin_L);
+});
+
+test('the harbor tile keeps the lake to the east, in metres inside the glb', () => {
+  const { t, place } = built('4195/6045');
+  assert.ok(t.water.idx.length > 0, 'this tile meets Lake Michigan');
+  let maxX = -Infinity;
+  for (let i = 0; i < t.water.pos.length; i += 3) maxX = Math.max(maxX, t.water.pos[i]);
+  assert.ok(Math.abs(maxX - S) < 1, `the lake reaches the east edge at x ${maxX}, tile is ${S}`);
+  const file = glb(meshesFromTile(t, S));
+  assert.deepEqual(checkGlb(file, place.size), []);
+  const doc = glbDocument(file);
+  const terrain = doc.nodes.find((node) => node.name === 'terrain');
+  const pos = doc.accessors[doc.meshes[terrain.mesh].primitives[0].attributes.POSITION];
+  assert.ok(pos.max[0] > 1000 && pos.max[0] < 2000 && pos.max[2] > 1000, `terrain max ${pos.max}`);
+  assert.ok(doc.nodes.some((node) => node.name === 'water'));
+});
+
+test('a downtown tile is already in the units the Windows traffic code reads', () => {
+  const { place } = built('4195/6046');
+  const city = { city: 'Kenosha, Wisconsin', lon: spawn[0], lat: spawn[1], tiles: ['4195_6046'], tileSize: place.size, waterLevel: 17630, spawn: [0, 0, 18000], groundPixels: 64 };
+  assert.deepEqual(checkCity(city), []);
+  assert.deepEqual(checkTile(place, city), [], checkTile(place, city).slice(0, 8).join('\n'));
+  assert.equal(place.origin[2], 0);
+  assert.ok(place.models.length > 50 && place.roads.length > 20);
+  assert.ok(place.models.some((m) => m.scale[0] < 0), 'an L-shaped lot mirrors the house');
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const r of place.roads) for (const [x, y] of r.line) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+  assert.ok(Math.max(maxX - minX, maxY - minY) > place.size * 0.5, 'roads cross the tile in centimetres, not metres');
+  assert.ok(place.models.some((m) => m.at[2] > 1000), 'ground height is centimetres');
+  assert.ok(place.roads.some((r) => r.control.some((v) => v > 0)), 'a junction has a signal or a stop');
+  const metres = structuredClone(place);
+  metres.roads[0].width /= 100;
+  assert.ok(checkTile(metres, city).some((e) => e.includes('width')));
+  const scalar = structuredClone(place);
+  scalar.roads[0].control = 1;
+  assert.ok(checkTile(scalar, city).some((e) => e.includes('control')));
+});
+
+test('ground pictures keep their size, and a short bake is accepted or refused as a whole', () => {
+  const { t, place } = built('4195/6046');
+  const [rgb, kind] = rasterize([t.areas, t.pave], S, 16);
+  assert.equal(rgb.length, 16 * 16 * 3);
+  assert.equal(kind.length, 16 * 16);
+  const px = 16, tileSize = place.size;
+  const city = { city: 'Kenosha, Wisconsin', lon: spawn[0], lat: spawn[1], tiles: [`${place.tile[0]}_${place.tile[1]}`], tileSize, waterLevel: 17630, spawn: [0, 0, 18000], groundPixels: px };
+  const quad = (scale) => {
+    const pos = new Float32Array([0, 1, 0, scale, 1, 0, scale, 1, scale, 0, 1, scale]);
+    const nor = new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
+    const idx = new Uint32Array([0, 1, 2, 0, 2, 3]);
+    return glb([{ name: 'terrain', material: 'M_Ground', pos, nor, idx }]);
+  };
+  assert.deepEqual(checkGlb(quad(S), tileSize), []);
+  assert.ok(checkGlb(quad(S * 100), tileSize).some((e) => e.includes('centimetres') || e.includes('spans')));
+  assert.deepEqual(checkPictures(writePng(px, px, rgb, 3), writePng(px, px, kind, 1), px), []);
+  const sedan = manifest.models.find((m) => m.name === 'sedan');
+  const parts = { sedan: partsFromGlb(sedan, fs.readFileSync(new URL('../public/models/sedan.glb', import.meta.url))) };
+  assert.deepEqual(checkParts(parts), []);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'earth-unreal-'));
+  const id = city.tiles[0];
+  fs.writeFileSync(path.join(dir, 'city.json'), JSON.stringify(city));
+  fs.writeFileSync(path.join(dir, 'parts.json'), JSON.stringify(parts));
+  fs.writeFileSync(path.join(dir, `${id}.json`), JSON.stringify(place));
+  fs.writeFileSync(path.join(dir, `${id}.glb`), quad(S));
+  fs.writeFileSync(path.join(dir, `${id}_ground.png`), writePng(px, px, rgb, 3));
+  fs.writeFileSync(path.join(dir, `${id}_kind.png`), writePng(px, px, kind, 1));
+  assert.deepEqual(checkExport(dir), [], checkExport(dir).join('\n'));
+  const bad = JSON.parse(fs.readFileSync(path.join(dir, 'city.json')));
+  bad.tileSize = S;
+  fs.writeFileSync(path.join(dir, 'city.json'), JSON.stringify(bad));
+  assert.ok(checkExport(dir).some((e) => e.includes('tileSize')));
+  fs.rmSync(dir, { recursive: true });
+});

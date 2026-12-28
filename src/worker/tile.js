@@ -99,7 +99,7 @@ export function buildTile(f, grid, S, tx, ty, opt) {
     const road = near(cx, cz, 75), seed = hash2(Math.round((cx * 2 * Q) / S) + tx * 7919, Math.round((cz * 2 * Q) / S) + ty * 104729), fit = fitModel(b, H, road, seed, opt.models, sideStreet), n0 = swap.n;
     const info = addBuilding(fit ? swap : cells[cj * CELLS + ci], b, H, road, seed, opt.models);
     if (fit) { for (let i = n0; i < swap.n; i++) swapAt.push(fit.x, fit.z); models.push(fit); } else if (info.model) { if (info.model.name === 'pier_light' && opt.waterLevel != null) info.model.y = Math.max(info.model.y, opt.waterLevel - 0.3); models.push(info.model); }
-    if (b.kind !== 'canopy') solids.push(info); if (fit) info.porch = null; info.road = road; if (fit?.wing && info.door) garageWing(info, fit); if (info.door) yards.push(info);
+    if (b.kind !== 'canopy') solids.push(info); if (fit) info.porch = null; info.road = road; if (fit?.yard && info.door) garageWing(info, fit); if (info.door) yards.push(info);
   }
   const cars = [], signs = signsFor(solids, f.places, H);
   for (const s of [...solids]) if (s.porch) solids.push({ ring: s.porch, base: s.base, top: s.base + 3, wheels: true }); // cars bump into porches, people walk up to the door
@@ -192,8 +192,8 @@ function markSignals(f, nodes) {
 /** An L-shaped house has its garage in the front wing: the driveway starts there, and a short walk joins it to the front door. */
 function garageWing(info, fit) {
   const nx = Math.sin(fit.h), nz = Math.cos(fit.h), at = (x, z) => { const a = x * fit.s[0] * (fit.mirror ? -1 : 1), d = z * fit.s[2]; return [fit.x + a * nz + d * nx, fit.z - a * nx + d * nz]; };
-  const [x, z] = at(4.3, 7.6), strip = (x0, z0, x1, z1) => [...at(x0, z0), ...at(x1, z0), ...at(x1, z1), ...at(x0, z1)];
-  info.door = { x, z, nx, nz, l: 6 * fit.s[0] }; info.path = [strip(-0.7, 1, 0.5, 9.6), strip(0.5, 8.4, 2.4, 9.6)];
+  const [side, front, wall] = fit.yard, [x, z] = at(side, front), strip = (x0, z0, x1, z1) => [...at(x0, z0), ...at(x1, z0), ...at(x1, z1), ...at(x0, z1)];
+  info.door = { x, z, nx, nz, l: 6 * fit.s[0] }; info.path = [strip(-0.7, wall, 0.5, front + 2), strip(0.5, front + 0.8, side - 1.9, front + 2)];
 }
 
 /** Pump islands under the canopies of gas stations, across the canopy so cars drive through between them. */
