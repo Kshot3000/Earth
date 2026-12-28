@@ -57,7 +57,7 @@ export function placementFromTile(t, x, y, ox, oz, S) {
   const line = (p) => { const l = []; for (let i = 0; i < p.length; i += 2) l.push(P(p[i], 0, p[i + 1]).slice(0, 2)); return l; };
   return {
     tile: [x, y], origin: P(0, 0, 0), size: round1(S * 100),
-    models: t.models.map((m) => ({ name: m.name, at: P(m.x, m.y, m.z), yaw: headingToYaw(m.h), scale: modelScale(m.s, m.mirror), seed: m.seed })),
+    models: t.models.map((m) => ({ name: m.name, at: P(m.x, m.y, m.z), yaw: headingToYaw(m.h), scale: modelScale(m.s, m.mirror), seed: m.seed ?? 0 })),
     trees: rows(t.trees, 5, (a) => ({ at: P(a[0], a[1], a[2]), scale: +a[3].toFixed(3), kind: a[4] })), lamps: rows(t.lamps, 5, (a) => ({ at: P(a[0], a[1], a[2]), yaw: headingToYaw(a[3]), tall: !!a[4] })),
     signals: rows(t.signals, 7, (a) => ({ at: P(a[0], a[1], a[2]), yaw: headingToYaw(a[3]), node: a[4], axis: a[5], arm: round1(a[6] * 100) })), stops: rows(t.stops, 4, (a) => ({ at: P(a[0], a[1], a[2]), yaw: headingToYaw(a[3]) })),
     parked: rows(t.cars, 5, (a) => ({ at: P(a[0], a[1], a[2]), yaw: headingToYaw(a[3]), pick: +a[4].toFixed(4) })), objects: t.misc.map((m) => ({ kind: m.kind, at: P(m.x, m.y, m.z), yaw: m.a ? headingToYaw(Math.atan2(m.a[0], m.a[1])) : 0 })),

@@ -63,7 +63,7 @@ export function checkTile(tile, expect) {
   push(out, vec(tile?.tile, 2) && tile.tile.every(Number.isInteger), `${id}: tile must be [x, y]`);
   push(out, vec(tile?.origin, 3) && tile.origin[2] === 0, `${id}: origin must be centimetres with Z 0`);
   push(out, num(tile?.size) && num(size) && Math.abs(tile.size - size) < 0.05, `${id}: size ${tile?.size} does not match city tileSize ${size}`);
-  const origin = tile?.origin || [0, 0, 0], margin = 3000;
+  const origin = tile?.origin || [0, 0, 0], margin = 10_000; // big buildings and their signs reach over the edge
   const inside = (at, what) => {
     push(out, vec(at, 3), `${id}: ${what} at must be [X, Y, Z] centimetres`);
     if (!vec(at, 3) || !num(size)) return;

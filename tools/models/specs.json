@@ -386,6 +386,48 @@
   ],
   "kind": "aircraft"
  },
+ "pole": {
+  "size": {
+   "length": 0.85,
+   "width": 2.3,
+   "height": 10.5
+  },
+  "max_tris": 1500,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 4,
+  "kind": "street"
+ },
+ "fountain": {
+  "size": {
+   "length": 6,
+   "width": 6,
+   "height": 2.6
+  },
+  "max_tris": 3000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "kind": "street"
+ },
+ "watertower": {
+  "size": {
+   "length": 17,
+   "width": 17,
+   "height": 38
+  },
+  "max_tris": 4000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 4,
+  "kind": "street"
+ },
  "traffic_signal": {
   "one_sided": 1,
   "size": {
