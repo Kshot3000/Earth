@@ -86,7 +86,7 @@ function bicycle() {
 
 /** Seated driver, seen through the glass: x to the left, origin on the seat. */
 function driver() { const c = (g, col) => { g = strip(g); const a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) a.set(col, i); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }; return mergeGeometries([c(new THREE.CapsuleGeometry(0.17, 0.26, 4, 10).scale(1.15, 1, 0.75).translate(0, 0.27, 0), [0.06, 0.09, 0.14]), c(new THREE.SphereGeometry(0.105, 12, 10).scale(0.9, 1.15, 1).translate(0, 0.68, 0.03), [0.42, 0.25, 0.17]), c(new THREE.SphereGeometry(0.112, 12, 8, 0, 6.3, 0, 1.5).scale(0.95, 1.1, 1.02).translate(0, 0.7, 0.01), [0.03, 0.02, 0.015]), ...[-1, 1].map((s) => c(new THREE.CylinderGeometry(0.045, 0.04, 0.42, 6).rotateX(1.25).translate(s * 0.17, 0.33, 0.24), [0.06, 0.09, 0.14]))]); }
-const DRIVER = driver(), DRIVER_MAT = lit(std({ vertexColors: true, roughness: 0.85 }), 'driver'), SEAT = { sedan: [0.37, 0.42, 0.12], suv: [0.38, 0.68, 0.3], pickup: [0.42, 0.78, 0.35], hatchback: [0.36, 0.45, 0.2] };
+const DRIVER = driver(), DRIVER_MAT = lit(std({ vertexColors: true, roughness: 0.85 }), 'driver'), SEAT = { sedan: [0.37, 0.42, 0.12], suv: [0.38, 0.68, 0.3], pickup: [0.42, 0.78, 0.35], hatchback: [0.36, 0.45, 0.2], bus: [0.72, 0.95, 4.55] };
 
 export const TRAFFIC = ['sedan', 'suv', 'pickup', 'hatchback', 'van', 'bus'];
 const LANDMARK = /light/; // seen from anywhere, so never swapped for a plain building
