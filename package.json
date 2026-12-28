@@ -16,7 +16,7 @@
   "bugs": {
     "url": "https://github.com/kshot3000/earth/issues"
   },
-  "homepage": "https://github.com/kshot3000/earth#readme",
+  "homepage": "https://earth.kshot.tech/",
   "dependencies": {
     "@fontsource-variable/overpass": "^6.0.1",
     "@mapbox/vector-tile": "^3.0.0",
