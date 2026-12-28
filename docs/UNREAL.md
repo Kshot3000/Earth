@@ -1,0 +1,24 @@
+# Earth for Windows (Unreal Engine)
+
+The browser's map code also bakes Kenosha for Unreal. Run it on any machine with Node 22 and internet (it downloads ground heights):
+
+```sh
+npm ci
+node tools/unreal/export.mjs --radius 1 --out build/unreal   # 9 tiles round downtown; --radius 5 covers the city
+```
+
+`build/` is not committed. Every tile is about 1.8 km across.
+
+| File | Holds |
+| --- | --- |
+| `city.json` | tile list, tile size, water level, start point |
+| `<tile>.glb` | `terrain`, `water`, `bank`, `buildings_0..15`, `decks` (bridges and piers), in metres, relative to the tile's north-west corner |
+| `<tile>_ground.png` | sRGB ground colour with streets, lane lines, walks and driveways (4096 px) |
+| `<tile>_kind.png` | linear mask: 0 water, 128 grass or earth, about 190 to 220 gravel and mixed ground, 255 paved |
+| `<tile>.json` | everything that is placed |
+
+**Units.** The JSON is already in Unreal's: centimetres, X east, Y south, Z up, yaw in degrees. The start point is X 0, Y 0. Put each tile's meshes at `origin`; its Z is 0. On import, glTF (x, y, z) in metres must become Unreal (x, z, y) in centimetres. Check it with one tile: Lake Michigan is east, +X.
+
+**Placements.** `models` name a file in `public/models`; `scale` is X, Y, Z in Unreal's order, and a negative X means a mirrored house. Models face +Y at yaw 0. `buildings_*` leaves out every lot that has a model, so place all of them. `trees` have `kind` 0 and 1 broadleaf, 2 and 3 conifer, 4 palm. `roads` hold the centre lines for traffic: `from` and `to` are junction ids shared between tiles, `control` is 0 none, 1 signal, 2 stop at each end.
+
+**Materials.** `M_Ground` uses the two pictures and blends close-up grass and asphalt detail by the mask. `M_Facade` draws windows from the wall data: UV0 is metres along and up the wall, UV1 is (kind, seed), UV2 is two more values, and the vertex colour is the paint. Kinds are listed at the top of `src/worker/buildings.js`; the browser version is `FACADE` in `src/render/materials.js`.
