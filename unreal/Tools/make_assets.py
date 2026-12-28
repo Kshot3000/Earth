@@ -58,11 +58,12 @@ def expr(mat, cls, x, y, **props):
     return node
 
 
-def material(name, code, inputs, emissive=False, two_sided=True, nanite=True):
-    """A material whose look is one piece of code: it fills C, R, M, E and N (world normal in web space)."""
+def material(name, code, inputs, emissive=False, open_sided=False):
+    """A material whose look is one piece of code: it fills C, R, M, E and N (world normal in web space).
+    open_sided: thin walls that are seen from both sides."""
     mat = asset(name, MAT, unreal.Material, unreal.MaterialFactoryNew())
     MEL.delete_all_material_expressions(mat)
-    mat.set_editor_property("two_sided", two_sided)
+    mat.set_editor_property("two_sided", True)
     mat.set_editor_property("tangent_space_normal", False)
     world = unreal.load_asset(MAT + "/MPC_World")
     st, y = unreal.MaterialSamplerType, -400
@@ -77,7 +78,7 @@ def material(name, code, inputs, emissive=False, two_sided=True, nanite=True):
     node = MEL.create_material_expression(mat, unreal.MaterialExpressionCustom, -400, 0)
     node.set_editor_property("include_file_paths", ["/Earth/Earth.ush"])
     node.set_editor_property("output_type", OUT.CMOT_FLOAT3)
-    node.set_editor_property("code", "EARTH_START\nfloat3 N = Nv.xzy, C = 0, E = 0, B = 0; float R = .8, M = 0;\n" + code + "\nRough = R; Metal = M; Emis = E; Nrm = normalize(N + B).xzy;\nreturn C;")
+    node.set_editor_property("code", "EARTH_START\nfloat3 N = Nv.xzy, C = 0, E = 0, B = 0; float R = .8, M = 0;\n" + ("if (dot(N, uCam - vW) < 0.) N = -N;\n" if open_sided else "") + code + "\nRough = R; Metal = M; Emis = E; Nrm = normalize(N + B).xzy;\nreturn C;")
     extra = []
     for n, t in (("Rough", OUT.CMOT_FLOAT1), ("Metal", OUT.CMOT_FLOAT1), ("Emis", OUT.CMOT_FLOAT3), ("Nrm", OUT.CMOT_FLOAT3)):
         o = unreal.CustomOutput(); o.set_editor_property("output_name", n); o.set_editor_property("output_type", t); extra.append(o)
@@ -123,15 +124,17 @@ def materials():
         world.set_editor_property("scalar_parameters", rows)
         EAL.save_loaded_asset(world)
 
-    material("M_Facade", "C = Col; float3 F = I.x >= 20. ? toLin(C) : C; facade(EARTH_ARGS, F0, float4(I, J), N, F, R, M, E, B); C = F;\n"
+    material("M_Facade", "C = Col; float3 F = I.x >= 20. ? toLin(C) : C; float4 Q = float4(floor(I.x * 100. + .5) * .01 + 1e-4, I.y, J.x, floor(J.y * 1e4 + .5) * 1e-4 + 1e-6); facade(EARTH_ARGS, F0, Q, N, F, R, M, E, B); C = F;\n"
              "if (N.y > .35) { C = snowOn(C, 1., noiseAt(EARTH_ARGS, vW.xz * .09).g); C *= 1. - .25 * uWet; R = lerp(R, .45, uWet * .6); } E *= 60.;",
-             [("F0", uv(0), ""), ("I", uv(1), ""), ("J", uv(2), ""), ("Col", lambda m, y: expr(m, unreal.MaterialExpressionVertexColor, -900, y), "")], emissive=True)
+             [("F0", uv(0), ""), ("I", uv(1), ""), ("J", uv(2), ""), ("Col", lambda m, y: expr(m, unreal.MaterialExpressionVertexColor, -900, y), "")], emissive=True, open_sided=True)
     ground = material("M_Ground", "ground(EARTH_ARGS, pow(max(G, 0.), 1. / 2.2), K, C, R, B);", [("G", picture("Ground", True), "RGB"), ("K", picture("Kind", False), "R")])
     material("M_Water", "water(EARTH_ARGS, float2(Wx, Wy), T, C, R, B);", [("Wx", wind("WindX"), ""), ("Wy", wind("WindY"), ""), ("T", lambda m, y: expr(m, unreal.MaterialExpressionTime, -900, y), "")])
-    material("M_Bank", "bank(EARTH_ARGS, C); R = .95;", [])
-    model = material("M_Model", "C = painted(Color, Paint, Pick); R = Roughness; M = Metalness; model(EARTH_ARGS, N, Layer, Size, Window, C, R, M, E, B); E = E * 60. + Color * Glow;",
+    material("M_Bank", "bank(EARTH_ARGS, C); R = .95;", [], open_sided=True)
+    material("M_Land", "ground(EARTH_ARGS, lerp(float3(.47, .50, .33), float3(.36, .41, .27), smoothstep(.35, .65, noiseAt(EARTH_ARGS, vW.xz * .0007).g)), .5, C, R, B);", [])
+    model = material("M_Model", "C = painted(Color, Paint, Paint == 3. && Pick < 0. ? Own : Pick); R = Roughness; M = Metalness; model(EARTH_ARGS, N, Layer, Size, Window, C, R, M, E, B); E = E * 60. + Color * Glow;",
                      [("Color", colour("Color"), "RGB")] + [(n, scalar(n, v), "") for n, v in (("Roughness", .8), ("Metalness", 0), ("Paint", 0), ("Layer", -2), ("Size", 1), ("Window", 0), ("Glow", 0))]
-                     + [("Pick", lambda m, y: expr(m, unreal.MaterialExpressionPerInstanceCustomData, -900, y, data_index=0, const_default_value=-1.0), "")], emissive=True)
+                     + [("Pick", lambda m, y: expr(m, unreal.MaterialExpressionPerInstanceCustomData, -900, y, data_index=0, const_default_value=-1.0), ""),
+                        ("Own", lambda m, y: expr(m, unreal.MaterialExpressionScalarParameter, -900, y, parameter_name="OwnPaint", default_value=0.0, use_custom_primitive_data=True, primitive_data_index=0), "")], emissive=True)   # Pick: per copy. Own: SetCustomPrimitiveDataFloat(0).
 
     # One instance for every material name in the models. M_ is for things that stand still, V_ for cars, aircraft and people.
     seen = {}
@@ -163,7 +166,6 @@ def read_glb(path):
 
 
 def models():
-    parts = {}
     for m in manifest():
         if NAMES and m["name"] not in NAMES:
             continue
@@ -171,13 +173,7 @@ def models():
             r = unreal.EarthImport.import_glb(f"{MODELS}/{m['file']}", "/Game/Models", "SM_" + m["name"], f"{MAT}/{prefix(m)}", split, True)
             if not r:
                 raise RuntimeError(f"{m['name']} did not import")
-        if moves(m):
-            parts[m["name"]] = json.loads(r)
         unreal.log(f"EARTHLOG model {m['name']}")
-    file = f"{ROOT}/unreal/Content/City/parts.json"
-    old = json.load(open(file)) if NAMES and os.path.exists(file) else {}
-    os.makedirs(os.path.dirname(file), exist_ok=True)
-    json.dump({**old, **parts}, open(file, "w"), indent=1)
 
 
 def city():

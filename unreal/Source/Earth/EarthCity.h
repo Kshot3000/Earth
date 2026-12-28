@@ -27,8 +27,10 @@ public:
 	FVector Spawn = FVector::ZeroVector;
 	float WaterLevel = 0;
 	TArray<FEarthRoad> Roads;
+	FBox2D Area = FBox2D(ForceInit);   // what the tiles cover
 
 private:
+	void Horizon();
 	void LoadTile(const FString& Id);
 	class UInstancedStaticMeshComponent* Set(const FString& Model);
 	void Place(const FString& Model, const FVector& At, float Yaw, const FVector& Scale, uint32 Seed);

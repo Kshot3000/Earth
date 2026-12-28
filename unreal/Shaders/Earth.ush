@@ -61,7 +61,7 @@ void facade(EARTH_PARAMS, float2 vF, float4 vI, float3 vWN, inout float3 col,ino
   base*=.8+.36*n.g; base*=.97+.06*noiseAt(EARTH_ARGS, float2(vF.x*.31,vF.y*.02)).b;
   if(v<0.&&k<9.){ base=float3(.3,.29,.27)*(.75+.5*n.a)*photoC(EARTH_ARGS, float2(u,-v)/1.7,CONCRETE); col=base; rough=.95; return; }
   if(k>=9.){col=base;return;}
-  float3 trim=(k==0.||k==1.||k==2.)&&!brick?float3(.72,.71,.68):float3(.5,.47,.42); float recess=0., glass=0., tr=0., door=0.; float2 cell=float2(0.); float litP=.42; float3 doorC=toLin(float3(.25+.3*frac(seed*5.),.2+.15*frac(seed*9.),.18+.25*frac(seed*13.)));
+  float3 trim=(k==0.||k==1.||k==2.)&&!brick?float3(.72,.71,.68):float3(.5,.47,.42); float recess=0., glass=0., tr=0., door=0.; float2 cell=float2(0., 0.); float litP=.42; float3 doorC=toLin(float3(.25+.3*frac(seed*5.),.2+.15*frac(seed*9.),.18+.25*frac(seed*13.)));
   if(floors<.5){ // gable end: one attic window
     if(len>5.&&k<3.){ float2 p=float2(u-len*.5,v-1.); tr=bx(p,float2(.46,.62),w); glass=bx(p,float2(.36,.52),w); cell=float2(3.,9.); }
   } else {

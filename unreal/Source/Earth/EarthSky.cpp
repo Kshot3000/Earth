@@ -67,6 +67,8 @@ void AEarthSky::SetSun(float Elevation, float Bearing)
 	// The atmosphere reddens and dims a low sun by itself. Thick cloud takes most of the direct light.
 	const float Up = FMath::Clamp((Elevation + 1.f) / 2.f, 0.f, 1.f), Through = FMath::Lerp(1.f, .06f, FMath::Clamp((Overcast - .5f) / .45f, 0.f, 1.f));
 	Sun->SetIntensity(75000.f * Up * Through);
+	// The eye does not open wide by day, or a wall in the sun turns into a white patch.
+	Post->Settings.AutoExposureMinBrightness = FMath::Lerp(-2.f, FMath::Lerp(11.4f, 7.5f, FMath::Clamp((Overcast - .5f) / .45f, 0.f, 1.f)), FMath::Clamp((Elevation + 4.f) / 14.f, 0.f, 1.f));
 	Moon->SetIntensity(.3f * FMath::Clamp((-4.f - Elevation) / 4.f, 0.f, 1.f) * Through);
 }
 

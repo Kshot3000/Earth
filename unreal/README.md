@@ -5,6 +5,8 @@ Unreal Engine 5.9, C++ only. Git holds code and scripts; everything in `Content/
 ```sh
 bash scripts/build.sh          # compile (UE=<engine folder> if it is not D:/Epic/UE_5.9)
 bash scripts/city.sh           # bake 9 map tiles (docs/UNREAL.md)
+bash scripts/assets.sh         # make textures, materials, models and tiles in Content/ (needs ffmpeg)
+bash scripts/shots.sh "a 0,0,170 0,-90"   # pictures and speed, without a window
 ```
 
 | Class | Does |

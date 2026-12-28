@@ -4,6 +4,7 @@
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
@@ -34,6 +35,8 @@ bool AEarthCity::Load()
 	WaterLevel = Info->GetNumberField(TEXT("waterLevel"));
 	for (const auto& T : Info->GetArrayField(TEXT("tiles"))) LoadTile(T->AsString());
 
+	Horizon();
+
 	int32 Placed = 0;
 	for (auto& [Name, List] : Waiting)
 	{
@@ -51,11 +54,44 @@ bool AEarthCity::Load()
 	return true;
 }
 
+void AEarthCity::Horizon()
+{
+	// Beyond the tiles: the lake to the east and flat land to the west, so that the world does not end at the last tile.
+	UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
+	const FVector2D Mid = Area.GetCenter();
+	const double Far = 1.2e7;
+	auto Put = [&](const TCHAR* Material, const FBox2D& B, double Z)
+	{
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
+		C->SetupAttachment(RootComponent);
+		C->SetStaticMesh(Plane);
+		C->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, Material, nullptr, LOAD_NoWarn | LOAD_Quiet));
+		C->SetRelativeLocation(FVector(B.GetCenter(), Z));
+		C->SetRelativeScale3D(FVector(B.GetSize() / 100., 1));
+		C->SetCollisionProfileName(TEXT("NoCollision"));
+		C->SetCastShadow(false);
+		C->RegisterComponent();
+		AddInstanceComponent(C);
+	};
+	const double Coast = Mid.X + Area.GetSize().X * .17;   // Kenosha's shore runs north to south
+	// Only outside the tiles: some ground by the harbor lies as low as the lake.
+	const TCHAR* Water = TEXT("/Game/Materials/M_Water.M_Water");
+	Put(Water, FBox2D(FVector2D(Area.Max.X, Mid.Y - Far), FVector2D(Mid.X + Far, Mid.Y + Far)), WaterLevel);
+	Put(Water, FBox2D(FVector2D(Coast, Mid.Y - Far), FVector2D(Area.Max.X, Area.Min.Y)), WaterLevel);
+	Put(Water, FBox2D(FVector2D(Coast, Area.Max.Y), FVector2D(Area.Max.X, Mid.Y + Far)), WaterLevel);
+	Put(TEXT("/Game/Materials/M_Land.M_Land"), FBox2D(FVector2D(Mid.X - Far, Mid.Y - Far), FVector2D(Area.Min.X, Mid.Y + Far)), WaterLevel + 700);
+	Put(TEXT("/Game/Materials/M_Land.M_Land"), FBox2D(FVector2D(Area.Min.X, Mid.Y - Far), FVector2D(Coast, Area.Min.Y)), WaterLevel + 300);
+	Put(TEXT("/Game/Materials/M_Land.M_Land"), FBox2D(FVector2D(Area.Min.X, Area.Max.Y), FVector2D(Coast, Mid.Y + Far)), WaterLevel + 300);
+}
+
 void AEarthCity::LoadTile(const FString& Id)
 {
 	const TSharedPtr<FJsonObject> T = ReadJson(FPaths::ProjectContentDir() / TEXT("City") / Id + TEXT(".json"));
 	if (!T) return;
 	const FVector Origin = Vec(T->GetArrayField(TEXT("origin")));
+
+	const double Size = T->GetNumberField(TEXT("size"));
+	Area += FBox2D(FVector2D(Origin), FVector2D(Origin) + FVector2D(Size, Size));
 
 	TArray<FString> Parts = { TEXT("terrain"), TEXT("water"), TEXT("bank"), TEXT("decks") };
 	for (int32 I = 0; I < 16; ++I) Parts.Add(FString::Printf(TEXT("buildings_%d"), I));

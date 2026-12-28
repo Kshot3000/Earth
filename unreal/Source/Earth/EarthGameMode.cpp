@@ -29,7 +29,7 @@ void AEarthGameMode::InitGame(const FString& MapName, const FString& Options, FS
 void AEarthGameMode::StartPlay()
 {
 	Super::StartPlay();
-	if (AEarthShots::Wanted()) GetWorld()->SpawnActor<AEarthShots>();
+	if (AEarthShots::Wanted() || AEarthShots::Snaps()) GetWorld()->SpawnActor<AEarthShots>();
 }
 
 APawn* AEarthGameMode::SpawnDefaultPawnFor_Implementation(AController* NewPlayer, AActor* StartSpot)
