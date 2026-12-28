@@ -108,6 +108,48 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "bungalow",
+      "file": "bungalow.glb",
+      "kind": "building",
+      "size": [
+        8.0,
+        6.2,
+        13.04
+      ],
+      "triangles": 2256,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "two_flat",
+      "file": "two_flat.glb",
+      "kind": "building",
+      "size": [
+        7.6,
+        9.5,
+        14.99
+      ],
+      "triangles": 4988,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "storefront",
+      "file": "storefront.glb",
+      "kind": "building",
+      "size": [
+        8.0,
+        8.5,
+        18.16
+      ],
+      "triangles": 2112,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
