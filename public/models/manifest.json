@@ -1248,6 +1248,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "house_two_storey_notch",
+      "file": "house_two_storey_notch.glb",
+      "kind": "building",
+      "size": [
+        21.11,
+        8.42,
+        17.15
+      ],
+      "triangles": 2508,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
