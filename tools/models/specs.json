@@ -1,0 +1,611 @@
+{
+ "sedan": {
+  "size": {
+   "length": 4.85,
+   "width": 2.1,
+   "height": 1.45
+  },
+  "max_tris": 15000,
+  "lod": 1500,
+  "nodes": [
+   "body",
+   "wheel_FL",
+   "wheel_FR",
+   "wheel_RL",
+   "wheel_RR"
+  ],
+  "mats": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "only": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "kind": "vehicle"
+ },
+ "hatchback": {
+  "size": {
+   "length": 4.2,
+   "width": 2.03,
+   "height": 1.48
+  },
+  "max_tris": 15000,
+  "lod": 1500,
+  "nodes": [
+   "body",
+   "wheel_FL",
+   "wheel_FR",
+   "wheel_RL",
+   "wheel_RR"
+  ],
+  "mats": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "only": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "kind": "vehicle"
+ },
+ "suv": {
+  "size": {
+   "length": 4.75,
+   "width": 2.17,
+   "height": 1.75
+  },
+  "max_tris": 15000,
+  "lod": 1500,
+  "nodes": [
+   "body",
+   "wheel_FL",
+   "wheel_FR",
+   "wheel_RL",
+   "wheel_RR"
+  ],
+  "mats": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "only": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "kind": "vehicle"
+ },
+ "pickup": {
+  "size": {
+   "length": 5.85,
+   "width": 2.4,
+   "height": 1.93
+  },
+  "max_tris": 15000,
+  "lod": 1500,
+  "nodes": [
+   "body",
+   "wheel_FL",
+   "wheel_FR",
+   "wheel_RL",
+   "wheel_RR"
+  ],
+  "mats": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "only": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "kind": "vehicle"
+ },
+ "van": {
+  "size": {
+   "length": 5.6,
+   "width": 2.4,
+   "height": 2.5
+  },
+  "max_tris": 15000,
+  "lod": 1500,
+  "nodes": [
+   "body",
+   "wheel_FL",
+   "wheel_FR",
+   "wheel_RL",
+   "wheel_RR"
+  ],
+  "mats": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "only": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "kind": "vehicle"
+ },
+ "police": {
+  "size": {
+   "length": 4.95,
+   "width": 2.15,
+   "height": 1.62
+  },
+  "max_tris": 15000,
+  "lod": 1500,
+  "nodes": [
+   "body",
+   "wheel_FL",
+   "wheel_FR",
+   "wheel_RL",
+   "wheel_RR"
+  ],
+  "mats": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear",
+   "light_blue"
+  ],
+  "only": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear",
+   "light_blue"
+  ],
+  "kind": "vehicle"
+ },
+ "city_bus": {
+  "size": {
+   "length": 12.2,
+   "width": 2.6,
+   "height": 3.2
+  },
+  "max_tris": 15000,
+  "lod": 1500,
+  "nodes": [
+   "body",
+   "wheel_FL",
+   "wheel_FR",
+   "wheel_RL",
+   "wheel_RR"
+  ],
+  "mats": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "only": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "kind": "vehicle"
+ },
+ "school_bus": {
+  "size": {
+   "length": 11,
+   "width": 2.45,
+   "height": 3.1
+  },
+  "max_tris": 15000,
+  "lod": 1500,
+  "nodes": [
+   "body",
+   "wheel_FL",
+   "wheel_FR",
+   "wheel_RL",
+   "wheel_RR"
+  ],
+  "mats": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "only": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "kind": "vehicle"
+ },
+ "semi": {
+  "size": {
+   "length": 7.2,
+   "width": 2.5,
+   "height": 3.8
+  },
+  "max_tris": 15000,
+  "lod": 1500,
+  "nodes": [
+   "body",
+   "wheel_FL",
+   "wheel_FR",
+   "wheel_RL",
+   "wheel_RR",
+   "wheel_RL2",
+   "wheel_RR2"
+  ],
+  "mats": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "only": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "kind": "vehicle"
+ },
+ "streetcar": {
+  "size": {
+   "length": 14.1,
+   "width": 2.54,
+   "height": 3.6
+  },
+  "max_tris": 15000,
+  "lod": 1500,
+  "nodes": [
+   "body"
+  ],
+  "mats": [
+   "paint",
+   "glass"
+  ],
+  "kind": "vehicle"
+ },
+ "light_plane": {
+  "size": {
+   "length": 8.3,
+   "width": 11,
+   "height": 2.7
+  },
+  "max_tris": 12000,
+  "nodes": [
+   "body",
+   "prop"
+  ],
+  "mats": [
+   "paint",
+   "glass"
+  ],
+  "kind": "aircraft"
+ },
+ "airliner": {
+  "size": {
+   "length": 39.5,
+   "width": 35.8,
+   "height": 12.5
+  },
+  "max_tris": 18000,
+  "nodes": [
+   "body"
+  ],
+  "mats": [
+   "paint",
+   "glass"
+  ],
+  "kind": "aircraft"
+ },
+ "helicopter": {
+  "size": {
+   "length": 11.8,
+   "width": 10.2,
+   "height": 3.2
+  },
+  "max_tris": 12000,
+  "nodes": [
+   "body",
+   "rotor",
+   "tail_rotor"
+  ],
+  "mats": [
+   "paint",
+   "glass"
+  ],
+  "kind": "aircraft"
+ },
+ "traffic_signal": {
+  "size": {
+   "length": 0.6,
+   "width": 6.5,
+   "height": 6.6
+  },
+  "max_tris": 1500,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "kind": "street"
+ },
+ "street_light": {
+  "size": {
+   "length": 0.4,
+   "width": 2.4,
+   "height": 9
+  },
+  "max_tris": 1500,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "kind": "street"
+ },
+ "stop_sign": {
+  "size": {
+   "length": 0.1,
+   "width": 0.76,
+   "height": 2.9
+  },
+  "max_tris": 1500,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "kind": "street"
+ },
+ "hydrant": {
+  "size": {
+   "length": 0.4,
+   "width": 0.5,
+   "height": 0.8
+  },
+  "max_tris": 1500,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "kind": "street"
+ },
+ "bench": {
+  "size": {
+   "length": 0.65,
+   "width": 1.8,
+   "height": 0.85
+  },
+  "max_tris": 1500,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "kind": "street"
+ },
+ "mailbox": {
+  "size": {
+   "length": 0.6,
+   "width": 0.55,
+   "height": 1.3
+  },
+  "max_tris": 1500,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "kind": "street"
+ },
+ "power_pole": {
+  "size": {
+   "length": 0.5,
+   "width": 2.4,
+   "height": 11
+  },
+  "max_tris": 1500,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "kind": "street"
+ },
+ "maple": {
+  "size": {
+   "length": 9,
+   "width": 9,
+   "height": 12
+  },
+  "max_tris": 9000,
+  "nodes": [
+   "body",
+   "leaves"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "mats": [
+   "bark",
+   "leaf"
+  ],
+  "kind": "tree"
+ },
+ "maple_bare": {
+  "size": {
+   "length": 9,
+   "width": 9,
+   "height": 12
+  },
+  "max_tris": 6000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "mats": [
+   "bark"
+  ],
+  "kind": "tree"
+ },
+ "spruce": {
+  "size": {
+   "length": 6,
+   "width": 6,
+   "height": 14
+  },
+  "max_tris": 9000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "mats": [
+   "bark",
+   "leaf"
+  ],
+  "kind": "tree"
+ },
+ "lighthouse": {
+  "size": {
+   "length": 12,
+   "width": 8,
+   "height": 17
+  },
+  "max_tris": 12000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 8,
+  "kind": "building"
+ },
+ "pier_light": {
+  "size": {
+   "length": 4,
+   "width": 4,
+   "height": 15
+  },
+  "max_tris": 8000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 8,
+  "kind": "building"
+ },
+ "bungalow": {
+  "size": {
+   "length": 13,
+   "width": 8,
+   "height": 6.2
+  },
+  "max_tris": 10000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 8,
+  "kind": "building"
+ },
+ "two_flat": {
+  "size": {
+   "length": 15,
+   "width": 7.6,
+   "height": 9.5
+  },
+  "max_tris": 10000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 8,
+  "kind": "building"
+ },
+ "storefront": {
+  "size": {
+   "length": 18,
+   "width": 8,
+   "height": 8.5
+  },
+  "max_tris": 10000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 8,
+  "kind": "building"
+ }
+}
