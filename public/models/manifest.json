@@ -322,6 +322,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "mailbox",
+      "file": "mailbox.glb",
+      "kind": "street",
+      "size": [
+        0.55,
+        1.3,
+        0.61
+      ],
+      "triangles": 1142,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }

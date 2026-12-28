@@ -571,6 +571,20 @@
   ],
   "kind": "tree"
  },
+ "frame_house": {
+  "size": {
+   "length": 11,
+   "width": 7.5,
+   "height": 8
+  },
+  "max_tris": 10000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 8,
+  "kind": "building"
+ },
  "lighthouse": {
   "size": {
    "length": 12,
