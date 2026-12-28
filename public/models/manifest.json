@@ -1304,6 +1304,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "backstop",
+      "file": "backstop.glb",
+      "kind": "street",
+      "size": [
+        8.04,
+        5.02,
+        3.54
+      ],
+      "triangles": 968,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
