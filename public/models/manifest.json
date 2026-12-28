@@ -476,6 +476,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "factory",
+      "file": "factory.glb",
+      "kind": "building",
+      "size": [
+        25.26,
+        15.0,
+        41.8
+      ],
+      "triangles": 5802,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }

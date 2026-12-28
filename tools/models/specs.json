@@ -629,8 +629,8 @@
  },
  "factory": {
   "size": {
-   "length": 40,
-   "width": 22,
+   "length": 41,
+   "width": 25,
    "height": 15
   },
   "max_tris": 12000,
