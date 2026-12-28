@@ -1416,6 +1416,62 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "shed_small",
+      "file": "shed_small.glb",
+      "kind": "building",
+      "size": [
+        3.55,
+        2.36,
+        2.6
+      ],
+      "triangles": 396,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "house_notch_back",
+      "file": "house_notch_back.glb",
+      "kind": "building",
+      "size": [
+        14.79,
+        5.21,
+        15.78
+      ],
+      "triangles": 1474,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "house_step",
+      "file": "house_step.glb",
+      "kind": "building",
+      "size": [
+        19.09,
+        4.91,
+        16.1
+      ],
+      "triangles": 1912,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "house_two_storey_small",
+      "file": "house_two_storey_small.glb",
+      "kind": "building",
+      "size": [
+        11.1,
+        8.01,
+        9.99
+      ],
+      "triangles": 1384,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
