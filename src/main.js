@@ -50,7 +50,7 @@ class Game {
   }
   /** Compiles every shader now, so none stalls the first drive. */
   async warmUp() {
-    const all = new THREE.Group(); for (const k of ['sedan', 'bicycle', 'plane', 'airliner']) all.add(vehicleObject(this.models[k], 0xffffff)); // planes overhead and the player's own ride are not in the scene yet
+    const all = new THREE.Group(); for (const k of ['sedan', 'bicycle', 'plane', 'airliner']) { const o = vehicleObject(this.models[k], 0xffffff); if (/plane|airliner/.test(k)) this.air.lights(o, k === 'airliner'); all.add(o); } // planes overhead and the player's own ride are not in the scene yet
     all.position.copy(this.player.pos); all.traverse((o) => { o.frustumCulled = false; }); this.scene.add(all);
     const r = this.renderer; r.setRenderTarget(this.comp ? this.comp.passes[0].rt : null);
     const done = r.compileAsync(this.scene, this.camera).catch((e) => console.warn('shaders', e)); r.setRenderTarget(null); await Promise.race([done, new Promise((res) => setTimeout(res, 10000))]); this.frame(0.03); // the first frame adds shadows and effects

@@ -38,14 +38,14 @@ function broadleaf(seed, height, spread, bare) {
 }
 function conifer(seed, height, width, step) {
   const r = rng(seed), g = new Geo(), c = new THREE.Vector3(0, height * 0.35, 0); g.limb(new THREE.Vector3(0, -0.3, 0), new THREE.Vector3(0, height, 0), height * 0.017, 0.02, 6);
-  for (let y = height * 0.08; y < height * 0.97; y += height * step) { const u = 1 - y / height, L = width * (0.15 + u * 0.95), m = 7; for (let k = 0; k < m; k++) { const t = (k / m) * 6.28 + r(), up = new THREE.Vector3(Math.cos(t), -0.12 - u * 0.12 + r() * 0.14, Math.sin(t)).normalize(), side = new THREE.Vector3(-Math.sin(t), (r() - 0.5) * 0.7, Math.cos(t)).normalize(); g.card(new THREE.Vector3(0, y, 0), up, side, L * 0.95, L * (0.85 + r() * 0.3), NEEDLE, c); } } return g.build();
+  for (let y = height * 0.08; y < height * 0.97; y += height * step) { const u = 1 - y / height, L = width * (0.15 + u * 0.95) * (0.86 + r() * 0.26), m = u > 0.75 ? 9 : 8; for (let k = 0; k < m; k++) { const t = (k / m) * 6.28 + r(), up = new THREE.Vector3(Math.cos(t), 0.12 - u * 0.5 + r() * 0.22, Math.sin(t)).normalize(), side = new THREE.Vector3(-Math.sin(t), (r() - 0.5) * 0.7, Math.cos(t)).normalize(); g.card(new THREE.Vector3(0, y, 0), up, side, L * 1.05, L * (0.85 + r() * 0.3), NEEDLE, c); } } return g.build();
 }
 function palm() { const g = new Geo(); let a = new THREE.Vector3(0, -0.2, 0); for (let k = 1; k < 7; k++) { const b = new THREE.Vector3(Math.sin(k * 0.12) * 0.9, k * 1.35, 0); g.limb(a, b, 0.2 - k * 0.012, 0.19 - k * 0.012, 7); a = b; } for (let k = 0; k < 16; k++) { const t = k * 2.4, up = new THREE.Vector3(Math.cos(t), 0.5 - (k % 4) * 0.35, Math.sin(t)).normalize(), side = new THREE.Vector3(-Math.sin(t), 0, Math.cos(t)); g.card(a, up, side, 1.7, 3.6, NEEDLE, new THREE.Vector3(0, 5, 0)); } return g.build(); }
 
 export class Trees {
   constructor(renderer, scene, bare, bark, reach = 105) {
     this.scene = scene; this.heights = [10, 14, 11, 13, 9]; const tex = atlas(bare, bark); this.R = reach;
-    this.geos = [broadleaf(11, 10, 1.15, bare), broadleaf(23, 14, 0.85, bare), conifer(3, 11, 2.7, 0.052), conifer(9, 13, 2.3, 0.075), palm()];
+    this.geos = [broadleaf(11, 10, 1.15, bare), broadleaf(23, 14, 0.85, bare), conifer(3, 11, 2.5, 0.036), conifer(9, 13, 2.4, 0.048), palm()];
     const sway = 'float sw_=max(0.,transformed.y-2.)*.0035*length(uWind); vec3 ip_=instanceMatrix[3].xyz; transformed.x+=sin(uTime*1.7+ip_.x+transformed.y*.4)*sw_; transformed.z+=cos(uTime*1.3+ip_.z)*sw_*.7;';
     this.mat = patch(new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.3, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.95 }), 'tree', { vert: sway, color: 'diffuseColor.rgb*=.8+.5*texture2D(uNoise,vW.xz*.011).g; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.79,.85),clamp(uSnow*1.2,0.,1.)*smoothstep(.45,.75,texture2D(uNoise,vW.xz*.7+vW.y*.5).a)*.6);' });
     this.near = this.geos.map((g) => { const m = new THREE.InstancedMesh(g, this.mat, 420); m.count = 0; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; });
