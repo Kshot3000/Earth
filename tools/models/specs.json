@@ -1474,6 +1474,20 @@
   "max_mats": 3,
   "kind": "street"
  },
+ "wind_point_light": {
+  "size": {
+   "length": 36,
+   "width": 13,
+   "height": 33.6
+  },
+  "max_tris": 14000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 8,
+  "kind": "street"
+ },
  "boulder": {
   "size": {
    "length": 1.5,
@@ -2102,5 +2116,302 @@
   "max_kb": 300,
   "max_mats": 8,
   "kind": "building"
+ },
+ "gull": {
+  "size": {
+   "length": 0.48,
+   "width": 1.2,
+   "height": 0.4
+  },
+  "max_tris": 2000,
+  "max_kb": 400,
+  "nodes": [
+   "body",
+   "neck",
+   "folded",
+   "wing_L",
+   "wing_R",
+   "leg_L",
+   "leg_R"
+  ],
+  "max_mats": 4,
+  "kind": "animal"
+ },
+ "goose": {
+  "size": {
+   "length": 1,
+   "width": 1.6,
+   "height": 0.85
+  },
+  "max_tris": 2500,
+  "max_kb": 400,
+  "nodes": [
+   "body",
+   "neck",
+   "folded",
+   "wing_L",
+   "wing_R",
+   "leg_L",
+   "leg_R"
+  ],
+  "max_mats": 4,
+  "kind": "animal"
+ },
+ "mallard": {
+  "size": {
+   "length": 0.58,
+   "width": 0.9,
+   "height": 0.3
+  },
+  "max_tris": 2000,
+  "max_kb": 400,
+  "nodes": [
+   "body",
+   "neck",
+   "folded",
+   "wing_L",
+   "wing_R"
+  ],
+  "max_mats": 6,
+  "kind": "animal"
+ },
+ "pigeon": {
+  "size": {
+   "length": 0.33,
+   "width": 0.65,
+   "height": 0.3
+  },
+  "max_tris": 1800,
+  "max_kb": 400,
+  "nodes": [
+   "body",
+   "neck",
+   "folded",
+   "wing_L",
+   "wing_R",
+   "leg_L",
+   "leg_R"
+  ],
+  "max_mats": 4,
+  "kind": "animal"
+ },
+ "crow": {
+  "size": {
+   "length": 0.48,
+   "width": 0.95,
+   "height": 0.38
+  },
+  "max_tris": 1800,
+  "max_kb": 400,
+  "nodes": [
+   "body",
+   "neck",
+   "folded",
+   "wing_L",
+   "wing_R",
+   "leg_L",
+   "leg_R"
+  ],
+  "max_mats": 4,
+  "kind": "animal"
+ },
+ "hawk": {
+  "size": {
+   "length": 0.55,
+   "width": 1.25,
+   "height": 0.45
+  },
+  "max_tris": 2200,
+  "max_kb": 400,
+  "nodes": [
+   "body",
+   "neck",
+   "folded",
+   "wing_L",
+   "wing_R",
+   "leg_L",
+   "leg_R"
+  ],
+  "max_mats": 5,
+  "kind": "animal"
+ },
+ "squirrel": {
+  "size": {
+   "length": 0.5,
+   "width": 0.13,
+   "height": 0.26
+  },
+  "max_tris": 1800,
+  "max_kb": 400,
+  "nodes": [
+   "body",
+   "neck",
+   "tail",
+   "thigh_FL",
+   "thigh_FR",
+   "thigh_RL",
+   "thigh_RR"
+  ],
+  "max_mats": 4,
+  "kind": "animal"
+ },
+ "rabbit": {
+  "size": {
+   "length": 0.4,
+   "width": 0.16,
+   "height": 0.28
+  },
+  "max_tris": 1800,
+  "max_kb": 400,
+  "nodes": [
+   "body",
+   "neck",
+   "thigh_FL",
+   "thigh_FR",
+   "thigh_RL",
+   "thigh_RR"
+  ],
+  "max_mats": 4,
+  "kind": "animal"
+ },
+ "cat": {
+  "size": {
+   "length": 0.65,
+   "width": 0.16,
+   "height": 0.36
+  },
+  "max_tris": 2200,
+  "max_kb": 400,
+  "nodes": [
+   "body",
+   "neck",
+   "tail",
+   "thigh_FL",
+   "thigh_FR",
+   "thigh_RL",
+   "thigh_RR"
+  ],
+  "max_mats": 4,
+  "kind": "animal"
+ },
+ "deer": {
+  "size": {
+   "length": 1.6,
+   "width": 0.5,
+   "height": 1.45
+  },
+  "max_tris": 3500,
+  "max_kb": 400,
+  "nodes": [
+   "body",
+   "neck",
+   "tail",
+   "thigh_FL",
+   "thigh_FR",
+   "thigh_RL",
+   "thigh_RR",
+   "shin_FL",
+   "shin_FR",
+   "shin_RL",
+   "shin_RR"
+  ],
+  "max_mats": 5,
+  "kind": "animal"
+ },
+ "cow": {
+  "size": {
+   "length": 2.4,
+   "width": 0.75,
+   "height": 1.5
+  },
+  "max_tris": 3500,
+  "max_kb": 400,
+  "nodes": [
+   "body",
+   "neck",
+   "tail",
+   "thigh_FL",
+   "thigh_FR",
+   "thigh_RL",
+   "thigh_RR",
+   "shin_FL",
+   "shin_FR",
+   "shin_RL",
+   "shin_RR"
+  ],
+  "max_mats": 5,
+  "kind": "animal"
+ },
+ "horse": {
+  "size": {
+   "length": 2.4,
+   "width": 0.6,
+   "height": 2.2
+  },
+  "max_tris": 3500,
+  "max_kb": 400,
+  "nodes": [
+   "body",
+   "neck",
+   "tail",
+   "thigh_FL",
+   "thigh_FR",
+   "thigh_RL",
+   "thigh_RR",
+   "shin_FL",
+   "shin_FR",
+   "shin_RL",
+   "shin_RR"
+  ],
+  "max_mats": 5,
+  "kind": "animal"
+ },
+ "dog": {
+  "size": {
+   "length": 0.95,
+   "width": 0.28,
+   "height": 0.72
+  },
+  "max_tris": 3000,
+  "max_kb": 400,
+  "nodes": [
+   "body",
+   "neck",
+   "tail",
+   "thigh_FL",
+   "thigh_FR",
+   "thigh_RL",
+   "thigh_RR",
+   "shin_FL",
+   "shin_FR",
+   "shin_RL",
+   "shin_RR"
+  ],
+  "max_mats": 4,
+  "kind": "animal"
+ },
+ "dog_small": {
+  "size": {
+   "length": 0.55,
+   "width": 0.2,
+   "height": 0.42
+  },
+  "max_tris": 2500,
+  "max_kb": 400,
+  "nodes": [
+   "body",
+   "neck",
+   "tail",
+   "thigh_FL",
+   "thigh_FR",
+   "thigh_RL",
+   "thigh_RR",
+   "shin_FL",
+   "shin_FR",
+   "shin_RL",
+   "shin_RR"
+  ],
+  "max_mats": 4,
+  "kind": "animal"
  }
 }

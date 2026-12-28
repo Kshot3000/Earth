@@ -5,6 +5,10 @@ V = dict(max_tris=15000, lod=1500, nodes=W, mats=N, only=N)
 def S(l, w, h): return dict(size=dict(length=l, width=w, height=h))
 O = lambda t=1500: dict(max_tris=t, nodes=['body'], max_kb=300, max_mats=3)
 P = dict(max_tris=5000, lod=800, max_kb=400, nodes=['body', 'head'] + [a + s for a in ('upper_arm_', 'forearm_', 'thigh_', 'shin_') for s in 'LR'], mats=['skin', 'hair', 'jacket', 'trousers', 'shoes'], only=['skin', 'hair', 'jacket', 'trousers', 'shoes', 'trim', 'white'])
+# Animals: legs, neck and tail hang on pivots so that the game can move them. Birds have folded wings for the ground and spread ones for the air.
+T4 = ['thigh_FL', 'thigh_FR', 'thigh_RL', 'thigh_RR']; Q = T4 + [n.replace('thigh', 'shin') for n in T4]
+B = ['body', 'neck', 'folded', 'wing_L', 'wing_R']
+A = lambda tris, nodes, mats=4: dict(max_tris=tris, max_kb=400, nodes=nodes, max_mats=mats)
 six = W + ['wheel_RL2', 'wheel_RR2']
 D = {
  'sedan': {**S(4.85, 2.1, 1.45), **V}, 'hatchback': {**S(4.2, 2.03, 1.48), **V}, 'suv': {**S(4.75, 2.17, 1.75), **V},
@@ -28,6 +32,7 @@ D = {
  'shed_wide': {**S(4, 6, 3), **O(1000), 'max_mats': 5}, 'shed_small': {**S(2.5, 3.5, 2.4), **O(800), 'max_mats': 5}, 'garage_long': {**S(13, 4.5, 3.2), **O(1000), 'max_mats': 6},
  'ac_unit': {**S(.85, .85, .9), **O(300)}, 'chain_fence': {**S(.08, 3, 3), **O(250)}, 'tennis_net': {**S(.1, 12.8, 1.07), **O(500)}, 'backstop': {**S(3.5, 8, 5), **O(1200)}, 'soccer_goal': {**S(2, 7.4, 2.5), **O(900)}, 'basketball_hoop': {**S(1.5, 1.8, 3.95), **O(900)},
  'playground_set': {**S(7, 6, 3.4), **O(5000), 'max_mats': 6}, 'silo': {**S(6.4, 6.4, 19), **O(3000), 'max_mats': 4}, 'grain_bin': {**S(6.5, 6.5, 7.5), **O(2000), 'max_mats': 4}, 'utility_box': {**S(1.1, 1.1, 1.05), **O(300)},
+ 'wind_point_light': {**S(36, 13, 33.6), **O(14000), 'max_mats': 8},
  'boulder': {**S(1.5, 1.3, .95), **O(150), 'max_mats': 1}, 'boulder_2': {**S(1.7, 1.1, .8), **O(150), 'max_mats': 1}, 'boulder_3': {**S(1.3, 1.25, 1.15), **O(150), 'max_mats': 1},
  'minivan': {**S(5.1, 2.25, 1.75), **V}, 'cabin_cruiser': {**S(9.5, 3.2, 3.6), 'max_tris': 12000, 'lod': 1500, 'nodes': ['body'], 'mats': ['paint', 'glass', 'trim'], 'only': N},
  'ambulance': {**S(6.6, 2.4, 2.8), **V, 'mats': N + ['light_blue'], 'only': N + ['light_blue']}, 'fire_engine': {**S(9.6, 2.55, 3.2), **V, 'mats': N + ['light_blue'], 'only': N + ['light_blue']}, 'box_truck': {**S(8, 2.5, 3.5), **V},
@@ -36,7 +41,12 @@ D = {
  'man': {**S(.34, .56, 1.8), **P}, 'woman': {**S(.34, .54, 1.76), **P},
  'man_2': {**S(.39, .56, 1.79), **P}, 'woman_2': {**S(.38, .54, 1.83), **P}, 'man_3': {**S(.45, .56, 1.77), **P}, 'man_4': {**S(.37, .62, 1.77), **P},
  'lighthouse': {**S(12, 8, 17), **O(12000), 'max_mats': 8}, 'pier_light': {**S(4, 4, 15), **O(8000), 'max_mats': 8}, 'bungalow': {**S(13, 8, 6.2), **O(10000), 'max_mats': 8}, 'two_flat': {**S(15, 7.6, 9.5), **O(10000), 'max_mats': 8}, 'storefront': {**S(18, 8, 8.5), **O(10000), 'max_mats': 8},
+ 'gull': {**S(.48, 1.2, .4), **A(2000, B + ['leg_L', 'leg_R'])}, 'goose': {**S(1, 1.6, .85), **A(2500, B + ['leg_L', 'leg_R'])}, 'mallard': {**S(.58, .9, .3), **A(2000, B, 6)}, 'pigeon': {**S(.33, .65, .3), **A(1800, B + ['leg_L', 'leg_R'])},
+ 'crow': {**S(.48, .95, .38), **A(1800, B + ['leg_L', 'leg_R'])}, 'hawk': {**S(.55, 1.25, .45), **A(2200, B + ['leg_L', 'leg_R'], 5)},
+ 'squirrel': {**S(.5, .13, .26), **A(1800, ['body', 'neck', 'tail'] + T4)}, 'rabbit': {**S(.4, .16, .28), **A(1800, ['body', 'neck'] + T4)}, 'cat': {**S(.65, .16, .36), **A(2200, ['body', 'neck', 'tail'] + T4)},
+ 'deer': {**S(1.6, .5, 1.45), **A(3500, ['body', 'neck', 'tail'] + Q, 5)}, 'cow': {**S(2.4, .75, 1.5), **A(3500, ['body', 'neck', 'tail'] + Q, 5)}, 'horse': {**S(2.4, .6, 2.2), **A(3500, ['body', 'neck', 'tail'] + Q, 5)},
+ 'dog': {**S(.95, .28, .72), **A(3000, ['body', 'neck', 'tail'] + Q)}, 'dog_small': {**S(.55, .2, .42), **A(2500, ['body', 'neck', 'tail'] + Q)},
 }
 for n, d in D.items():
-    d['kind'] = 'vehicle' if n in 'minivan cabin_cruiser ambulance fire_engine box_truck motorboat motorcycle sedan hatchback suv pickup van police city_bus school_bus semi streetcar bicycle'.split() else 'aircraft' if n in 'light_plane airliner helicopter'.split() else 'building' if n in 'silo house_notch_back house_step house_two_storey_notch ranch_narrow mobile_home house_two_storey_small barn shed_wide shed_small garage_long shop_wide shop_deep shop_narrow apartment_row apartment_long house_square cottage_wide cottage_deep cottage_small house_two_storey_square house_two_storey_deep house_l_back house_l_shallow apartment_low house_l_ranch ranch_wide bungalow_deep house_two_storey_wide apartment_two_storey shop_box strip_mall warehouse big_box ranch_house cape_cod cottage garage_two_car shed shop_single frame_house garage tavern church frame_house_2 school gas_station factory lighthouse pier_light bungalow two_flat storefront'.split() else 'person' if n in ('man', 'woman', 'man_2', 'woman_2', 'man_3', 'man_4') else 'tree' if n in 'maple maple_bare spruce'.split() else 'street'
+    d['kind'] = 'vehicle' if n in 'minivan cabin_cruiser ambulance fire_engine box_truck motorboat motorcycle sedan hatchback suv pickup van police city_bus school_bus semi streetcar bicycle'.split() else 'aircraft' if n in 'light_plane airliner helicopter'.split() else 'building' if n in 'silo house_notch_back house_step house_two_storey_notch ranch_narrow mobile_home house_two_storey_small barn shed_wide shed_small garage_long shop_wide shop_deep shop_narrow apartment_row apartment_long house_square cottage_wide cottage_deep cottage_small house_two_storey_square house_two_storey_deep house_l_back house_l_shallow apartment_low house_l_ranch ranch_wide bungalow_deep house_two_storey_wide apartment_two_storey shop_box strip_mall warehouse big_box ranch_house cape_cod cottage garage_two_car shed shop_single frame_house garage tavern church frame_house_2 school gas_station factory lighthouse pier_light bungalow two_flat storefront'.split() else 'person' if n in ('man', 'woman', 'man_2', 'woman_2', 'man_3', 'man_4') else 'animal' if n in 'gull goose mallard pigeon crow hawk squirrel rabbit cat deer cow horse dog dog_small'.split() else 'tree' if n in 'maple maple_bare spruce'.split() else 'street'
 json.dump(D, open('specs.json', 'w'), indent=1)
