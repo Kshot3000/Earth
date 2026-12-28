@@ -406,6 +406,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "church",
+      "file": "church.glb",
+      "kind": "building",
+      "size": [
+        12.4,
+        24.0,
+        26.45
+      ],
+      "triangles": 5590,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
