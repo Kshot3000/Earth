@@ -1,0 +1,85 @@
+#include "EarthDemo.h"
+#include "EarthGameMode.h"
+#include "EarthStreets.h"
+#include "EarthVehicle.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogEarthDemo, Log, All);
+
+FEarthControls FEarthDemo::Play(const APlayerController* PC, float Seconds)
+{
+	// Seconds since the start.
+	static constexpr float Walk = 3, Run = 9, AskBike = 12.5f, Cycle = 14, StopBike = 26, LeaveBike = 28.5f, Borrow = 29.5f, Leave = 31, OpenRoad = 43, StopCar = 88, LeaveCar = 92, Done = 94;
+
+	static float Last = 0, Slow = 0, Back = 0, Queue = 0, Metres = 0, Fastest = 0;
+	static int32 Stuck = 0;
+	static bool bRoute = false;
+	static FVector Was = FVector::ZeroVector;
+
+	FEarthControls C;
+	APawn* Me = PC->GetPawn();
+	const AEarthGameMode* G = PC->GetWorld()->GetAuthGameMode<AEarthGameMode>();
+	if (!Me || !G || !G->Streets) return C;
+	const float T = PC->GetWorld()->GetTimeSeconds();
+	auto Spot = [T](float When) { return Last < When && T >= When; };
+	AEarthVehicle* Car = Cast<AEarthVehicle>(Me);
+	const FVector At = Me->GetActorLocation();
+	const float Speed = Car ? Car->SpeedKmh() / 3.6f : Me->GetVelocity().Size2D() / 100.f;
+	if (Car && !Car->bBike && FVector::Dist2D(At, Was) < 500.f) { Metres += FVector::Dist2D(At, Was) / 100.f; Fastest = FMath::Max(Fastest, Speed * 3.6f); }
+	Was = At;
+
+	auto Report = [&](const TCHAR* What) { UE_LOG(LogEarthDemo, Display, TEXT("EARTHLOG demo %.0f s: %s, in a car for %.0f m so far, top speed %.0f km/h, got stuck %d times"), T, What, Metres, Fastest, Stuck); };
+	if (Spot(Leave)) Report(Car && !Car->bBike ? TEXT("borrowed a parked car") : TEXT("NO parked car within reach"));
+	if (Spot(StopCar)) Report(TEXT("end of the drive"));
+	if (Spot(Done)) Report(Car ? TEXT("STILL in the car") : TEXT("on foot again"));
+
+	C.bBike = Spot(AskBike) && !Car;
+	C.bUse = (Car && (Spot(LeaveBike) || Spot(LeaveCar))) || (!Car && Spot(Borrow));
+	if (Spot(Cycle) || Spot(Leave) || Spot(OpenRoad))
+	{
+		FVector Lane;
+		float Yaw = 0;
+		bRoute = G->Streets->BeginRoute(At, Lane, Yaw);
+		// A parked car can be boxed in. The rest of the drive starts on the street whatever happened before.
+		if (bRoute && Car && T >= OpenRoad) { Report(TEXT("moved to the street")); Car->Glide(Lane, Yaw, 0, 0, 0); Was = Lane; }
+		Slow = Back = Queue = 0;
+	}
+	Last = T;
+
+	const bool bOnFoot = !Car && T > Walk && T < AskBike, bRiding = Car && bRoute && ((T > Cycle && T < StopBike) || (T > Leave && T < StopCar));
+	if (bOnFoot)
+	{
+		C.Forward = 1;
+		C.bRun = T > Run;
+	}
+	else if (bRiding)
+	{
+		const FVector2D To = G->Streets->RouteAhead(At, 5.f + Speed * .7f) - FVector2D(At);
+		const float Off = FRotator::NormalizeAxis(FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X)) - Me->GetActorRotation().Yaw);
+		C.Right = FMath::Clamp(Off / 25.f, -1.f, 1.f);
+		const float Want = FMath::Lerp(Car->bBike ? 7.f : 13.f, 3.5f, FMath::Clamp(FMath::Abs(Off) / 35.f, 0.f, 1.f));
+
+		// Queue behind other vehicles, but not for ever.
+		FHitResult Hit;
+		const FVector Eye = At + FVector(0, 0, 90) + Me->GetActorForwardVector() * 260.f;
+		FCollisionQueryParams Mine(SCENE_QUERY_STAT(EarthDemo), false, Me);
+		const bool bBehind = PC->GetWorld()->SweepSingleByObjectType(Hit, Eye, Eye + Me->GetActorForwardVector() * (150.f + Speed * 110.f), FQuat::Identity, FCollisionObjectQueryParams(ECC_Vehicle), FCollisionShape::MakeSphere(60.f), Mine);
+		Queue = bBehind ? Queue + Seconds : 0.f;
+		if (bBehind && Queue < 20.f) C.bBrake = true;
+		else C.Forward = FMath::Clamp((Want - Speed) * .8f, -1.f, 1.f);
+	}
+	else C.bBrake = Car != nullptr;
+
+	// Something in the way: back up and turn, or step to the side on foot.
+	Slow = C.Forward > .1f && Speed < .4f ? Slow + Seconds : 0.f;
+	if (Slow > 1.5f) { Slow = 0; Back = 1.6f; ++Stuck; }
+	if ((bOnFoot || bRiding) && (Back -= Seconds) > 0)
+	{
+		const float Side = Stuck % 2 ? 1.f : -1.f;
+		C.bBrake = false;
+		C.Forward = bOnFoot ? 0.f : -1.f;
+		C.Right = Side;
+	}
+	return C;
+}

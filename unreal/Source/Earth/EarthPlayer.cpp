@@ -80,6 +80,7 @@ void AEarthPlayer::Tick(float Seconds)
 	Super::Tick(Seconds);
 	APlayerController* PC = Cast<APlayerController>(GetController());
 	if (!PC) return;   // sitting in a vehicle
+	if (!bFaced) { bFaced = true; PC->SetControlRotation(FRotator(-8, Facing, 0)); }   // the game mode turns the view when it hands over the player, so do this after it
 	const FEarthControls C = FEarthControls::Read(PC, Seconds);
 
 	FRotator Look = PC->GetControlRotation();
@@ -116,7 +117,7 @@ void AEarthPlayer::Tick(float Seconds)
 	else if (C.bUse && !FEarthControls::Demo() && Streets() && Streets()->Talk(GetActorLocation())) Prompt.Empty();
 	else if (C.bUse && GetWorld()->GetTimeSeconds() > SteppedOut + .3f)
 	{
-		LookForRide();
+		LookForRide(FEarthControls::Demo() ? 6000.f : 320.f);
 		if (NearVehicle.IsValid()) Ride(NearVehicle.Get());
 		else if (UInstancedStaticMeshComponent* Set = NearSet.Get())
 		{
@@ -134,11 +135,10 @@ void AEarthPlayer::Tick(float Seconds)
 	}
 }
 
-void AEarthPlayer::LookForRide()
+void AEarthPlayer::LookForRide(float Reach)
 {
 	static const TSet<FString> Cars = { TEXT("SM_sedan"), TEXT("SM_suv"), TEXT("SM_pickup"), TEXT("SM_hatchback") };
 	NearVehicle = nullptr; NearSet = nullptr; NearIndex = INDEX_NONE; Prompt.Empty();
-	const float Reach = FEarthControls::Demo() ? 6000.f : 320.f;
 	TArray<FOverlapResult> Found;
 	FCollisionObjectQueryParams Kinds;
 	Kinds.AddObjectTypesToQuery(ECC_WorldStatic);
@@ -150,7 +150,7 @@ void AEarthPlayer::LookForRide()
 		if (AEarthVehicle* V = Cast<AEarthVehicle>(O.GetActor()))
 		{
 			const float D = FVector::DistSquared(V->GetActorLocation(), GetActorLocation());
-			if (D < Best && !V->GetController() && !V->bTraffic) { Best = D; NearVehicle = V; NearSet = nullptr; }
+			if (D < Best && !V->GetController() && !V->bTraffic && !(V->bBike && Reach > 1000.f)) { Best = D; NearVehicle = V; NearSet = nullptr; }
 		}
 		else if (UInstancedStaticMeshComponent* Set = Cast<UInstancedStaticMeshComponent>(O.GetComponent()))
 		{

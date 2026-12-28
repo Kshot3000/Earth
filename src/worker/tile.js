@@ -85,7 +85,7 @@ export function buildTile(f, grid, S, tx, ty, opt) {
   const urban = f.buildings.length > 150;
 
   // --- flat ground drawing
-  const areas = new Paint(), pave = new Paint(); base(areas, S, opt.dry);
+  const areas = new Paint(), pave = new Paint(); if (opt.marks) pave.marks = new Paint(); base(areas, S, opt.dry);
   for (const a of f.areas) { areas.polygon(a.rings, GROUND[a.kind] || (a.kind === 'ocean' ? GROUND.water : GROUND.park)); if (a.kind === 'water' || a.kind === 'ocean') occ.poly(a.rings[0], 4); if (/parking|pier|runway|rock/.test(a.kind)) { occ.poly(a.rings[0], 2); if (a.kind === 'pier') a.pier = true; } }
   for (const b of f.buildings) occ.poly(b.ring, 1);
 
@@ -164,7 +164,7 @@ export function buildTile(f, grid, S, tx, ty, opt) {
     ctl: r.ends.map((n, e) => (n.deg < 3 ? 0 : n.signal ? 1 : n.roads.find((q) => q.r === r && q.end === e)?.stop ? 2 : 0)), ids: r.ends.map((n) => hash2(n.edge[0] + tx * Q, n.edge[1] + ty * Q) % 1000),
   }));
   return {
-    terrain: terrainMesh(grid, S), grid, water: waterMesh(waters, H, S), areas: areas.done(), pave: pave.done(),
+    terrain: terrainMesh(grid, S), grid, water: waterMesh(waters, H, S), areas: areas.done(), pave: pave.done(), marks: pave.marks?.done(),
     buildings: cells.map((c) => c.done()), swap: { ...swap.done(), at: new Float32Array(swapAt) }, models, decks: decks.done(), deckList,
     solids: solids.map((s) => ({ ring: s.ring, base: s.base, top: s.top, kind: s.kind })),
     trees: new Float32Array(trees), lamps: new Float32Array(lamps), signals: new Float32Array(signals), stops: new Float32Array(stops), cars: new Float32Array(carOut), misc,

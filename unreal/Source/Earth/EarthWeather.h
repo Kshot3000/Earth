@@ -2,7 +2,7 @@
 #include "GameFramework/Actor.h"
 #include "EarthWeather.generated.h"
 
-/** The real clock and the real weather outside, handed to AEarthSky. -EarthHour=13.5 holds the clock, -EarthClear ignores the weather. */
+/** The real clock and the real weather outside, handed to AEarthSky. -EarthHour=13.5 holds the clock, -EarthClear ignores the weather, -EarthSky=overcast (clear, rain, snow, fog) sets it. */
 UCLASS()
 class EARTH_API AEarthWeather : public AActor
 {
@@ -27,7 +27,11 @@ public:
 private:
 	void Ask();
 	void Read(const FString& Text);
+	void Pretend(const FString& Kind);
+	void TellMaterials(float Elevation, float Seconds);
 	double Now() const;                   // days since J2000, UTC
 	float Wait = 0, Hour = -1.f, SunWait = 0;
 	bool bIgnore = false;
+	float Wet = -1.f, Told = 0;           // Wet is below 0 until the first weather is known
+	UPROPERTY() TObjectPtr<class UMaterialParameterCollection> World;
 };

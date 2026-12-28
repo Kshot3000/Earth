@@ -1,4 +1,5 @@
 #include "EarthControls.h"
+#include "EarthDemo.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -15,21 +16,7 @@ FEarthControls FEarthControls::Read(const APlayerController* PC, float Seconds)
 {
 	FEarthControls C;
 	if (!PC) return C;
-	if (Demo())
-	{
-		// 3 to 9 s walk, 9 to 12 s run, 13 s ask for a bike, 14 to 24 s ride, 25 s get off, 26 s take the nearest car, 27 to 45 s drive in curves, then brake
-		const float T = PC->GetWorld()->GetTimeSeconds();
-		static float Last = 0;
-		auto Spot = [&](float When) { return Last < When && T >= When; };
-		C.Forward = (T > 3 && T < 12) || (T > 14 && T < 24) || (T > 27 && T < 45) ? 1.f : 0.f;
-		C.bRun = T > 9 && T < 12;
-		C.bBike = Spot(13);
-		C.bUse = Spot(25) || Spot(26);
-		C.Right = T > 27 && T < 45 ? .25f * FMath::Sin(T) : 0.f;
-		C.bBrake = T > 45;
-		Last = T;
-		return C;
-	}
+	if (Demo()) return FEarthDemo::Play(PC, Seconds);
 	auto Down = [PC](const FKey& K) { return PC->IsInputKeyDown(K); };
 	auto Hit = [PC](const FKey& K) { return PC->WasInputKeyJustPressed(K); };
 	auto Stick = [PC](const FKey& K) { const float V = PC->GetInputAnalogKeyState(K); return FMath::Abs(V) < .15f ? 0.f : V; };

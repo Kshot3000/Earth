@@ -95,7 +95,7 @@ void AEarthCity::LoadTile(const FString& Id)
 	const double Size = T->GetNumberField(TEXT("size"));
 	Area += FBox2D(FVector2D(Origin), FVector2D(Origin) + FVector2D(Size, Size));
 
-	TArray<FString> Parts = { TEXT("terrain"), TEXT("water"), TEXT("bank"), TEXT("decks") };
+	TArray<FString> Parts = { TEXT("terrain"), TEXT("water"), TEXT("bank"), TEXT("decks"), TEXT("marks") };
 	for (int32 I = 0; I < 16; ++I) Parts.Add(FString::Printf(TEXT("buildings_%d"), I));
 	for (const FString& Part : Parts)
 	{
@@ -106,7 +106,8 @@ void AEarthCity::LoadTile(const FString& Id)
 		C->SetupAttachment(RootComponent);
 		C->SetStaticMesh(Mesh);
 		C->SetRelativeLocation(Origin);
-		C->SetCollisionProfileName(Part == TEXT("water") ? TEXT("NoCollision") : TEXT("BlockAll"));
+		C->SetCollisionProfileName(Part == TEXT("water") || Part == TEXT("marks") ? TEXT("NoCollision") : TEXT("BlockAll"));
+		if (Part == TEXT("marks")) C->SetCastShadow(false);   // road markings lie on the ground
 		if (Part == TEXT("terrain") || Part == TEXT("decks")) C->ComponentTags.Add(GroundTag);
 		C->RegisterComponent();
 		AddInstanceComponent(C);
@@ -141,6 +142,7 @@ void AEarthCity::LoadTile(const FString& Id)
 	{
 		FString Kind = O->GetStringField(TEXT("kind"));
 		if (Kind == TEXT("busstop")) Kind = TEXT("bus_shelter");
+		if (Kind == TEXT("pole")) Kind = TEXT("power_pole");
 		Place(Kind, At(O), O->GetNumberField(TEXT("yaw")), FVector::OneVector, 0);
 	});
 	Each(TEXT("roads"), [&](const TSharedPtr<FJsonObject>& O)

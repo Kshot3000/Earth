@@ -12,6 +12,8 @@ struct EARTH_API FEarthParts
 
 	/** Makes the parts of `Model` under `Parent`. Paint, 0 to 1, goes to custom primitive data 0. */
 	static FEarthParts Build(AActor* Owner, USceneComponent* Parent, const FString& Model, float Paint = 0);
+	/** Loads the parts of `Model` ahead of time. They stay in memory for as long as Keep does. */
+	static void Load(const FString& Model, TArray<TObjectPtr<UObject>>& Keep);
 	USceneComponent* Find(const TCHAR* Name) const { USceneComponent* const* C = Nodes.Find(Name); return C ? *C : nullptr; }
 	/** Swing about the model's left-right axis. Positive moves what hangs below the pivot backwards, and rolls a wheel forwards. */
 	void Swing(const TCHAR* Name, float Radians) const;
