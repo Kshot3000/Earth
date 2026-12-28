@@ -40,6 +40,9 @@ void AEarthHUD::Put(const FString& Text, float X, float Y, float Scale, const FL
 	UFont* Font = GEngine->GetLargeFont();
 	float W = 0, H = 0;
 	GetTextSize(Text, W, H, Font, Scale);
+	// A soft dark plate keeps the words readable over snow, pale sky and sunlit streets.
+	const float Edge = H * .35f;
+	DrawRect(FLinearColor(.01f, .015f, .02f, .5f), X - W * Align - Edge, Y - Edge * .4f, W + Edge * 2, H + Edge * .8f);
 	DrawText(Text, FLinearColor(0, 0, 0, .6f), X - W * Align + 2, Y + 2, Font, Scale);
 	DrawText(Text, Color, X - W * Align, Y, Font, Scale);
 }
@@ -55,7 +58,7 @@ void AEarthHUD::DrawHUD()
 		Here = Street();
 		const AEarthGameMode* Mode = GetWorld()->GetAuthGameMode<AEarthGameMode>();
 		if (FEarthControls::Demo())
-			if (const APawn* P = GetOwningPawn()) UE_LOG(LogEarthHUD, Display, TEXT("EARTHLOG demo %.1f s: %s at %s, %.1f m/s, on %s, %d cars and %d people about"), GetWorld()->GetTimeSeconds(), *P->GetClass()->GetName(), *P->GetActorLocation().ToCompactString(), Cast<AEarthVehicle>(P) ? Cast<AEarthVehicle>(P)->SpeedKmh() / 3.6f : P->GetVelocity().Size() / 100.f, *Here, Mode && Mode->Streets ? Mode->Streets->CarCount() : 0, Mode && Mode->Streets ? Mode->Streets->PeopleCount() : 0);
+			if (const APawn* P = GetOwningPawn()) UE_LOG(LogEarthHUD, Display, TEXT("EARTHLOG demo %.1f s: %s at %s, %.1f m/s, on %s, %d cars and %d people about"), GetWorld()->GetTimeSeconds(), *P->GetClass()->GetName(), *P->GetActorLocation().ToCompactString(), Cast<AEarthPlane>(P) ? Cast<AEarthPlane>(P)->SpeedKmh() / 3.6f : Cast<AEarthVehicle>(P) ? Cast<AEarthVehicle>(P)->SpeedKmh() / 3.6f : P->GetVelocity().Size() / 100.f, *Here, Mode && Mode->Streets ? Mode->Streets->CarCount() : 0, Mode && Mode->Streets ? Mode->Streets->PeopleCount() : 0);
 	}
 	Put(Here, 32 * S, 28 * S, 1.6f * S, FLinearColor::White);
 	const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>();

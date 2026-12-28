@@ -110,10 +110,13 @@ def picture(name, srgb):
     return make
 
 
-# What the names in the .glb files look like. Paint: 1 brick, 2 boards, 3 car. Layer, size: a photo layer and its width in metres.
+# What the names in the .glb files look like. Paint: 1 brick, 2 boards, 3 car, 4 to 8 clothes and people. Layer, size: a photo layer and its width in metres.
 LOOK = {"brick": dict(Paint=1, Layer=3, Size=4), "cream_brick": dict(Layer=3, Size=4), "shingle": dict(Layer=4, Size=8), "concrete": dict(Layer=1, Size=3), "siding": dict(Paint=2, Layer=-1),
         "wood": dict(Layer=-1), "white": dict(Layer=-1), "glass": dict(Window=1), "window": dict(Window=1), "bark": dict(Layer=7, Size=1.4), "leaf": dict(Layer=-1), "needle": dict(Layer=-1)}
 PLANTS = {"bark": (.115, .098, .08, .95), "leaf": (.075, .125, .03, .75), "needle": (.028, .062, .03, .8)}   # colour, roughness
+
+
+CLOTHES = {"paint": 3, "jacket": 4, "trousers": 5, "hair": 6, "skin": 7, "shoes": 8}   # what differs from car to car and from person to person
 
 
 def materials():
@@ -132,7 +135,7 @@ def materials():
     material("M_Water", "water(EARTH_ARGS, float2(Wx, Wy), T, C, R, B);", [("Wx", wind("WindX"), ""), ("Wy", wind("WindY"), ""), ("T", lambda m, y: expr(m, unreal.MaterialExpressionTime, -900, y), "")])
     material("M_Bank", "bank(EARTH_ARGS, C); R = .95;", [], open_sided=True)
     material("M_Land", "ground(EARTH_ARGS, lerp(float3(.47, .50, .33), float3(.36, .41, .27), smoothstep(.35, .65, noiseAt(EARTH_ARGS, vW.xz * .0007).g)), .5, C, R, B);", [])
-    model = material("M_Model", "C = painted(Color, Paint, Paint == 3. && Pick < 0. ? Own : Pick); R = Roughness; M = Metalness; model(EARTH_ARGS, N, Layer, Size, Window, C, R, M, E, B); E = E * 60. + Color * Glow;",
+    model = material("M_Model", "C = painted(Color, Paint, Paint >= 3. && Pick < 0. ? Own : Pick); R = Roughness; M = Metalness; model(EARTH_ARGS, N, Layer, Size, Window, C, R, M, E, B); E = E * 60. + Color * Glow;",
                      [("Color", colour("Color"), "RGB")] + [(n, scalar(n, v), "") for n, v in (("Roughness", .8), ("Metalness", 0), ("Paint", 0), ("Layer", -2), ("Size", 1), ("Window", 0), ("Glow", 0))]
                      + [("Pick", lambda m, y: expr(m, unreal.MaterialExpressionPerInstanceCustomData, -900, y, data_index=0, const_default_value=-1.0), ""),
                         ("Own", lambda m, y: expr(m, unreal.MaterialExpressionScalarParameter, -900, y, parameter_name="OwnPaint", default_value=0.0, use_custom_primitive_data=True, primitive_data_index=0), "")], emissive=True)   # Pick: per copy. Own: SetCustomPrimitiveDataFloat(0).
@@ -151,7 +154,7 @@ def materials():
         c = p.get("baseColorFactor", [1, 1, 1, 1])
         MEL.set_material_instance_vector_parameter_value(i, "Color", unreal.LinearColor(c[0], c[1], c[2], 1))
         look = dict(Roughness=max(.05, p.get("roughnessFactor", 1)), Metalness=p.get("metallicFactor", 1))
-        look.update(LOOK.get(name, {}) if pre == "M_" else {"Paint": 3} if name == "paint" else {})
+        look.update(LOOK.get(name, {}) if pre == "M_" else {"Paint": CLOTHES[name]} if name in CLOTHES else {})
         for k, v in look.items():
             MEL.set_material_instance_scalar_parameter_value(i, k, float(v))
         MEL.update_material_instance(i)

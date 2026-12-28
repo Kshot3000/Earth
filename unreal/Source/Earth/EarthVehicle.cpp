@@ -70,6 +70,38 @@ void AEarthVehicle::Setup(const FString& Model, float Paint)
 	Arm->SetComponentTickEnabled(false);   // only the car being driven needs its camera
 }
 
+/** The player on the bike: hips on the saddle, hands on the bar, feet following the pedals. */
+void AEarthVehicle::SeatRider()
+{
+	if (!Rider.Has(TEXT("root")))
+	{
+		Rider = FEarthParts::Build(this, Hull, TEXT("man"));
+		const USceneComponent* Thigh = Rider.Find(TEXT("thigh_L"));
+		const float Hip = Thigh ? Thigh->GetRelativeLocation().Z : 92.f;
+		// The model faces +Y inside its holder, so leaning forward is a roll about its X axis.
+		if (USceneComponent* Root = Rider.Find(TEXT("root")))
+		{
+			const FQuat Lean = FQuat(FRotator(-13, 0, 0)) * FQuat(FRotator(0, -90, 0));
+			Root->SetRelativeLocationAndRotation(FVector(-25, 0, 101) - Lean.RotateVector(FVector(0, 0, Hip)), Lean);
+		}
+	}
+	if (USceneComponent* Root = Rider.Find(TEXT("root"))) if (Root->IsVisible() == bFirstPerson) Root->SetVisibility(!bFirstPerson, true);
+	const TCHAR* Names[2][4] = { { TEXT("thigh_L"), TEXT("shin_L"), TEXT("upper_arm_L"), TEXT("forearm_L") }, { TEXT("thigh_R"), TEXT("shin_R"), TEXT("upper_arm_R"), TEXT("forearm_R") } };
+	for (int32 I = 0; I < 2; ++I)
+	{
+		// Two bones from the hip to a pedal that turns round the axle, in the plane of the bike and in the leaning body's frame.
+		const float A = Pedal + (I ? PI : 0.f), Upper = 42.f, Lower = 49.f;
+		const float Ahead = 20.f + FMath::Cos(A) * 15.f, Down = 70.f + FMath::Sin(A) * 15.f, Far = FMath::Min(Upper + Lower - 1.f, FMath::Sqrt(Ahead * Ahead + Down * Down));
+		const float Aim = FMath::Atan2(Ahead, Down) + FMath::DegreesToRadians(13.f);
+		const float Lift = FMath::Acos(FMath::Clamp((Upper * Upper + Far * Far - Lower * Lower) / (2 * Upper * Far), -1.f, 1.f));
+		const float Knee = PI - FMath::Acos(FMath::Clamp((Upper * Upper + Lower * Lower - Far * Far) / (2 * Upper * Lower), -1.f, 1.f));
+		Rider.Swing(Names[I][0], -(Aim + Lift));
+		Rider.Swing(Names[I][1], Knee);
+		Rider.Swing(Names[I][2], -.75f);
+		Rider.Swing(Names[I][3], -.25f);
+	}
+}
+
 void AEarthVehicle::Shine(bool bOn)
 {
 	if (!Beam && bOn)
@@ -110,10 +142,16 @@ void AEarthVehicle::Tick(float Seconds)
 	APlayerController* PC = Cast<APlayerController>(GetController());
 	FEarthControls C;
 	if (PC) C = FEarthControls::Read(PC, Seconds);
-	else if (Velocity.IsNearlyZero(.05)) return;   // parked
+	else if (Rider.Nodes.Num())   // got off
+	{
+		for (const auto& [Name, Part] : Rider.Nodes) if (Part) Part->DestroyComponent();
+		Rider = FEarthParts();
+	}
+	if (!PC && Velocity.IsNearlyZero(.05)) return;   // parked
 	Move(PC ? C.Forward : 0.f, C.Right, PC ? C.bBrake : true, Seconds);
 	if (!PC) return;
 	if (!Arm->IsComponentTickEnabled()) Arm->SetComponentTickEnabled(true);
+	if (bBike) SeatRider();
 	Look(C, Seconds);
 	if (const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>()) Shine(G->Weather && G->Weather->Night > .35f);
 	if (C.bUse && Driver && GetWorld()->GetTimeSeconds() > Boarded + .3f && FMath::Abs(SpeedKmh()) < 15.f) { Velocity = FVector2D::ZeroVector; Driver->StepOut(this); }
@@ -200,6 +238,7 @@ void AEarthVehicle::Move(float Throttle, float Turn, bool bBrake, float Dt)
 void AEarthVehicle::TurnWheels(float Metres)
 {
 	Spin += Metres;
+	Pedal = FMath::Fmod(Pedal + Metres * 1.35f, 2.f * PI);
 	for (const TCHAR* Name : { TEXT("wheel_FL"), TEXT("wheel_FR"), TEXT("wheel_RL"), TEXT("wheel_RR") }) if (USceneComponent* W = Parts.Find(Name))
 	{
 		const float R = FMath::Max(.2f, W->GetRelativeLocation().Z / 100.f);

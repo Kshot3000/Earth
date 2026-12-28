@@ -72,14 +72,14 @@ FEarthControls FEarthDemo::Play(const APlayerController* PC, float Seconds)
 		FCollisionQueryParams Mine(SCENE_QUERY_STAT(EarthDemo), false, Me);
 		const bool bBehind = PC->GetWorld()->SweepSingleByObjectType(Hit, Eye, Eye + Me->GetActorForwardVector() * (150.f + Speed * 110.f), FQuat::Identity, FCollisionObjectQueryParams(ECC_Vehicle), FCollisionShape::MakeSphere(60.f), Mine);
 		Queue = bBehind ? Queue + Seconds : 0.f;
-		if (bBehind && Queue < 20.f) C.bBrake = true;
+		if (bBehind && Queue < 8.f) C.bBrake = true;
 		else C.Forward = FMath::Clamp((Want - Speed) * .8f, -1.f, 1.f);
 	}
 	else C.bBrake = Car != nullptr;
 
 	// Something in the way: back up and turn, or step to the side on foot.
 	Slow = C.Forward > .1f && Speed < .4f ? Slow + Seconds : 0.f;
-	if (Slow > 1.5f) { Slow = 0; Back = 1.6f; ++Stuck; }
+	if (Slow > 1.5f) { Slow = 0; Back = 2.2f; ++Stuck; }
 	if ((bOnFoot || bRiding) && (Back -= Seconds) > 0)
 	{
 		const float Side = Stuck % 2 ? 1.f : -1.f;

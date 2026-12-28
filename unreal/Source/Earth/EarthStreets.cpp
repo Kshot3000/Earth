@@ -380,7 +380,13 @@ FVector2D AEarthStreets::RouteAhead(const FVector& Me, float Metres)
 	if (Route.Path.Num() < 2) return FVector2D(Me);
 	const FVector2D P = FVector2D(Me) / 100.0;
 	Route.S = Nearest(Route, P, Route.S - 3, Route.S + 25);
-	if (Route.S > Route.Along.Last() - 1.5 && NextStreet(Route)) Route.S = Nearest(Route, P, 0, 10);
+	if (Route.S > Route.Along.Last() - 1.5)
+	{
+		FVector Spot;
+		float Yaw;
+		if (NextStreet(Route)) Route.S = Nearest(Route, P, 0, 10);
+		else BeginRoute(Me, Spot, Yaw);   // a dead end: carry on in whichever lane is closest
+	}
 	return On(Route.Path, Route.Along, Route.S + Metres) * 100.0;
 }
 
@@ -408,13 +414,23 @@ void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)
 			if (A < .5f || A > 45) continue;
 			if (Side < (Same > .5f ? 1.5f : 1.9f) && (Same > -.4f || (A < 7 && Side < 1.2f)) && A - 5 < Gap) { Gap = A - 5; Ahead = O.V * FMath::Max(0.f, Same); }
 		}
-		auto StopFor = [&](const FVector2D& Spot, float Size)
+		auto StopFor = [&](const FVector2D& Spot, float Size, float Moving = 0)
 		{
 			const FVector2D D = Spot - C.Spot;
-			const float A = D | F, Side = FMath::Abs(CrossOf(F, D));
+			const float A = D | F, Side = FMath::Abs(CrossOf(F, D) - Moving);
 			if (A > 0 && A < 26 && Side < Size + 1.25f && A - 2.6f - Size < Gap) { Gap = A - 2.6f - Size; Ahead = 0; }
 		};
-		if (FMath::Abs(MyZ - C.Z) < 400) StopFor(Me, bDriving ? 2.f : .6f);
+		// The player's car stands in the way: back up a little, then go round it on the side with more room.
+		const float Before = Gap;
+		if (FMath::Abs(MyZ - C.Z) < 400) StopFor(Me, bDriving ? 2.f : .6f, C.Goal - C.Shift);
+		C.Held = bDriving && C.Reverse <= 0 && Gap < Before && C.V < .4f ? C.Held + Dt : 0.f;
+		if (C.Held > 2.f)
+		{
+			const FVector2D D = Me - C.Spot;
+			C.Held = 0; C.Reverse = 3.5f; C.Aside = 9.f;
+			C.Goal = CrossOf(F, D) > 0 ? -3.4f : 3.4f;
+		}
+		if ((C.Aside -= Dt) <= 0) C.Goal = 0;
 		for (const FWalker& W : People) StopFor(W.Spot, .3f);
 
 		const int32 End = C.Way > 0 ? 1 : 0;
@@ -437,6 +453,9 @@ void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)
 		const float Room = 1.8f + C.V * 1.15f + C.V * (C.V - Ahead) / 6;
 		const float A = 2.3f * (1 - FMath::Pow(C.V / Top, 4.f) - FMath::Square(FMath::Max(0.f, Room) / FMath::Max(.3f, Gap)));
 		C.V = Gap < .5f ? 0.f : FMath::Max(0.f, C.V + FMath::Max(-7.f, A) * Dt);
+		if (C.Aside > 0) C.V = FMath::Min(C.V, 3.f);
+		if (C.Reverse > 0) { C.V = 0; C.Reverse -= 1.6f * Dt; C.S = FMath::Max(0.f, C.S - 1.6f * Dt); }
+		C.Shift = FMath::FInterpConstantTo(C.Shift, C.Goal, Dt, .2f + C.V * .45f);
 		C.S += C.V * Dt;
 		if (C.S >= C.Along.Last() && !NextStreet(C))
 		{
@@ -444,15 +463,15 @@ void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)
 			C.bGone = FVector2D::Distance(C.Spot, Me) > 60 || (C.Wait += Dt) > 6;
 		}
 		FVector2D H;
-		C.Spot = On(C.Path, C.Along, C.S, &H);
-		const float Want = YawOf(H), Off = FRotator::NormalizeAxis(Want - C.Yaw);
+		C.Spot = On(C.Path, C.Along, C.S, &H) + FVector2D(-H.Y, H.X) * C.Shift;
+		const float Want = YawOf(H) + (C.V > .3f ? FMath::RadiansToDegrees(FMath::Atan2((C.Goal - C.Shift) * .3f, 1.6f)) : 0.f), Off = FRotator::NormalizeAxis(Want - C.Yaw);
 		C.Steer = FMath::Lerp(C.Steer, FMath::Clamp(FMath::DegreesToRadians(Off) * 1.6f, -.5f, .5f), FMath::Min(1.f, Dt * 6));
 		C.Yaw = TurnToward(C.Yaw, Want, FMath::RadiansToDegrees(Dt * (1.2f + C.V * .4f)));
 		const float Z0 = Floor(C.Spot - F * 1.4, C.Z), Z1 = Floor(C.Spot + F * 1.4, C.Z);
 		C.Z = FMath::Lerp(C.Z, (Z0 + Z1) / 2, FMath::Min(1.f, Dt * 12));
 		C.Pitch = FMath::RadiansToDegrees(FMath::Atan2(Z1 - Z0, 280.f));
 		Body->Shine(bDark && FVector2D::Distance(C.Spot, Me) < 130);
-		Body->Glide(FVector(C.Spot * 100.0, C.Z), C.Yaw, C.Pitch, C.Steer, C.V * Dt);
+		Body->Glide(FVector(C.Spot * 100.0, C.Z), C.Yaw, C.Pitch, C.Steer, (C.Reverse > 0 ? -1.6f : C.V) * Dt);
 	}
 	for (int32 I = Cars.Num() - 1; I >= 0; --I) if (Cars[I].bGone) { if (AEarthVehicle* V = Cars[I].Body.Get()) V->Destroy(); Cars.RemoveAtSwap(I); }
 }
