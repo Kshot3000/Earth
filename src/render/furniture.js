@@ -10,7 +10,7 @@ const metal = (c, r = 0.5, m = 0.5) => lit(new THREE.MeshStandardMaterial({ colo
 function stopTexture() { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), oct = (r, f) => { g.fillStyle = f; g.beginPath(); for (let k = 0; k < 8; k++) { const a = ((k + 0.5) / 8) * 6.2832; g.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); } g.fill(); }; oct(134, '#eee'); oct(124, '#a8121c'); g.fillStyle = '#fff'; g.font = '700 84px "Overpass Variable",Arial'; g.textAlign = 'center'; g.fillText('STOP', 128, 158); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 
 export class Furniture {
-  constructor(scene) {
+  constructor(scene, fixed = {}) {
     this.sets = {}; this.dirty = true; this.at = { x: 1e9, z: 1e9 }; this.M = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.s = new THREE.Vector3(1, 1, 1);
     const mk = (k, geo, mat, n, shadow = true) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; scene.add(m); (this.sets[k] ||= []).push(m); return m; }; const grey = metal(0x6d7274), dark = metal(0x23282a, 0.6, 0.3);
     mk('lamp0', merge([cyl(0.09, 0.06, 5.2, 0, 0, 0), cyl(0.14, 0.12, 0.7, 0, 0, 0), cyl(0.12, 0.2, 0.18, 0, 5.2, 0), cyl(0.26, 0.05, 0.2, 0, 5.72, 0)]), dark, 260); this.globe = new THREE.MeshStandardMaterial({ color: 0xfff3dc, emissive: 0xffc98a, emissiveIntensity: 0, roughness: 0.4 }); mk('lamp0', new THREE.CylinderGeometry(0.19, 0.14, 0.36, 10).translate(0, 5.55, 0), this.globe, 260, false);
@@ -23,6 +23,7 @@ export class Furniture {
     mk('pole', merge([cyl(0.17, 0.12, 10.5, 0, 0, 0), box(2.3, 0.12, 0.12, 0, 9.6, 0), cyl(0.25, 0.25, 0.8, 0.35, 8, 0)]), lit(new THREE.MeshStandardMaterial({ color: 0x5b4c3e, roughness: 0.95 }), 'wood'), 80); mk('watertower', merge([...[0, 1, 2, 3, 4, 5].map((k) => cyl(0.35, 0.3, 28, Math.cos(k * 1.047) * 6, 0, Math.sin(k * 1.047) * 6, 8)), cyl(1, 1, 28, 0, 0, 0), new THREE.SphereGeometry(8.5, 24, 14).scale(1, 0.72, 1).translate(0, 32, 0)]), metal(0xcfd6d8, 0.5, 0.1), 6);
     mk('tower', merge([...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => new THREE.CylinderGeometry(0.1, 0.16, 32, 5).rotateZ(x * 0.085).rotateX(-z * 0.085).translate(x * 1.6, 16, z * 1.6)), box(12, 0.25, 0.25, 0, 22, 0), box(15, 0.25, 0.25, 0, 27, 0), box(10, 0.25, 0.25, 0, 31.5, 0)]), grey, 40);
     this.trash = mk('litter', merge([new THREE.CylinderGeometry(0.035, 0.035, 0.12, 8).rotateZ(1.5).translate(0, 0.04, 0), box(0.12, 0.05, 0.09, 0.07, 0.04, 0.06)]), lit(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }), 'litter'), 90); this.halos = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(520 * 3), 3)), new THREE.PointsMaterial({ map: glow(), size: 2.3, color: 0xffcf96, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); this.halos.frustumCulled = false; scene.add(this.halos); this.sig = [];
+    for (const [name, k] of Object.entries(DELIVERED)) { const f = fixed[name], old = this.sets[k]; if (!f) continue; const n = old[0].instanceMatrix.count; for (const o of old) scene.remove(o); this.sets[k] = []; for (const p of f.parts) mk(k, p.geo, /^light/.test(p.name) ? this.globe : p.mat, n); }
   }
   put(k, n, x, y, z, h, sx = 1) { this.M.compose(this.v.set(x, y, z), this.q.setFromAxisAngle(UP, h), this.s.set(sx, 1, 1)); for (const m of this.sets[k]) if (n < m.instanceMatrix.count) m.setMatrixAt(n, this.M); }
   update(p, world, litter, night) {
@@ -37,4 +38,6 @@ export class Furniture {
   }
   signals(t, force) { this.lt = t; if (!force && t - (this.ls || 0) < 0.25) return; this.ls = t; const c = new THREE.Color(); this.sig.forEach(([id, ax], i) => { const s = signalState(id, ax, t); for (let b = 0; b < 3; b++) { const on = (b === 0 && s === 2) || (b === 1 && s === 1) || (b === 2 && s === 0); c.setRGB(...[[3.6, 0.12, 0.08], [3.4, 1.7, 0.1], [0.15, 3, 1.1]][b]).multiplyScalar(on ? 1 : 0.012); this.bulbs.setColorAt(i * 3 + b, c); } }); if (this.bulbs.instanceColor) this.bulbs.instanceColor.needsUpdate = true; }
 }
+// models that replace a built-in street object when they are in the manifest
+const DELIVERED = { street_light: 'lamp1', hydrant: 'hydrant', bench: 'bench', power_pole: 'pole' };
 const UP = new THREE.Vector3(0, 1, 0);

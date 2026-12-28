@@ -16,10 +16,10 @@ async function features(z, x, y, S, baked) {
 }
 
 self.onmessage = async ({ data: q }) => {
-  const { id, z, x, y, S, baked, waterLevel, lat, dry } = q;
+  const { id, z, x, y, S, baked, waterLevel, lat, dry, models } = q;
   try {
     const [grid, got] = await Promise.all([heights(z, x, y), features(z, x, y, S, baked).catch((e) => ({ f: fromBaked({}, S), src: 'missing', error: String(e) }))]);
-    const out = z === FAR_Z ? buildFar(got.f, grid, S, waterLevel, dry) : buildTile(got.f, grid, S, x, y, { waterLevel, lat, dry });
+    const out = z === FAR_Z ? buildFar(got.f, grid, S, waterLevel, dry) : buildTile(got.f, grid, S, x, y, { waterLevel, lat, dry, models });
     const move = new Set(); const walk = (o) => { if (o?.buffer instanceof ArrayBuffer) move.add(o.buffer); else if (o && typeof o === 'object') for (const v of Object.values(o)) if (v && typeof v === 'object') walk(v); }; walk(out);
     self.postMessage({ id, out, src: got.src, error: got.error }, [...move]);
   } catch (e) { self.postMessage({ id, error: String(e?.stack || e) }); }

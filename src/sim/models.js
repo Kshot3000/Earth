@@ -2,12 +2,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { lit } from '../render/materials.js';
+import { lit, modelMaterial } from '../render/materials.js';
 
 const std = (o) => new THREE.MeshStandardMaterial(o);
 export const MAT = {
   paint: lit(new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.06 }), 'paint', { color: 'diffuseColor.rgb*=1.-.25*smoothstep(.55,.8,texture2D(uNoise,vW.xz*.4+vW.y).g)*.4;' }),
   glass: lit(std({ color: 0x0a0d10, roughness: 0.05, metalness: 0.5 }), 'glass'), trim: lit(std({ color: 0x17181a, roughness: 0.6 }), 'trim'), tire: lit(std({ color: 0x101011, roughness: 0.92 }), 'tire'),
+  window: lit(std({ color: 0x0a0d10, roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.48, depthWrite: false }), 'window'), // glass on models that have an interior
   rim: lit(std({ color: 0xa8abb0, roughness: 0.3, metalness: 0.85 }), 'rim'), light_front: std({ color: 0xdfe6ea, roughness: 0.15, emissive: 0xfff1d6, emissiveIntensity: 0.05 }), light_rear: std({ color: 0x5a0808, roughness: 0.25, emissive: 0xff1408, emissiveIntensity: 0.05 }),
 };
 export const setHeadlights = (night) => { MAT.light_front.emissiveIntensity = 0.05 + night * 9; MAT.light_rear.emissiveIntensity = 0.08 + night * 2.2; };
@@ -55,11 +56,12 @@ function wheelParts(R) {
 
 /** Reads a delivered GLB into the same shape as the built-in ones: one geometry per material. */
 function fromGLB(scene) {
-  scene.updateMatrixWorld(true); const groups = {}, wheels = {}, spin = [];
-  scene.traverse((o) => { if (!o.isMesh) return; let n = o, w = null, s = null; while (n) { if (/^wheel_/i.test(n.name)) w = n; if (/^(prop|rotor)/i.test(n.name)) s = n; n = n.parent; } const name = String(o.material.name || 'trim').replace(/\.\d+$/, ''), role = name in MAT ? name : /light|lamp/.test(name) ? (/rear|tail|brake/.test(name) ? 'light_rear' : 'light_front') : 'trim';
+  scene.updateMatrixWorld(true); const groups = {}, wheels = {}, spin = [], own = {};
+  scene.traverse((o) => { if (!o.isMesh) return; let n = o, w = null, s = null; while (n) { if (/^wheel_/i.test(n.name)) w = n; if (/^(prop|rotor)/i.test(n.name)) s = n; n = n.parent; } const name = String(o.material.name || 'trim').replace(/\.\d+$/, ''), role = name in MAT ? name : /light|lamp/.test(name) ? (/rear|tail|brake/.test(name) ? 'light_rear' : 'light_front') : name; if (!(role in MAT)) own[role] ||= lit(std({ color: o.material.color, roughness: o.material.roughness, metalness: o.material.metalness }), 'own');
     if (w) { const c = new THREE.Vector3().setFromMatrixPosition(w.matrixWorld), g = strip(o.geometry.clone().applyMatrix4(o.matrixWorld).translate(-c.x, -c.y, -c.z)); const e = (wheels[w.name] ||= { c, tire: [], rim: [] }); e[role === 'tire' ? 'tire' : 'rim'].push(g); } else if (s) { const c = new THREE.Vector3().setFromMatrixPosition(s.matrixWorld); let e = spin.find((q) => q.name === s.name); if (!e) spin.push((e = { name: s.name, c, geos: [] })); e.geos.push(strip(o.geometry.clone().applyMatrix4(o.matrixWorld).translate(-c.x, -c.y, -c.z))); } else (groups[role] ||= []).push(strip(o.geometry.clone().applyMatrix4(o.matrixWorld))); });
   const parts = Object.fromEntries(Object.entries(groups).map(([k, v]) => [k, mergeGeometries(v)])), b = new THREE.Box3().setFromObject(scene), list = Object.entries(wheels).sort((a, c) => 'FL FR RL RR'.indexOf(a[0].slice(-2).toUpperCase()) - 'FL FR RL RR'.indexOf(c[0].slice(-2).toUpperCase())).map(([, w]) => w), f = list[0];
-  return { parts, wheel: f ? { tire: f.tire.length ? mergeGeometries(f.tire) : null, rim: f.rim.length ? mergeGeometries(f.rim) : null } : null, wheels: list.map((w) => ({ x: w.c.x, y: w.c.y, z: w.c.z })), size: b.getSize(new THREE.Vector3()).toArray(), wb: f && list[2] ? Math.abs(f.c.z - list[2].c.z) : 2.7, spin: spin.map((s) => ({ c: s.c, geo: mergeGeometries(s.geos) })) };
+  if (parts.glass) { parts.window = parts.glass; delete parts.glass; }
+  return { parts, mats: own, wheel: f ? { tire: f.tire.length ? mergeGeometries(f.tire) : null, rim: f.rim.length ? mergeGeometries(f.rim) : null } : null, wheels: list.map((w) => ({ x: w.c.x, y: w.c.y, z: w.c.z })), size: b.getSize(new THREE.Vector3()).toArray(), wb: f && list[2] ? Math.abs(f.c.z - list[2].c.z) : 2.7, spin: spin.map((s) => ({ c: s.c, geo: mergeGeometries(s.geos) })) };
 }
 
 function plane() { // high-wing light aircraft
@@ -82,13 +84,22 @@ function bicycle() {
   return { parts: { paint: mergeGeometries(f), trim: mergeGeometries(t), light_front: box(0.05, 0.05, 0.04, 0, 0.93, 0.37), light_rear: box(0.04, 0.04, 0.03, 0, 0.84, -0.3) }, wheel: { tire, rim: mergeGeometries(rim) }, wheels: [{ x: 0, y: 0.34, z: 0.53 }, { x: 0, y: 0.34, z: -0.52 }], size: [0.6, 1.05, 1.75], wb: 1.05, spin: [] };
 }
 
+/** Seated driver, seen through the glass: x to the left, origin on the seat. */
+function driver() { const c = (g, col) => { g = strip(g); const a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) a.set(col, i); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }; return mergeGeometries([c(new THREE.CapsuleGeometry(0.17, 0.26, 4, 10).scale(1.15, 1, 0.75).translate(0, 0.27, 0), [0.06, 0.09, 0.14]), c(new THREE.SphereGeometry(0.105, 12, 10).scale(0.9, 1.15, 1).translate(0, 0.68, 0.03), [0.42, 0.25, 0.17]), c(new THREE.SphereGeometry(0.112, 12, 8, 0, 6.3, 0, 1.5).scale(0.95, 1.1, 1.02).translate(0, 0.7, 0.01), [0.03, 0.02, 0.015]), ...[-1, 1].map((s) => c(new THREE.CylinderGeometry(0.045, 0.04, 0.42, 6).rotateX(1.25).translate(s * 0.17, 0.33, 0.24), [0.06, 0.09, 0.14]))]); }
+const DRIVER = driver(), DRIVER_MAT = lit(std({ vertexColors: true, roughness: 0.85 }), 'driver'), SEAT = { sedan: [0.37, 0.42, 0.12], suv: [0.38, 0.68, 0.3], pickup: [0.42, 0.78, 0.35], hatchback: [0.36, 0.45, 0.2] };
+
 export const TRAFFIC = ['sedan', 'suv', 'pickup', 'hatchback', 'van', 'bus'];
+const LANDMARK = /light/; // seen from anywhere, so never swapped for a plain building
+function fixedModel(scene, m) { // one mesh per material, nothing moves
+  scene.updateMatrixWorld(true); const by = {}; scene.traverse((o) => { if (!o.isMesh) return; const n = String(o.material.name || 'trim').replace(/\.\d+$/, ''); (by[n] ||= { src: o.material, geos: [] }).geos.push(strip(o.geometry.clone().applyMatrix4(o.matrixWorld))); });
+  return { size: m.size, landmark: LANDMARK.test(m.name), kind: m.kind, parts: Object.entries(by).map(([n, p]) => ({ name: n, geo: mergeGeometries(p.geos), mat: modelMaterial(p.src, n, m.kind === 'building' && !LANDMARK.test(m.name)) })) };
+}
 export async function loadModels(base) {
-  const M = {}; for (const k of TRAFFIC) M[k] = loft(SHAPES[k]); M.plane = plane(); M.airliner = airliner(); M.bicycle = bicycle();
+  const M = {}; for (const k of TRAFFIC) M[k] = loft(SHAPES[k]); M.plane = plane(); M.airliner = airliner(); M.bicycle = bicycle(); M.fixed = {};
   const alias = { light_plane: 'plane', delivery_van: 'van', city_bus: 'bus', hatch: 'hatchback' };
   try {
     const list = (await (await fetch(new URL('models/manifest.json', base))).json()).models, L = new GLTFLoader();
-    await Promise.all(list.map(async (m) => { const k = alias[m.name] || m.name; if (!(k in M)) return; try { const g = fromGLB((await L.loadAsync(new URL(`models/${m.file}`, base).href)).scene); if (!g.parts.paint) return; if (m.lod) { const l = fromGLB((await L.loadAsync(new URL(`models/${m.lod}`, base).href)).scene); g.lod = l; } M[k] = g; } catch (e) { console.warn('model', m.name, e); } }));
+    await Promise.all(list.map(async (m) => { const k = alias[m.name] || m.name; if (!(k in M)) { if (/building|street/.test(m.kind)) try { M.fixed[m.name] = fixedModel((await L.loadAsync(new URL(`models/${m.file}`, base).href)).scene, m); } catch (e) { console.warn('model', m.name, e); } return; } try { const g = fromGLB((await L.loadAsync(new URL(`models/${m.file}`, base).href)).scene); if (!g.parts.paint) return; if (m.lod) { const l = fromGLB((await L.loadAsync(new URL(`models/${m.lod}`, base).href)).scene); g.lod = l; } if (SEAT[k]) g.seat = SEAT[k]; M[k] = g; } catch (e) { console.warn('model', m.name, e); } }));
   } catch (e) { console.warn('models', e); }
   return M;
 }
@@ -96,7 +107,8 @@ export async function loadModels(base) {
 /** One vehicle the player can sit in, with its own steering wheels. */
 export function vehicleObject(model, color) {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body); g.userData = { wheels: [], spin: [], body };
-  for (const [k, geo] of Object.entries(model.parts)) { if (!geo) continue; let m = MAT[k]; if (k === 'paint') { m = MAT.paint.clone(); m.onBeforeCompile = MAT.paint.onBeforeCompile; m.customProgramCacheKey = MAT.paint.customProgramCacheKey; m.color.set(color); } const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; body.add(o); }
+  for (const [k, geo] of Object.entries(model.parts)) { if (!geo) continue; let m = model.mats?.[k] || MAT[k]; if (k === 'paint') { m = MAT.paint.clone(); m.onBeforeCompile = MAT.paint.onBeforeCompile; m.customProgramCacheKey = MAT.paint.customProgramCacheKey; m.color.set(color); } const o = new THREE.Mesh(geo, m); o.castShadow = k !== 'window'; o.receiveShadow = true; body.add(o); }
+  if (model.seat && model.parts.window) { const o = new THREE.Mesh(DRIVER, DRIVER_MAT); o.position.set(...model.seat); body.add(o); }
   model.wheels.forEach((w, i) => { const s = new THREE.Group(), r = new THREE.Group(); s.position.set(w.x, w.y, w.z); s.add(r); for (const k of ['tire', 'rim']) if (model.wheel[k]) { const o = new THREE.Mesh(model.wheel[k], MAT[k]); if (w.x < 0) o.rotation.y = Math.PI; o.castShadow = true; r.add(o); } g.add(s); g.userData.wheels.push({ steer: s, roll: r, front: model.wheels.length === 2 ? i === 0 : i < 2 }); });
   for (const s of model.spin || []) { const o = new THREE.Mesh(s.geo, MAT.trim); o.position.copy(s.c); body.add(o); g.userData.spin.push(o); } return g;
 }
@@ -106,15 +118,16 @@ export class Fleet {
   constructor(scene, models, max = 260) {
     this.sets = {}; this.M = new THREE.Matrix4(); this.W = new THREE.Matrix4(); this.c = new THREE.Color();
     const mk = (geo, mat, n, shadow) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; scene.add(m); return m; };
-    for (const k of TRAFFIC) { const v = models[k], hi = Object.entries(v.parts).filter(([, g]) => g).map(([r, g]) => [r, mk(g, MAT[r], max, r === 'paint' || r === 'trim')]), lo = v.lod && Object.entries(v.lod.parts).filter(([, g]) => g).map(([r, g]) => [r, mk(g, MAT[r], max, r === 'paint')]); this.sets[k] = { v, hi, lo, wheels: ['tire', 'rim'].filter((r) => v.wheel?.[r]).map((r) => mk(v.wheel[r], MAT[r], max * 4, false)), n: 0, nl: 0, nw: 0 }; }
+    for (const k of TRAFFIC) { const v = models[k], hi = Object.entries(v.parts).filter(([, g]) => g).map(([r, g]) => [r, mk(g, v.mats?.[r] || MAT[r], max, r === 'paint' || r === 'trim')]), lo = v.lod && Object.entries(v.lod.parts).filter(([, g]) => g).map(([r, g]) => [r, mk(g, r === 'window' ? MAT.glass : v.lod.mats?.[r] || MAT[r], max, r === 'paint')]); this.sets[k] = { v, hi, lo, wheels: ['tire', 'rim'].filter((r) => v.wheel?.[r]).map((r) => mk(v.wheel[r], MAT[r], max * 4, false)), n: 0, nl: 0, nw: 0, nd: 0, driver: v.seat && mk(DRIVER, DRIVER_MAT, 40, false) }; }
     this.max = max;
   }
-  begin(cam) { this.cam = cam; for (const s of Object.values(this.sets)) s.n = s.nl = s.nw = 0; }
-  add(type, matrix, color, roll = 0, steer = 0) {
+  begin(cam) { this.cam = cam; for (const s of Object.values(this.sets)) s.n = s.nl = s.nw = s.nd = 0; }
+  add(type, matrix, color, roll = 0, steer = 0, driven = false) {
     const s = this.sets[type], e = matrix.elements, d = Math.hypot(e[12] - this.cam.x, e[13] - this.cam.y, e[14] - this.cam.z), low = s.lo && d > 32, i = low ? s.nl : s.n; if (i >= this.max) return; if (low) s.nl++; else s.n++;
     for (const [r, m] of low ? s.lo : s.hi) { m.setMatrixAt(i, matrix); if (r === 'paint') m.setColorAt(i, this.c.set(color)); }
+    if (driven && !low && s.driver && s.nd < 40) s.driver.setMatrixAt(s.nd++, this.W.makeTranslation(...s.v.seat).premultiply(matrix));
     if (d < 160 && !(low && s.v.lod.wheels.length === 0)) s.v.wheels.forEach((w, k) => { this.W.makeRotationY(k < 2 ? steer : 0); if (w.x < 0) this.W.multiply(R180); this.W.multiply(RX.makeRotationX(w.x < 0 ? -roll : roll)); this.W.setPosition(w.x, w.y, w.z); this.W.premultiply(matrix); for (const m of s.wheels) m.setMatrixAt(s.nw, this.W); s.nw++; });
   }
-  end() { for (const s of Object.values(this.sets)) { for (const [n, l] of [[s.n, s.hi], [s.nl, s.lo || []]]) for (const [, m] of l) { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } for (const m of s.wheels) { m.count = s.nw; m.visible = s.nw > 0; m.instanceMatrix.needsUpdate = true; } } }
+  end() { for (const s of Object.values(this.sets)) { for (const [n, l] of [[s.n, s.hi], [s.nl, s.lo || []]]) for (const [, m] of l) { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } if (s.driver) { s.driver.count = s.nd; s.driver.visible = s.nd > 0; s.driver.instanceMatrix.needsUpdate = true; } for (const m of s.wheels) { m.count = s.nw; m.visible = s.nw > 0; m.instanceMatrix.needsUpdate = true; } } }
 }
 const R180 = new THREE.Matrix4().makeRotationY(Math.PI), RX = new THREE.Matrix4();

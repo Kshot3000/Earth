@@ -4,7 +4,7 @@ import { Q, rng, hash2 } from '../geo.js';
 import { N, sampler } from './dem.js';
 import { Paint, GROUND, buildNodes, drawRoads, pointAt, miter, lineLength } from './ground.js';
 import { Mesh } from './mesh.js';
-import { addBuilding, inside, ringArea } from './buildings.js';
+import { addBuilding, fitModel, inside, ringArea } from './buildings.js';
 
 const OCC = 900; // occupancy grid, about 2 m a cell
 export const TREE = { broad: 0, tall: 1, spruce: 2, pine: 3, palm: 4 };
@@ -90,12 +90,15 @@ export function buildTile(f, grid, S, tx, ty, opt) {
   for (const b of f.buildings) occ.poly(b.ring, 1);
 
   // --- buildings, in 16 blocks so off-screen ones are skipped
-  const near = roadFinder(f.roads.filter((r) => r.drive && !/motorway|parking|driveway/.test(r.cls)), S), CELLS = 4, cells = Array.from({ length: CELLS * CELLS }, () => new Mesh()), solids = [], yards = [];
+  const near = roadFinder(f.roads.filter((r) => r.drive && !/motorway|parking|driveway/.test(r.cls)), S), CELLS = 4, cells = Array.from({ length: CELLS * CELLS }, () => new Mesh()), solids = [], yards = [], models = [], swap = new Mesh(), swapAt = [];
   for (const b of f.buildings) {
     if (b.ring.length < 6) continue; const [x0, z0, x1, z1] = bounds(b.ring), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const ci = Math.min(3, Math.max(0, Math.floor((cx / S) * CELLS))), cj = Math.min(3, Math.max(0, Math.floor((cz / S) * CELLS)));
-    const info = addBuilding(cells[cj * CELLS + ci], b, H, near(cx, cz, 75), hash2(Math.round(cx * 8) + tx * 7919, Math.round(cz * 8) + ty * 104729));
-    if (b.kind !== 'canopy') solids.push(info); info.road = near(cx, cz, 75); if (info.door) yards.push(info);
+    // a footprint that fits a delivered model gets both: the model close up, the plain building from far away
+    const road = near(cx, cz, 75), seed = hash2(Math.round(cx * 8) + tx * 7919, Math.round(cz * 8) + ty * 104729), fit = fitModel(b, H, road, seed, opt.models), n0 = swap.n;
+    const info = addBuilding(fit ? swap : cells[cj * CELLS + ci], b, H, road, seed, opt.models);
+    if (fit) { for (let i = n0; i < swap.n; i++) swapAt.push(fit.x, fit.z); models.push(fit); } else if (info.model) { if (info.model.name === 'pier_light' && opt.waterLevel != null) info.model.y = Math.max(info.model.y, opt.waterLevel - 0.3); models.push(info.model); }
+    if (b.kind !== 'canopy') solids.push(info); info.road = road; if (info.door) yards.push(info);
   }
   const cars = [], signs = signsFor(solids, f.places, H);
   for (const y of yards) { // front walks, driveways and the car on them
@@ -151,7 +154,7 @@ export function buildTile(f, grid, S, tx, ty, opt) {
   }));
   return {
     terrain: terrainMesh(grid, S), grid, water: waterMesh(waters, H, S), areas: areas.done(), pave: pave.done(),
-    buildings: cells.map((c) => c.done()), decks: decks.done(), deckList,
+    buildings: cells.map((c) => c.done()), swap: { ...swap.done(), at: new Float32Array(swapAt) }, models, decks: decks.done(), deckList,
     solids: solids.map((s) => ({ ring: s.ring, base: s.base, top: s.top, kind: s.kind })),
     trees: new Float32Array(trees), lamps: new Float32Array(lamps), signals: new Float32Array(signals), stops: new Float32Array(stops), cars: new Float32Array(carOut), misc,
     edges, signs, places: f.places, runways: f.roads.filter((r) => r.cls === 'runway').map((r) => r.pts), footways: f.roads.filter((r) => /foot|path|cycle|pedes/.test(r.cls)).map((r) => ({ pts: r.pts, w: r.width })), waters: waters.map((w) => ({ level: w.level, rings: w.rings })), beaches: f.areas.filter((a) => a.kind === 'sand' && Math.abs(ringArea(a.rings[0])) > 1500).map((a) => a.rings[0]),
