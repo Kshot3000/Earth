@@ -317,6 +317,27 @@ class Model:
         bm.faces.new(rows[-1])
         self._add(bm, mat)
 
+    def wing(self, sections, mat, up=(0, 0, 1), sharp=40):
+        """A smooth aerofoil skin: wings, tailplanes, fins, propeller and rotor blades.
+        sections: list of (x, y, z, chord, thickness) from one tip to the other. x,y,z is the FRONT edge of that section,
+        the chord runs backward from there. up=(0,0,1) for wings, (0,1,0) for upright fins. A tilted up twists the blade."""
+        up = Vector(up).normalized()
+        back = Vector((-1, 0, 0))
+        back = (back - up * back.dot(up)).normalized()
+        P = [(0, 0), (.04, .55), (.15, .9), (.32, 1), (.65, .62), (1, .04)]
+        if LOD:
+            P = [(0, 0), (.25, 1), (1, .04)]
+        shape = P + [(a, -b * .55) for a, b in P[:0:-1]]
+        bm = bmesh.new()
+        rings = [[bm.verts.new(Vector((x, y, z)) + back * c * a + up * t * b * .62) for a, b in shape] for x, y, z, c, t in sections]
+        for r, q in zip(rings, rings[1:]):
+            for i in range(len(shape)):
+                k = (i + 1) % len(shape)
+                bm.faces.new((r[i], r[k], q[k], q[i]))
+        bm.faces.new(rings[0])
+        bm.faces.new(rings[-1][::-1])
+        self._add(bm, mat, sharp=sharp)
+
     def seat(self, x, y, z, w=.52):
         """A car seat facing forward. z is the height of the cushion."""
         if not LOD:

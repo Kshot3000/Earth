@@ -79,6 +79,21 @@
       ],
       "lod": "hatchback_lod.glb",
       "lod_triangles": 1425
+    },
+    {
+      "name": "light_plane",
+      "file": "light_plane.glb",
+      "kind": "aircraft",
+      "size": [
+        11.0,
+        2.7,
+        8.39
+      ],
+      "triangles": 3626,
+      "nodes": [
+        "body",
+        "prop"
+      ]
     }
   ]
 }
