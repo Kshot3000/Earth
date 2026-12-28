@@ -8,7 +8,10 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Components/AudioComponent.h"
+#include "DynamicRHI.h"
 #include "RenderCore.h"
+#include "UObject/UObjectIterator.h"
 #include "UnrealClient.h"
 
 AEarthShots::AEarthShots() { PrimaryActorTick.bCanEverTick = PrimaryActorTick.bTickEvenWhenPaused = true; }
@@ -84,7 +87,9 @@ void AEarthShots::Press()
 	{
 		const FPress P = Keys[0];
 		Keys.RemoveAt(0);
-		UE_LOG(LogTemp, Display, TEXT("EARTHLOG key %s at %.1f s: looks %.1f, stands at %s, paused %d"), *P.Key.ToString(), Clock, PC->GetControlRotation().Yaw, PC->GetPawn() ? *PC->GetPawn()->GetActorLocation().ToCompactString() : TEXT("-"), PC->IsPaused());
+		int32 Heard = 0;
+		for (TObjectIterator<UAudioComponent> A; A; ++A) Heard += A->GetWorld() == GetWorld() && A->IsPlaying();
+		UE_LOG(LogTemp, Display, TEXT("EARTHLOG key %s at %.1f s: looks %.1f, stands at %s, paused %d, sounds playing %d"), *P.Key.ToString(), Clock, PC->GetControlRotation().Yaw, PC->GetPawn() ? *PC->GetPawn()->GetActorLocation().ToCompactString() : TEXT("-"), PC->IsPaused(), Heard);
 		if (P.Key.IsAxis1D()) { PC->InputKey(FInputKeyEventArgs::CreateSimulated(P.Key, IE_Axis, 20.f, 1)); continue; }
 		PC->InputKey(FInputKeyEventArgs::CreateSimulated(P.Key, IE_Pressed, 1.f));
 		if (!P.bHold) Release.Add(P.Key);
@@ -97,6 +102,7 @@ void AEarthShots::Snap(float Seconds)
 	Press();
 	const float Ms = FApp::GetDeltaTime() * 1000.f;
 	Frames.Add(Ms);
+	Work += FVector3d(FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0)));
 	if (Ms > 35.f) UE_LOG(LogTemp, Display, TEXT("EARTHLOG slow frame at %.2f s: %.0f ms (game %.0f, draw %.0f)"), Clock, Ms, FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime));
 	if (!Times.Num())
 	{
@@ -106,7 +112,8 @@ void AEarthShots::Snap(float Seconds)
 	if (Clock < Times[0]) return;
 	float Sum = 0, Worst = 0;
 	for (const float F : Frames) { Sum += F; Worst = FMath::Max(Worst, F); }
-	UE_LOG(LogTemp, Display, TEXT("EARTHLOG snap at %.0f s: %.1f fps since the last one, slowest frame %.1f ms"), Clock, 1000.f * Frames.Num() / FMath::Max(1.f, Sum), Worst);
+	UE_LOG(LogTemp, Display, TEXT("EARTHLOG snap at %.0f s: %.1f fps since the last one, slowest frame %.1f ms, on average game %.1f, draw %.1f, GPU %.1f ms"), Clock, 1000.f * Frames.Num() / FMath::Max(1.f, Sum), Worst, Work.X / Frames.Num(), Work.Y / Frames.Num(), Work.Z / Frames.Num());
+	Work = FVector3d::ZeroVector;
 	FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Shots") / FString::Printf(TEXT("snap_%02d.png"), int32(Times[0])), true, false);
 	Times.RemoveAt(0);
 	Frames.Reset();

@@ -25,6 +25,7 @@ private:
 	struct FShot { FString Name; FVector At; FRotator Look; };
 	TArray<FShot> Shots;
 	TArray<float> Frames, Times;
+	FVector3d Work = FVector3d::ZeroVector;   // game, draw and GPU milliseconds since the last picture
 	void Snap(float Seconds);
 	struct FPress { float At; FKey Key; bool bHold; };
 	TArray<FPress> Keys;
