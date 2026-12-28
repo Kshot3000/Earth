@@ -84,6 +84,8 @@ sc.render.engine = 'BLENDER_EEVEE'; sc.render.resolution_x, sc.render.resolution
 tiles = []
 for i, d in enumerate(((.8, -1, .42), (-.8, 1, .42), (1, 0, .06), (0, -1, .06))):
     d = Vector(d).normalized(); cam.location = c + d * max(R * 1.45, (hi[2] - lo[2]) * 2.5, math.hypot(hi[0] - lo[0], hi[1] - lo[1]) * 1.75); cam.location.z = max(cam.location.z, .05); cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    if spec['kind'] == 'person' and i in (0, 3):    # people: the face from close by, and the whole front
+        h = Vector((0, 0, hi[2] - .16)) if i == 0 else c; d = Vector((.55, -1, .1) if i == 0 else (0, -1, .06)).normalized(); cam.location = h + d * (.95 if i == 0 else 3.6); cam.rotation_euler = (h - cam.location).to_track_quat('-Z', 'Y').to_euler()
     f = os.path.join(here, 'pics', f'.{name}{i}.png'); sc.render.filepath = f; bpy.ops.render.render(write_still=True); tiles.append(f)
 import numpy as np
 A = []

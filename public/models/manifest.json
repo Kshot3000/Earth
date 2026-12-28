@@ -29,7 +29,7 @@
         1.77,
         4.79
       ],
-      "triangles": 7590,
+      "triangles": 7534,
       "nodes": [
         "body",
         "wheel_FL",
@@ -38,7 +38,7 @@
         "wheel_RR"
       ],
       "lod": "suv_lod.glb",
-      "lod_triangles": 1396
+      "lod_triangles": 1404
     },
     {
       "name": "pickup",

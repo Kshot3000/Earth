@@ -31,7 +31,7 @@ def build(m):
     # Glasshouse, back to front: back-glass foot, roof rear, C-pillar,
     # B-pillar, A-pillar, windscreen mid, windscreen foot.
     st = [
-        cabin(-2.25, .80, 1.08, .78, 1.12),
+        cabin(-2.25, .86, 1.08, .74, 1.12),
         cabin(-1.90, .88, 1.10, .74, 1.70),
         cabin(-1.50, .88, 1.10, .74, 1.70),
         cabin(-0.50, .88, 1.10, .74, 1.70),
@@ -59,8 +59,8 @@ def build(m):
 
     # Lamps, grille and gaps are areas of the skin, so they follow its curve.
     m.area(skin, 'light_front', x=(2.10, 2.45), y=(.38, .92), z=(.72, .88), depth=.006)
-    m.area(skin, 'trim', x=(-2.45, -2.12), y=(.38, .95), z=(.48, 1.10), depth=.006)    # rear lamp frame, separates lamps from paint
-    m.area(skin, 'light_rear', x=(-2.44, -2.16), y=(.44, .90), z=(.53, 1.05), depth=.012)   # tall, upright
+    m.area(skin, 'trim', x=(-2.45, -2.24), y=(.63, .95), z=(.50, 1.07), depth=.006)    # rear lamp frame, separates lamps from paint
+    m.area(skin, 'light_rear', x=(-2.44, -2.26), y=(.66, .93), z=(.53, 1.04), depth=.012)   # tall, upright
     m.area(skin, 'trim', x=(2.20, 2.45), y=(-.45, .45), z=(.50, .72), depth=.02)            # large grille
     m.area(skin, 'trim', x=(2.15, 2.45), y=(-.65, .65), z=(.30, .48), depth=.025)           # lower intake
     m.area(skin, 'trim', x=(-2.45, -2.25), y=(-.65, .65), z=(.28, .42), depth=.01)          # rear bumper
