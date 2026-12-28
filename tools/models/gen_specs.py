@@ -4,7 +4,7 @@ N = ['paint', 'glass', 'trim', 'tire', 'rim', 'light_front', 'light_rear']
 V = dict(max_tris=15000, lod=1500, nodes=W, mats=N, only=N)
 def S(l, w, h): return dict(size=dict(length=l, width=w, height=h))
 O = lambda t=1500: dict(max_tris=t, nodes=['body'], max_kb=300, max_mats=3)
-P = dict(max_tris=5000, lod=800, max_kb=400, nodes=['body', 'head'] + [a + s for a in ('upper_arm_', 'forearm_', 'thigh_', 'shin_') for s in 'LR'], mats=['skin', 'hair', 'jacket', 'trousers', 'shoes'], only=['skin', 'hair', 'jacket', 'trousers', 'shoes', 'trim'])
+P = dict(max_tris=5000, lod=800, max_kb=400, nodes=['body', 'head'] + [a + s for a in ('upper_arm_', 'forearm_', 'thigh_', 'shin_') for s in 'LR'], mats=['skin', 'hair', 'jacket', 'trousers', 'shoes'], only=['skin', 'hair', 'jacket', 'trousers', 'shoes', 'trim', 'white'])
 six = W + ['wheel_RL2', 'wheel_RR2']
 D = {
  'sedan': {**S(4.85, 2.1, 1.45), **V}, 'hatchback': {**S(4.2, 2.03, 1.48), **V}, 'suv': {**S(4.75, 2.17, 1.75), **V},

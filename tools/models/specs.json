@@ -857,7 +857,8 @@
    "jacket",
    "trousers",
    "shoes",
-   "trim"
+   "trim",
+   "white"
   ],
   "kind": "person"
  },
@@ -895,7 +896,8 @@
    "jacket",
    "trousers",
    "shoes",
-   "trim"
+   "trim",
+   "white"
   ],
   "kind": "person"
  },
