@@ -59,6 +59,26 @@
       ],
       "lod": "pickup_lod.glb",
       "lod_triangles": 1424
+    },
+    {
+      "name": "hatchback",
+      "file": "hatchback.glb",
+      "kind": "vehicle",
+      "size": [
+        2.03,
+        1.47,
+        4.21
+      ],
+      "triangles": 7136,
+      "nodes": [
+        "body",
+        "wheel_FL",
+        "wheel_FR",
+        "wheel_RL",
+        "wheel_RR"
+      ],
+      "lod": "hatchback_lod.glb",
+      "lod_triangles": 1425
     }
   ]
 }
