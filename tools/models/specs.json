@@ -1474,6 +1474,20 @@
   "max_mats": 3,
   "kind": "street"
  },
+ "wind_point_light": {
+  "size": {
+   "length": 36,
+   "width": 13,
+   "height": 33.6
+  },
+  "max_tris": 14000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 8,
+  "kind": "street"
+ },
  "boulder": {
   "size": {
    "length": 1.5,

@@ -11,6 +11,7 @@ import { glb } from '../tools/unreal/glb.mjs';
 import { writePng } from '../tools/unreal/png.mjs';
 import { meshesFromTile, normals, partsFromGlb, placementFromTile, rasterize, solid } from '../tools/unreal/export.mjs';
 import { beyond } from '../tools/unreal/beyond.mjs';
+import { landmarks } from '../tools/unreal/landmarks.mjs';
 import { extras } from '../tools/unreal/extras.mjs';
 import { inside } from '../src/worker/buildings.js';
 import { farMeshes } from '../tools/unreal/far.mjs';
@@ -149,6 +150,12 @@ test('sports fields, barns and houses get what normally stands there, never on a
   assert.equal(of('playground_set').length, 1); assert.ok(of('silo').length + of('grain_bin').length > 2);
   const units = of('ac_unit'); assert.ok(units.length > 8); for (const u of units) assert.ok(u.z < 581 && !f.buildings.some((b) => inside(u.x, u.z, b.ring)));
   for (const o of list) assert.ok(Math.abs(o.z - 600) > 3 || o.x < 300 || o.x > 900, `${o.kind} stands on the street`);
+});
+
+test('the Wind Point lighthouse stands on its real spot and looks at the lake', () => {
+  const [m, more] = landmarks(4198, 6033, S); assert.equal(more, undefined); assert.equal(m.name, 'wind_point_light');
+  assert.ok(Math.abs(Math.sin(m.a) - 1) < 1e-9, 'its front looks east'); assert.ok(m.x > 0 && m.x < S && m.z > 0 && m.z < S);
+  assert.deepEqual(landmarks(4195, 6046, S), []);
 });
 
 test('the country beyond the map starts at the height of its edge and leaves the map itself open', () => {

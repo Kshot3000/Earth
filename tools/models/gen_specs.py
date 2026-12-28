@@ -28,6 +28,7 @@ D = {
  'shed_wide': {**S(4, 6, 3), **O(1000), 'max_mats': 5}, 'shed_small': {**S(2.5, 3.5, 2.4), **O(800), 'max_mats': 5}, 'garage_long': {**S(13, 4.5, 3.2), **O(1000), 'max_mats': 6},
  'ac_unit': {**S(.85, .85, .9), **O(300)}, 'chain_fence': {**S(.08, 3, 3), **O(250)}, 'tennis_net': {**S(.1, 12.8, 1.07), **O(500)}, 'backstop': {**S(3.5, 8, 5), **O(1200)}, 'soccer_goal': {**S(2, 7.4, 2.5), **O(900)}, 'basketball_hoop': {**S(1.5, 1.8, 3.95), **O(900)},
  'playground_set': {**S(7, 6, 3.4), **O(5000), 'max_mats': 6}, 'silo': {**S(5, 5, 16), **O(2500), 'max_mats': 4}, 'grain_bin': {**S(6.5, 6.5, 7.5), **O(2000), 'max_mats': 4}, 'utility_box': {**S(1.1, 1.1, 1.05), **O(300)},
+ 'wind_point_light': {**S(36, 13, 33.6), **O(14000), 'max_mats': 8},
  'boulder': {**S(1.5, 1.3, .95), **O(150), 'max_mats': 1}, 'boulder_2': {**S(1.7, 1.1, .8), **O(150), 'max_mats': 1}, 'boulder_3': {**S(1.3, 1.25, 1.15), **O(150), 'max_mats': 1},
  'minivan': {**S(5.1, 2.25, 1.75), **V}, 'cabin_cruiser': {**S(9.5, 3.2, 3.6), 'max_tris': 12000, 'lod': 1500, 'nodes': ['body'], 'mats': ['paint', 'glass', 'trim'], 'only': N},
  'ambulance': {**S(6.6, 2.4, 2.8), **V, 'mats': N + ['light_blue'], 'only': N + ['light_blue']}, 'fire_engine': {**S(9.6, 2.55, 3.2), **V, 'mats': N + ['light_blue'], 'only': N + ['light_blue']}, 'box_truck': {**S(8, 2.5, 3.5), **V},
