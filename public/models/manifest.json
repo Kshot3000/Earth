@@ -364,6 +364,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "tavern",
+      "file": "tavern.glb",
+      "kind": "building",
+      "size": [
+        8.5,
+        9.09,
+        17.53
+      ],
+      "triangles": 4978,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }

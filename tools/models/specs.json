@@ -601,9 +601,9 @@
  },
  "tavern": {
   "size": {
-   "length": 16,
-   "width": 8,
-   "height": 8.6
+   "length": 17.2,
+   "width": 8.4,
+   "height": 9
   },
   "max_tris": 10000,
   "nodes": [
