@@ -1,95 +1,90 @@
-"""Small five-door hatchback, 4.2 x 2.03 x 1.48. Skin 1.78 wide, short
-sloping bonnet (0.80 front to 0.98 at the windscreen), belt rising
-0.93 to 1.00 to the back, roof 1.46 to x=-1.70 then a steep back
-window down to z=1.02 at x=-2.0, with a small spoiler lip."""
-
-
-def body(x, w, zb, belt, top):
-    # Half of a cross-section: floor, sill, side, shoulder line, bonnet or deck.
-    return (x, [(0, zb), (w * .86, zb), (w * .97, zb + .10), (w, zb + (belt - zb) * .55), (w * .985, belt - .05), (w * .93, belt), (w * .60, top), (0, top + .015)])
-
-
-def cabin(x, w0, z0, w1, z1):
-    # Half of the glasshouse: w0,z0 at the bottom of the glass, w1,z1 at the edge of the roof.
-    return (x, [(0, z0 - .06), (w0, z0 - .06), (w0, z0), (w1 + .03, z1 - .05), (w1 - .04, z1), (0, z1 + .025)])
+"""Compact five-door with a contrasting roof and high corner lights."""
+import kit
 
 
 def build(m):
-    F, B, R = 1.30, -1.27, .31
-    wells = [(x, y, R + .01, R + .055, .50) for x in (F, B) for y in (.80, -.80)]
-    # Interior cut ends at x=1.00, behind the windscreen foot (1.08),
-    # and starts at x=-1.90, in front of the back-window foot (-2.00).
+    kit.new_mat('paint', (.77, .28, .04), .24, .38)
+    front, rear, r, track, tread = 1.30, -1.27, .31, .79, .21
+    wells = [(x, s*track, r+.01, r+.055, .61) for x in (front, rear) for s in (-1, 1)]
+
+    def panel(x, w, base, h):
+        return x, [(0, base), (.88*w, base), (.979*w, base+.083),
+                   (w, base+.208), (.991*w, h-.222), (w, h-.138),
+                   (.959*w, h-.061), (.856*w, h-.018), (.55*w, h), (0, h+.012)]
+
     skin = m.loft([
-        body(-2.10, .62, .30, .96, 1.00),
-        body(-2.05, .82, .25, .98, 1.02),
-        body(-1.70, .88, .20, 1.00, 1.00),
-        body(-0.90, .89, .18, .97, .99),
-        body(0.00, .89, .18, .95, .97),
-        body(0.90, .89, .18, .94, .95),
-        body(1.30, .88, .19, .92, .90),
-        body(1.75, .84, .22, .86, .85),
-        body(2.05, .76, .26, .78, .80),
-        body(2.10, .68, .30, .74, .78),
-    ], 'paint', cuts=wells + [(-0.45, 0, .85, 2.90, 1.50, .86)])
+        panel(-2.082,0.644,0.312,0.982),
+        panel(-2.024,0.784,0.221,1.018),
+        panel(-1.854,0.861,0.187,1.026),
+        panel(-1.29,0.893,0.177,1.008),
+        panel(-0.186,0.874,0.145,0.92),
+        panel(0.538,0.878,0.149,0.866),
+        panel(1.3,0.894,0.172,0.842),
+        panel(1.896,0.829,0.238,0.738),
+        panel(2.091,0.615,0.278,0.654),
+    ], 'paint', smooth=2, cuts=wells + [(-.086, 0, .821, 1.803, 1.294, .739)])
 
-    # Glasshouse, back to front: back-window foot, roof rear, C-pillar,
-    # B-pillar, A-pillar top, windscreen mid, windscreen foot.
-    st = [
-        cabin(-2.03, .70, 1.00, .68, 1.03),
-        cabin(-1.48, .80, 1.02, .62, 1.36),
-        cabin(-1.00, .81, 1.01, .64, 1.415),
-        cabin(-0.28, .82, .99, .65, 1.445),
-        cabin(0.42, .81, .97, .64, 1.42),
-        cabin(0.80, .80, .94, .67, 1.25),
-        cabin(1.22, .77, .90, .74, .945),
-    ]
+    def roof(x, w, sill, crown):
+        return x, [(0, sill-.087), (w-.04, sill-.087), (w, sill),
+                   (w-.115, crown-.074), (w-.17, crown-.022),
+                   (w-.29, crown), (0, crown+.017)]
 
-    def strips(i, j):
-        if j == 0:
-            return 'none'                     # open below, so that you look into the car
-        if j == 1:
-            return 'paint'                    # narrow belt band below the glass
-        if j == 2:
-            return 'glass' if i in (1, 2, 3) else 'paint'   # side windows only; paint beside windscreen/back glass
-        if j in (3, 4):
-            return 'glass' if i in (0, 4, 5) else 'paint'   # back glass and windscreen only, else roof/pillars
-        return 'paint'
+    canopy = m.loft([
+        roof(-2.023,0.769,0.981,1.06),
+        roof(-1.811,0.797,0.972,1.372),
+        roof(-1.588,0.812,0.969,1.433),
+        roof(-0.499,0.814,0.914,1.463),
+        roof(0.175,0.798,0.854,1.406),
+        roof(0.551,0.785,0.846,1.239),
+        roof(1.144,0.742,0.804,0.933),
+    ], 'paint', smooth=2, mats=lambda i, j: 'none' if j == 0 else None)
+    m.area(canopy, 'trim', z=(1.344, 1.6))
+    m.area(canopy, 'trim', x=(-2.1, -1.568), z=(1.016, 1.39))
+    m.area(canopy, 'glass', x=(-2.1, -1.79), y=(-.576, .576), z=(1.064, 1.343))
+    m.area(canopy, 'glass', x=(.387, 1.15), y=(-.631, .631), z=(.912, 1.314))
+    m.area(canopy, 'trim', x=(-1.55, .726), y=(.681, 1), z=(.993, 1.335))
+    for a, b in ((-1.459, -.246), (-.139, .69)):
+        m.area(canopy, 'glass', x=(a, b), y=(.69, 1), z=(1.028, 1.303))
 
-    glass = m.loft(st, 'paint', smooth=2, mats=strips)
-    # Painted pillars split the side glass into a rear quarter window,
-    # a back-door window and a front-door window a side.
-    for px in (-1.00, -0.28):
-        m.area(glass, 'paint', x=(px - .035, px + .035), y=(.62, .90), z=(.99, 1.43), depth=.006)
+    m.area(skin, 'trim', x=(1.931, 2.2), y=(-.546, .546), z=(.261, .527), depth=.013)
+    m.area(skin, 'light_front', x=(1.768, 2.2), y=(.507, .893), z=(.537, .676))
+    m.box(.849, 0, .768, .381, 1.421, .151, 'trim', .034)
+    for z in (.331, .423):
+        m.box(2.078, 0, z, .031, .931, .019, 'rim', 0)
+    m.area(skin, 'trim', x=(1.86, 2.143), y=(.698, .869), z=(.311, .496))
+    m.area(skin, 'trim', x=(2.051, 2.16), y=(-.504, .504), z=(.59, .627))
 
-    # Lamps, grille and gaps are areas of the skin, so they follow its curve.
-    m.area(skin, 'light_front', x=(1.88, 2.12), y=(.45, .85), z=(.62, .74), depth=.006)
-    m.area(skin, 'light_rear', x=(-2.12, -1.95), y=(.38, .88), z=(.66, .96), depth=.006)
-    m.area(skin, 'trim', x=(2.00, 2.12), y=(-.38, .38), z=(.48, .62), depth=.02)          # grille
-    m.area(skin, 'trim', x=(1.95, 2.12), y=(-.58, .58), z=(.28, .40), depth=.025)         # lower intake
-    m.area(skin, 'trim', x=(-2.12, -2.02), y=(-.58, .58), z=(.26, .38), depth=.01)         # rear bumper
-    for x0, x1 in ((-0.88, 0.92),):                          # sill trim, clear of wells
-        m.area(skin, 'trim', x=(x0, x1), y=(.60, 1.0), z=(.26, .38), depth=.012)
-    for x, belt in ((0.57, .93), (-0.28, .95), (-1.02, .98)):                              # door gaps
-        m.area(skin, 'trim', x=(x, x + .012), y=(.60, 1.0), z=(.26, belt), depth=.012)
-    m.box(-1.45, 0, 1.362, .18, 1.10, .045, 'paint', .01)                                   # spoiler lip
-    m.box(-2.10, 0, .55, .03, .30, .14, 'rim', .005)                                       # number plate
+    m.area(skin, 'trim', x=(-2.14, -1.791), y=(.536, .947), z=(.816, 1.074))
+    m.area(skin, 'light_rear', x=(-2.1, -1.865), y=(.567, .789), z=(.874, 1.019))
+    m.area(canopy, 'light_rear', x=(-2.1, -1.767), y=(.618, .719), z=(1.004, 1.313))
+    m.box(-1.852, 0, 1.406, .394, 1.366, .077, 'trim', .024, top=(.88, .968))
+    m.box(-2.044, 0, 1.409, .029, .52, .034, 'light_rear')
+    m.area(skin, 'trim', x=(-2.13, -1.776), z=(.153, .421))
+    m.area(skin, 'trim', x=(-2.2, -2.01), y=(-.224, .224), z=(.478, .668), depth=.025)
+    m.box(-2.069, 0, .577, .029, .367, .127, 'rim')
+    m.box(-2.078, 0, .818, .054, .32, .044, 'trim')
+    m.rod((-2.023, .04, 1.083), (-1.969, -.482, 1.151), .016, 'trim')
+    m.box(-2.03, 0, .364, .153, 1.367, .124, 'trim', .029)
+    m.area(skin, 'rim', x=(-2.125, -1.926), y=(.59, .764), z=(.917, .956))
+    m.area(skin, 'trim', x=(-2.18, -2.004), y=(.513, .528), z=(.435, .836))
+    m.area(skin, 'trim', x=(-2.18, -2.004), y=(-.527, .527), z=(.43, .445))
 
-    def side(s):
-        m.box(.78, s * .92, 1.03, .15, .19, .11, 'paint', .04, top=(.8, .9))             # mirror
-        m.box(.703, s * .925, 1.03, .015, .12, .08, 'glass', .003)
-        m.box(.79, s * .86, .96, .07, .12, .035, 'trim', .01)
-        for x in (-0.12, -0.84):                                                          # door handles
-            m.box(x, s * .89, .83, .17, .025, .025, 'rim', .008)
-        m.box(-2.05, s * .52, .28, .10, .12, .05, 'rim', .01)                            # exhaust
-        m.arch(F, s * .885, R + .01, R + .055)
-        m.arch(B, s * .885, R + .01, R + .055)
-        m.seat(.15, s * .36, .55)
-    m.both(side)
-    m.seat(-0.75, 0, .55, 1.2)
-    m.box(.82, 0, .78, .28, 1.30, .16, 'trim', .04)                                      # dashboard
-    m.lathe([(-.012, .17), (-.012, .19), (.012, .19), (.012, .17)], 'trim', (.55, .36, .85), (-.9, 0, .45), 18)
+    for x in (-.967, -.194, .81):
+        m.area(skin, 'trim', x=(x, x+.013), y=(.72, 1.2), z=(.249, .921), depth=.006)
+    for s in (-1, 1):
+        m.box(.59, s*.929, 1.009, .157, .169, .093, 'trim', .028)
+        m.box(.589, s*.814, .961, .09, .176, .062, 'paint')
+        m.seat(.142, s*.369, .589)
+        m.seat(-.688, s*.367, .637)
+        m.box(-2.106, s*.5, .389, .019, .218, .038, 'light_rear')
+        m.box(.512, s*.929, 1.008, .023, .139, .066, 'glass')
+        for x in (-.812, -.026):
+            m.box(x, s*.871, .828, .147, .04, .033, 'trim')
+        for x in (front, rear):
+            m.arch(x, s*.886, r+.01, r+.055, .029, .079)
+        m.box(-.008, s*.874, .209, 1.744, .043, .074, 'trim', .013)
 
-    m.wheel('wheel_FL', F, .79, R, .21)
-    m.wheel('wheel_FR', F, -.79, R, .21)
-    m.wheel('wheel_RL', B, .79, R, .21)
-    m.wheel('wheel_RR', B, -.79, R, .21)
+    for axle, x in (('F', front), ('R', rear)):
+        for name, s in (('L', 1), ('R', -1)):
+            m.wheel('wheel_' + axle + name, x, s*track, r, tread)
+
