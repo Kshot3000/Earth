@@ -710,6 +710,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "shop_single",
+      "file": "shop_single.glb",
+      "kind": "building",
+      "size": [
+        10.16,
+        5.22,
+        19.34
+      ],
+      "triangles": 666,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
