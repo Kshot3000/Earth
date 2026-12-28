@@ -250,6 +250,22 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "bicycle",
+      "file": "bicycle.glb",
+      "kind": "vehicle",
+      "size": [
+        0.6,
+        1.04,
+        1.76
+      ],
+      "triangles": 3588,
+      "nodes": [
+        "body",
+        "wheel_FL",
+        "wheel_RL"
+      ]
     }
   ]
 }

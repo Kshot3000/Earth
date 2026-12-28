@@ -402,9 +402,9 @@
  },
  "street_light": {
   "size": {
-   "length": 0.4,
-   "width": 2.4,
-   "height": 9
+   "length": 2.9,
+   "width": 0.4,
+   "height": 8.85
   },
   "max_tris": 1500,
   "nodes": [
@@ -412,6 +412,10 @@
   ],
   "max_kb": 300,
   "max_mats": 3,
+  "mats": [
+   "steel",
+   "light_front"
+  ],
   "kind": "street"
  },
  "stop_sign": {
@@ -483,6 +487,35 @@
   "max_kb": 300,
   "max_mats": 3,
   "kind": "street"
+ },
+ "bicycle": {
+  "size": {
+   "length": 1.75,
+   "width": 0.6,
+   "height": 1.05
+  },
+  "max_tris": 6000,
+  "nodes": [
+   "body",
+   "wheel_FL",
+   "wheel_RL"
+  ],
+  "mats": [
+   "paint",
+   "trim",
+   "tire",
+   "rim"
+  ],
+  "only": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "kind": "vehicle"
  },
  "maple": {
   "size": {
