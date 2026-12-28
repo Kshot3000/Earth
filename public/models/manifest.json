@@ -1262,6 +1262,48 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "art",
+      "file": "art.glb",
+      "kind": "street",
+      "size": [
+        2.32,
+        3.25,
+        2.32
+      ],
+      "triangles": 2028,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "picnic_table",
+      "file": "picnic_table.glb",
+      "kind": "street",
+      "size": [
+        1.8,
+        0.76,
+        1.55
+      ],
+      "triangles": 264,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "trash_can",
+      "file": "trash_can.glb",
+      "kind": "street",
+      "size": [
+        0.63,
+        1.05,
+        0.63
+      ],
+      "triangles": 1688,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
