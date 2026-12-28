@@ -828,6 +828,20 @@
         "red_1",
         "red_2"
       ]
+    },
+    {
+      "name": "house_two_storey_wide",
+      "file": "house_two_storey_wide.glb",
+      "kind": "building",
+      "size": [
+        15.22,
+        8.0,
+        10.51
+      ],
+      "triangles": 1740,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
