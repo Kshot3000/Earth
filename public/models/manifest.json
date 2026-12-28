@@ -1010,6 +1010,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "art",
+      "file": "art.glb",
+      "kind": "street",
+      "size": [
+        2.32,
+        3.25,
+        2.32
+      ],
+      "triangles": 2028,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
