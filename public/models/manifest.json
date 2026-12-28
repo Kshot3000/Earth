@@ -1136,6 +1136,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "ac_unit",
+      "file": "ac_unit.glb",
+      "kind": "street",
+      "size": [
+        0.85,
+        0.91,
+        0.85
+      ],
+      "triangles": 296,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
