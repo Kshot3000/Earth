@@ -73,7 +73,7 @@ void AEarthSound::BeginPlay()
 void AEarthSound::Turn(UAudioComponent* C, float Loud, float Pitch, float Seconds)
 {
 	const float Now = FMath::FInterpTo(C->VolumeMultiplier, bOn ? Loud : 0.f, Seconds, 6.f);
-	if (Now < .003f && (Loud <= 0 || !bOn))
+	if (Now < .006f && (Loud <= 0 || !bOn))
 	{
 		if (C->IsPlaying()) { C->Stop(); C->SetVolumeMultiplier(0.f); }
 		return;
