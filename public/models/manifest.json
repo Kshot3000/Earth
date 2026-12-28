@@ -1136,6 +1136,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "apartment_long",
+      "file": "apartment_long.glb",
+      "kind": "building",
+      "size": [
+        59.52,
+        8.2,
+        23.0
+      ],
+      "triangles": 3262,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
