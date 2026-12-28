@@ -1192,6 +1192,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "house_step",
+      "file": "house_step.glb",
+      "kind": "building",
+      "size": [
+        19.09,
+        4.91,
+        16.1
+      ],
+      "triangles": 1912,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
