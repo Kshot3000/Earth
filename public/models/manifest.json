@@ -1164,6 +1164,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "shed_small",
+      "file": "shed_small.glb",
+      "kind": "building",
+      "size": [
+        3.55,
+        2.36,
+        2.6
+      ],
+      "triangles": 396,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
