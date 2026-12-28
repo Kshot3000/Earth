@@ -5,11 +5,11 @@
       "file": "sedan.glb",
       "kind": "vehicle",
       "size": [
-        2.14,
+        2.1,
         1.45,
         4.87
       ],
-      "triangles": 6506,
+      "triangles": 7006,
       "nodes": [
         "body",
         "wheel_FL",
@@ -18,18 +18,18 @@
         "wheel_RR"
       ],
       "lod": "sedan_lod.glb",
-      "lod_triangles": 1396
+      "lod_triangles": 1434
     },
     {
       "name": "suv",
       "file": "suv.glb",
       "kind": "vehicle",
       "size": [
-        2.18,
-        1.77,
-        4.79
+        2.16,
+        1.73,
+        4.77
       ],
-      "triangles": 7534,
+      "triangles": 7526,
       "nodes": [
         "body",
         "wheel_FL",
@@ -38,18 +38,18 @@
         "wheel_RR"
       ],
       "lod": "suv_lod.glb",
-      "lod_triangles": 1404
+      "lod_triangles": 1424
     },
     {
       "name": "pickup",
       "file": "pickup.glb",
       "kind": "vehicle",
       "size": [
-        2.4,
+        2.24,
         1.93,
-        5.95
+        5.87
       ],
-      "triangles": 7948,
+      "triangles": 7194,
       "nodes": [
         "body",
         "wheel_FL",
@@ -58,7 +58,7 @@
         "wheel_RR"
       ],
       "lod": "pickup_lod.glb",
-      "lod_triangles": 1448
+      "lod_triangles": 1424
     },
     {
       "name": "hatchback",
@@ -66,10 +66,10 @@
       "kind": "vehicle",
       "size": [
         2.03,
-        1.47,
+        1.48,
         4.21
       ],
-      "triangles": 7136,
+      "triangles": 7464,
       "nodes": [
         "body",
         "wheel_FL",
@@ -78,7 +78,7 @@
         "wheel_RR"
       ],
       "lod": "hatchback_lod.glb",
-      "lod_triangles": 1438
+      "lod_triangles": 1442
     },
     {
       "name": "light_plane",
@@ -1589,6 +1589,84 @@
         "neck",
         "wing_L",
         "wing_R"
+      ]
+    },
+    {
+      "name": "minivan",
+      "file": "minivan.glb",
+      "kind": "vehicle",
+      "size": [
+        2.24,
+        1.75,
+        5.09
+      ],
+      "triangles": 7604,
+      "nodes": [
+        "body",
+        "wheel_FL",
+        "wheel_FR",
+        "wheel_RL",
+        "wheel_RR"
+      ],
+      "lod": "minivan_lod.glb",
+      "lod_triangles": 1430
+    },
+    {
+      "name": "cabin_cruiser",
+      "file": "cabin_cruiser.glb",
+      "kind": "vehicle",
+      "size": [
+        3.2,
+        3.59,
+        9.5
+      ],
+      "triangles": 3926,
+      "nodes": [
+        "body"
+      ],
+      "lod": "cabin_cruiser_lod.glb",
+      "lod_triangles": 1246
+    },
+    {
+      "name": "shop_deep",
+      "file": "shop_deep.glb",
+      "kind": "building",
+      "size": [
+        14.5,
+        4.4,
+        23.0
+      ],
+      "triangles": 1300,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "shop_narrow",
+      "file": "shop_narrow.glb",
+      "kind": "building",
+      "size": [
+        19.0,
+        4.2,
+        8.5
+      ],
+      "triangles": 1584,
+      "nodes": [
+        "body"
+      ]
+    },
+    {
+      "name": "wind_point_light",
+      "file": "wind_point_light.glb",
+      "kind": "street",
+      "size": [
+        13.02,
+        33.49,
+        35.95
+      ],
+      "triangles": 10250,
+      "nodes": [
+        "body"
       ]
     }
   ]
