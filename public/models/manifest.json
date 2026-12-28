@@ -434,6 +434,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "frame_house_2",
+      "file": "frame_house_2.glb",
+      "kind": "building",
+      "size": [
+        8.85,
+        9.2,
+        12.54
+      ],
+      "triangles": 5120,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
