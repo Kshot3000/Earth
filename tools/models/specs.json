@@ -402,16 +402,16 @@
  },
  "fountain": {
   "size": {
-   "length": 6,
-   "width": 6,
-   "height": 2.6
+   "length": 5,
+   "width": 5,
+   "height": 2.2
   },
-  "max_tris": 3000,
+  "max_tris": 4000,
   "nodes": [
    "body"
   ],
   "max_kb": 300,
-  "max_mats": 3,
+  "max_mats": 5,
   "kind": "street"
  },
  "watertower": {
@@ -420,12 +420,12 @@
    "width": 17,
    "height": 38
   },
-  "max_tris": 4000,
+  "max_tris": 6000,
   "nodes": [
    "body"
   ],
   "max_kb": 300,
-  "max_mats": 4,
+  "max_mats": 5,
   "kind": "street"
  },
  "traffic_signal": {
@@ -997,6 +997,353 @@
   "max_kb": 300,
   "max_mats": 7,
   "kind": "building"
+ },
+ "house_square": {
+  "size": {
+   "length": 16.5,
+   "width": 15.5,
+   "height": 5.2
+  },
+  "max_tris": 4000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 7,
+  "kind": "building"
+ },
+ "cottage_wide": {
+  "size": {
+   "length": 8.5,
+   "width": 13,
+   "height": 5
+  },
+  "max_tris": 4000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 7,
+  "kind": "building"
+ },
+ "cottage_deep": {
+  "size": {
+   "length": 13,
+   "width": 9.5,
+   "height": 5.2
+  },
+  "max_tris": 4000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 7,
+  "kind": "building"
+ },
+ "cottage_small": {
+  "size": {
+   "length": 8,
+   "width": 8.5,
+   "height": 4.8
+  },
+  "max_tris": 4000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 7,
+  "kind": "building"
+ },
+ "house_two_storey_square": {
+  "size": {
+   "length": 15,
+   "width": 16.5,
+   "height": 8.4
+  },
+  "max_tris": 4000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 7,
+  "kind": "building"
+ },
+ "house_two_storey_deep": {
+  "size": {
+   "length": 17,
+   "width": 10.5,
+   "height": 8.6
+  },
+  "max_tris": 4000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 7,
+  "kind": "building"
+ },
+ "house_l_back": {
+  "size": {
+   "length": 17,
+   "width": 17,
+   "height": 5
+  },
+  "max_tris": 4000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 7,
+  "kind": "building"
+ },
+ "house_l_shallow": {
+  "size": {
+   "length": 17.5,
+   "width": 17.5,
+   "height": 5
+  },
+  "max_tris": 4000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 7,
+  "kind": "building"
+ },
+ "apartment_low": {
+  "size": {
+   "length": 20.5,
+   "width": 28,
+   "height": 5.6
+  },
+  "max_tris": 4000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 7,
+  "kind": "building"
+ },
+ "ambulance": {
+  "size": {
+   "length": 6.6,
+   "width": 2.4,
+   "height": 2.8
+  },
+  "max_tris": 15000,
+  "lod": 1500,
+  "nodes": [
+   "body",
+   "wheel_FL",
+   "wheel_FR",
+   "wheel_RL",
+   "wheel_RR"
+  ],
+  "mats": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear",
+   "light_blue"
+  ],
+  "only": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear",
+   "light_blue"
+  ],
+  "kind": "vehicle"
+ },
+ "fire_engine": {
+  "size": {
+   "length": 9.6,
+   "width": 2.55,
+   "height": 3.2
+  },
+  "max_tris": 15000,
+  "lod": 1500,
+  "nodes": [
+   "body",
+   "wheel_FL",
+   "wheel_FR",
+   "wheel_RL",
+   "wheel_RR"
+  ],
+  "mats": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear",
+   "light_blue"
+  ],
+  "only": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear",
+   "light_blue"
+  ],
+  "kind": "vehicle"
+ },
+ "box_truck": {
+  "size": {
+   "length": 8,
+   "width": 2.5,
+   "height": 3.5
+  },
+  "max_tris": 15000,
+  "lod": 1500,
+  "nodes": [
+   "body",
+   "wheel_FL",
+   "wheel_FR",
+   "wheel_RL",
+   "wheel_RR"
+  ],
+  "mats": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "only": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "kind": "vehicle"
+ },
+ "motorboat": {
+  "size": {
+   "length": 6.4,
+   "width": 2.4,
+   "height": 2.1
+  },
+  "max_tris": 9000,
+  "lod": 1200,
+  "nodes": [
+   "body"
+  ],
+  "mats": [
+   "paint",
+   "glass",
+   "trim"
+  ],
+  "only": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "kind": "vehicle"
+ },
+ "motorcycle": {
+  "size": {
+   "length": 2.2,
+   "width": 0.85,
+   "height": 1.2
+  },
+  "max_tris": 8000,
+  "nodes": [
+   "body",
+   "wheel_FL",
+   "wheel_RL"
+  ],
+  "mats": [
+   "paint",
+   "trim",
+   "tire",
+   "rim"
+  ],
+  "only": [
+   "paint",
+   "glass",
+   "trim",
+   "tire",
+   "rim",
+   "light_front",
+   "light_rear"
+  ],
+  "kind": "vehicle"
+ },
+ "tower": {
+  "size": {
+   "length": 4,
+   "width": 15,
+   "height": 33
+  },
+  "max_tris": 5000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 4,
+  "kind": "street"
+ },
+ "art": {
+  "size": {
+   "length": 2.4,
+   "width": 2.4,
+   "height": 3.2
+  },
+  "max_tris": 3000,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 4,
+  "kind": "street"
+ },
+ "picnic_table": {
+  "size": {
+   "length": 1.5,
+   "width": 1.8,
+   "height": 0.76
+  },
+  "max_tris": 1500,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "kind": "street"
+ },
+ "trash_can": {
+  "size": {
+   "length": 0.62,
+   "width": 0.62,
+   "height": 1.05
+  },
+  "max_tris": 2500,
+  "nodes": [
+   "body"
+  ],
+  "max_kb": 300,
+  "max_mats": 3,
+  "kind": "street"
  },
  "man": {
   "size": {

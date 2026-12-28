@@ -842,6 +842,20 @@
       "nodes": [
         "body"
       ]
+    },
+    {
+      "name": "house_square",
+      "file": "house_square.glb",
+      "kind": "building",
+      "size": [
+        15.72,
+        5.16,
+        17.19
+      ],
+      "triangles": 1264,
+      "nodes": [
+        "body"
+      ]
     }
   ]
 }
