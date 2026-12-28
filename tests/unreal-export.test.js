@@ -11,6 +11,10 @@ import { glb } from '../tools/unreal/glb.mjs';
 import { writePng } from '../tools/unreal/png.mjs';
 import { meshesFromTile, normals, partsFromGlb, placementFromTile, rasterize, solid } from '../tools/unreal/export.mjs';
 import { beyond } from '../tools/unreal/beyond.mjs';
+import { borderMarks, borderPaint, onNeighbour, roadsAround } from '../tools/unreal/borders.mjs';
+import { landmarks } from '../tools/unreal/landmarks.mjs';
+import { extras } from '../tools/unreal/extras.mjs';
+import { inside } from '../src/worker/buildings.js';
 import { farMeshes } from '../tools/unreal/far.mjs';
 import { checkCity, checkExport, checkGlb, checkParts, checkPictures, checkTile, glbDocument } from '../tools/unreal/check.mjs';
 import { gltfToUnrealCm, headingToYaw, manifestSizeCm, modelScale } from '../tools/unreal/units.mjs';
@@ -134,6 +138,36 @@ test('a tile also comes as light meshes for the far view, facing outward', () =>
   const { pos, nor, idx } = leaves[0], at = (i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], [a, b, c] = [idx[0], idx[1], idx[2]].map(at);
   const u = b.map((v, k) => v - a[k]), v = c.map((q, k) => q - a[k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
   assert.ok(n[0] * nor[idx[1] * 3] + n[1] * -0.35 + n[2] * nor[idx[1] * 3 + 2] > 0);
+});
+
+test('sports fields, barns and houses get what normally stands there, never on a street or in a house', () => {
+  const box = (x, z, w, d) => [x, z, x + w, z, x + w, z + d, x, z + d], arc = [100, 100]; for (let i = 0; i <= 8; i++) arc.push(100 + 90 * Math.cos(i * Math.PI / 16), 100 + 90 * Math.sin(i * Math.PI / 16));
+  const f = { objects: [], roads: [{ cls: 'residential', pts: [300, 600, 900, 600], raw: [0, 0, 1, 1], level: 0 }], areas: [{ kind: 'pitch', rings: [arc] }, { kind: 'pitch', rings: [box(300, 100, 23.8, 11)] }, { kind: 'pitch', rings: [box(500, 100, 100, 60)] }, { kind: 'playground', rings: [box(700, 100, 25, 20)] }],
+    buildings: [...Array.from({ length: 20 }, (_, i) => ({ kind: 'house', ring: box(320 + i * 28, 570, 12, 10) })), ...Array.from({ length: 8 }, (_, i) => ({ kind: 'barn', ring: box(200 + i * 80, 900, 24, 12) }))] };
+  const list = extras(f, [], S, 5), of = (k) => list.filter((o) => o.kind === k);
+  const [stop] = of('backstop'); assert.equal(of('backstop').length, 1); assert.ok(Math.hypot(stop.x - 100, stop.z - 100) < 5 && Math.sin(stop.a) > 0.6 && Math.cos(stop.a) > 0.6, 'the backstop stands at home plate and looks into the field');
+  assert.equal(of('tennis_net').length, 1); assert.ok(of('chain_fence').length > 20);
+  const goals = of('soccer_goal'); assert.equal(goals.length, 2); for (const g of goals) assert.ok(Math.sin(g.a) * (550 - g.x) > 0, 'a goal looks away from the field');
+  assert.equal(of('playground_set').length, 1); assert.ok(of('silo').length + of('grain_bin').length > 2);
+  const units = of('ac_unit'); assert.ok(units.length > 8); for (const u of units) assert.ok(u.z < 581 && !f.buildings.some((b) => inside(u.x, u.z, b.ring)));
+  for (const o of list) assert.ok(Math.abs(o.z - 600) > 3 || o.x < 300 || o.x > 900, `${o.kind} stands on the street`);
+});
+
+test('the Wind Point lighthouse stands on its real spot and looks at the lake', () => {
+  const [m, more] = landmarks(4198, 6033, S); assert.equal(more, undefined); assert.equal(m.name, 'wind_point_light');
+  assert.ok(Math.abs(Math.sin(m.a) - 1) < 1e-9, 'its front looks east'); assert.ok(m.x > 0 && m.x < S && m.z > 0 && m.z < S);
+  assert.deepEqual(landmarks(4195, 6046, S), []);
+});
+
+test('a street just over the border still paints its edge, lines and sidewalk here, and nothing stands on it', () => {
+  const Q = 16384, k = Q / S, street = (z) => ({ cls: 'primary', name: '', oneway: 0, speed: 0, level: 0, pts: [100, z, 900, z], raw: [100 * k, z * k, 900 * k, z * k].map(Math.round) });
+  const town = Array(200).fill({}), maps = (dx, dy) => (dx || dy > 0 ? null : { buildings: town, roads: dy ? [street(S - 1)] : [] });
+  const around = roadsAround(maps, S), px = 1024, empty = { pos: new Float32Array(), col: new Uint8Array(), idx: new Uint32Array() };
+  assert.equal(around.length, 1); assert.ok(Math.abs(around[0].pts[1] + 1) < 1e-6 && !around[0].own);
+  const kind = rasterize([borderPaint(around)], S, px)[1], at = (x, z) => kind[Math.floor(z / S * px) * px + Math.floor(x / S * px)];
+  assert.ok(at(500, 1) > 200, 'no asphalt at the border'); assert.equal(at(500, 40), 0, 'the band reaches too far in');
+  assert.ok(borderMarks(around, empty, S).idx.length > 0);
+  const blocked = onNeighbour(around, S); assert.ok(blocked(500, 1)); assert.ok(!blocked(500, 14)); assert.ok(!blocked(950, 1));
 });
 
 test('the country beyond the map starts at the height of its edge and leaves the map itself open', () => {

@@ -89,7 +89,7 @@ export function drawRoads(paint, roads, nodes, urban) {
     n.half = big.length > 2 || (n.roads.length > 2 && big.length) ? Math.max(...big.map((e) => e.r.width)) / 2 : 0; n.deg = big.length;
   }
   const setback = (r, e) => { const n = r.ends[e]; if (n.deg < 3) return 0; let w = 0; for (const o of n.roads) if (o.r !== r && !/alley|driveway|service/.test(o.r.cls)) { const me = n.roads.find((q) => q.r === r); if (Math.abs(me.dx * o.dx + me.dz * o.dz) < 0.85) w = Math.max(w, o.r.width / 2); } return w; };
-  for (const r of cars) { r.back = [setback(r, 0), setback(r, 1)]; r.walk = urban && r.level === 0 && /^(primary|secondary|tertiary|residential|unclassified|living_street)$/.test(r.cls); }
+  for (const r of cars) { r.back = [setback(r, 0), setback(r, 1)]; r.walk = (typeof urban === 'function' ? urban(r) : urban) && r.level === 0 && /^(primary|secondary|tertiary|residential|unclassified|living_street)$/.test(r.cls); }
   for (const r of foot) {
     if (r.cls === 'rail' || r.cls === 'tram') continue;
     if (r.cls === 'runway' || r.cls === 'taxiway') { paint.strip(r.pts, -r.width / 2, r.width / 2, GROUND.runway); if (r.cls === 'runway') mark.strip(r.pts, -0.5, 0.5, WHITE, 60, 60, 36, 24); else mark.strip(r.pts, -0.12, 0.12, YELLOW); continue; }
@@ -113,7 +113,7 @@ export function drawRoads(paint, roads, nodes, urban) {
     const [a, b] = r.back, w = r.width / 2, two = !r.oneway, ink = r.level ? paint : mark;
     if (r.level === 0 && r.drive && !/driveway|aisle/.test(r.cls) && r.len > 8) { // worn wheel paths, sealed cracks, manholes, and a concrete gutter at the kerb
       const c = tone(r)[0], lanes = r.oneway && r.width < 7 ? [0] : [-w / 2, w / 2]; for (const l of lanes) for (const s of [-0.8, 0.8]) paint.strip(r.pts, l + s - 0.28, l + s + 0.28, [c - 7, c - 7, c - 6, PAVE], a, b);
-      let q = Math.abs(Math.sin(r.pts[0] * 12.9 + r.pts[1] * 78.2)) * 1e4; const rnd = () => (q = (q * 16807 + 11) % 2147483647) / 2147483647;
+      const [sx, sz] = r.seed || r.pts; let q = Math.abs(Math.sin(sx * 12.9 + sz * 78.2)) * 1e4; const rnd = () => (q = (q * 16807 + 11) % 2147483647) / 2147483647;
       for (let d = a + rnd() * 18; d < r.len - b; d += 7 + rnd() * 22) { const p = pointAt(r.pts, d), k = rnd(); if (k < 0.75) { let o0 = -w + 0.4, z0 = 0; while (o0 < w - 0.4) { const o1 = Math.min(w - 0.4, o0 + 0.7 + rnd()), z1 = z0 + (rnd() - 0.5) * 0.5, P = (o, z) => [p[0] - p[3] * o + p[2] * z, p[1] + p[2] * o + p[3] * z]; paint.quad(...P(o0, z0 - 0.035), ...P(o1, z1 - 0.035), ...P(o1, z1 + 0.035), ...P(o0, z0 + 0.035), [40, 40, 42, PAVE]); o0 = o1; z0 = z1; } } else if (k < 0.87) { const o = (rnd() - 0.5) * w, x = p[0] - p[3] * o, z = p[1] + p[2] * o; paint.disc(x, z, 0.42, [104, 103, 100, PAVE], 18); paint.disc(x, z, 0.33, [52, 50, 48, PAVE], 18); } }
       if (r.walk) for (const s of [-1, 1]) { const t0 = a ? a + 2 : 0, t1 = b ? b + 2 : 0; paint.strip(r.pts, s * (w - 0.42), s * w, GUTTER, t0, t1); paint.strip(r.pts, s * (w - 0.01), s * (w + 0.09), FACE, t0, t1); }
     }

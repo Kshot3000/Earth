@@ -249,6 +249,7 @@ void AEarthTile::ShowThings()
 		Set->SetupAttachment(RootComponent);
 		Set->SetStaticMesh(Mesh);
 		Set->SetNumCustomDataFloats(1);   // a number from 0 to 1 that the materials turn into a paint colour
+		if (Mesh->GetBounds().SphereRadius < 120 && !Models[Next].StartsWith(TEXT("boulder"))) Set->SetCullDistances(20000, 25000);   // bins and air conditioners: too small to see from 250 m
 		Set->SetCollisionProfileName(TEXT("BlockAll"));
 		Keep(Set);
 		Done = 0;

@@ -96,7 +96,7 @@ export function buildTile(f, grid, S, tx, ty, opt) {
     if (b.ring.length < 6) continue; const [x0, z0, x1, z1] = bounds(b.ring), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const ci = Math.min(3, Math.max(0, Math.floor((cx / S) * CELLS))), cj = Math.min(3, Math.max(0, Math.floor((cz / S) * CELLS)));
     // a footprint that fits a delivered model gets both: the model close up, the plain building from far away
-    const road = near(cx, cz, 75), seed = hash2(Math.round((cx * 2 * Q) / S) + tx * 7919, Math.round((cz * 2 * Q) / S) + ty * 104729), fit = fitModel(b, H, road, seed, opt.models, sideStreet), n0 = swap.n;
+    const road = near(cx, cz, 75), seed = hash2(Math.round((cx * 2 * Q) / S) + tx * 7919, Math.round((cz * 2 * Q) / S) + ty * 104729), fit = fitModel(b, H, b.kind === 'barn' ? longWay(b.ring) : road || near(cx, cz, 400), seed, opt.models, sideStreet), n0 = swap.n;
     const info = addBuilding(fit ? swap : cells[cj * CELLS + ci], b, H, road, seed, opt.models);
     if (fit) { for (let i = n0; i < swap.n; i++) swapAt.push(fit.x, fit.z); models.push(fit); } else if (info.model) { if (info.model.name === 'pier_light' && opt.waterLevel != null) info.model.y = Math.max(info.model.y, opt.waterLevel - 0.3); models.push(info.model); }
     if (b.kind !== 'canopy') solids.push(info); if (fit) info.porch = null; info.road = road; if (fit?.yard && info.door) garageWing(info, fit); if (info.door) yards.push(info);
@@ -233,6 +233,8 @@ function moorBoats(f, waters, occ, misc, seed) {
   }
 }
 
+/** Farm buildings turn their gable end along their length, whatever the street does. */
+function longWay(p) { let best = [0, 1], l = 0; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const dx = p[i] - p[j], dz = p[i + 1] - p[j + 1], d = Math.hypot(dx, dz); if (d > l) { l = d; best = [dx / d, dz / d]; } } return best; }
 function roadFinder(roads, S) {
   const C = 40, M = Math.ceil(S / C) + 2, g = new Map();
   for (const r of roads) for (let i = 2; i < r.pts.length; i += 2) { const s = [r.pts[i - 2], r.pts[i - 1], r.pts[i], r.pts[i + 1], r], L = Math.hypot(s[2] - s[0], s[3] - s[1]), m = Math.ceil(L / 20); let last = -1; for (let q = 0; q <= m; q++) { const k = Math.floor((s[0] + ((s[2] - s[0]) * q) / m) / C) * M + Math.floor((s[1] + ((s[3] - s[1]) * q) / m) / C); if (k !== last) (g.get(k) || g.set(k, []).get(k)).push(s); last = k; } }
