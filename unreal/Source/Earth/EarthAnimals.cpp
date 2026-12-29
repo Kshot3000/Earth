@@ -20,7 +20,7 @@ static constexpr int32 MostAnimals = 64;
 //                                   seen  walk  run  shy stride hop  dip   day dusk dark  cold  bird  swims soars climbs
 static const FEarthAnimalKind AnimalKinds[] = {
 	{ TEXT("gull"),     220.f, .5f, 10.f,  7.f, 2.8f, 0.f,  .7f, 1.f, .7f, .1f, -40.f, true,  false, false, false },
-	{ TEXT("goose"),    220.f, .5f, 13.f,  5.f, 4.2f, 0.f, 1.5f, 1.f, 1.f, .5f, -40.f, true,  false, false, false },
+	{ TEXT("goose"),    220.f, .5f, 13.f,  5.f, 4.2f, 0.f, 1.85f, 1.f, 1.f, .5f, -40.f, true,  false, false, false },
 	{ TEXT("mallard"),  160.f, .4f, 13.f,  6.f, 7.0f, 0.f,  .9f, 1.f, 1.f, .5f, -15.f, true,  true,  false, false },
 	{ TEXT("pigeon"),   120.f, .5f, 11.f,  3.f, 7.0f, 0.f,  .9f, 1.f, .4f, 0.f, -40.f, true,  false, false, false },
 	{ TEXT("crow"),     170.f, .5f, 10.f, 14.f, 4.0f, 0.f,  .9f, 1.f, .5f, 0.f, -40.f, true,  false, false, false },
@@ -336,7 +336,7 @@ void AEarthAnimals::Pose(const FEarthAnimalKind& K, FAnimal& A, float Dt, float 
 		A.Phase = FMath::Fmod(A.Phase + Dt * 2 * PI * K.Stride, 2 * PI);
 		const bool bGlide = K.bSoars || (A.Do == EDo::Land && A.Up > 2.f) || (A.Do == EDo::Fly && A.Up > A.High * .9f && FMath::Sin(Time * .9f + A.High) > .45f);
 		A.Body.Flap(bGlide ? .14f + .02f * FMath::Sin(Time * 2.f + A.High) : .12f + .62f * FMath::Sin(A.Phase));
-		A.Body.Swing(TEXT("neck"), 0.f);
+		A.Body.Swing(TEXT("neck"), K.Dip > 1.4f ? .85f : .15f);   // a goose stretches its long neck forward
 		for (const TCHAR* Leg : { TEXT("leg_L"), TEXT("leg_R") }) A.Body.Swing(Leg, A.Do == EDo::Land && A.Up < 2.5f ? -.3f : 1.35f);
 		return;
 	}
