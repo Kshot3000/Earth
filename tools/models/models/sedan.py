@@ -1,59 +1,87 @@
-"""Mid-size family sedan. The worked example for the other cars."""
-
-
-def body(x, w, zb, belt, top):
-    # Half of a cross-section: floor, sill, side, shoulder line, bonnet or deck. w = half width.
-    return (x, [(0, zb), (w * .86, zb), (w * .97, zb + .10), (w, zb + (belt - zb) * .55), (w * .985, belt - .05), (w * .93, belt), (w * .60, top), (0, top + .015)])
-
-
-def cabin(x, w0, z0, w1, z1):
-    # Half of the glasshouse: w0,z0 at the bottom of the glass, w1,z1 at the edge of the roof.
-    return (x, [(0, z0 - .06), (w0, z0 - .06), (w0, z0), (w1 + .03, z1 - .05), (w1 - .04, z1), (0, z1 + .025)])
+"""Four-door fastback with a low nose and tapered deck."""
+import kit
 
 
 def build(m):
-    F, B, R = 1.42, -1.40, .335          # front axle, back axle, wheel radius
-    wells = [(x, y, R + .01, R + .055, .56) for x in (F, B) for y in (.82, -.82)]
-    skin = m.loft([body(-2.42, .70, .38, .82, .86), body(-2.36, .82, .27, .92, .98), body(-2.0, .90, .20, .95, 1.02), body(-1.2, .915, .17, .95, 1.0), body(0, .915, .17, .93, .96),
-            body(1.0, .915, .17, .91, .96), body(1.7, .90, .18, .83, .89), body(2.2, .83, .20, .72, .77), body(2.38, .70, .24, .64, .67), body(2.42, .60, .30, .58, .60)], 'paint', cuts=wells + [(-.02, 0, .85, 1.95, 1.42, .86)])
-    # Strips between the stations: 0 back window, 1 back pillar, 2 back door glass, 3 middle pillar, 4 front door glass, 5 front pillar, 6 windscreen.
-    st = [cabin(-1.95, .70, 1.00, .66, 1.03), cabin(-1.22, .80, .96, .60, 1.36), cabin(-1.02, .81, .95, .60, 1.40), cabin(-.20, .82, .94, .61, 1.425), cabin(-.10, .82, .94, .61, 1.425),
-          cabin(.50, .81, .93, .60, 1.38), cabin(.60, .81, .93, .59, 1.35), cabin(1.28, .74, .92, .66, .95)]
+    kit.new_mat('paint', (.265, .28, .34), .24, .38)
+    front, rear, r, track, tread = 1.42, -1.40, .335, .80, .215
+    wells = [(x, s*track, r+.01, r+.055, .61) for x in (front, rear) for s in (-1, 1)]
 
-    def strips(i, j):
-        if j == 0:
-            return 'none'                     # open below, so that you look into the car
-        if j == 2:
-            return 'glass' if i in (2, 4) else 'paint'
-        if j in (3, 4):
-            return 'glass' if i in (0, 6) else 'paint'
-    m.loft(st, 'paint', smooth=2, mats=strips)
-    # Lamps, grille and gaps are areas of the skin, so they follow its curve.
-    m.area(skin, 'light_front', x=(2.02, 2.6), y=(.42, .95), z=(.60, .70), depth=.006)
-    m.area(skin, 'light_rear', x=(-2.6, -2.16), y=(.38, .95), z=(.74, .86), depth=.006)
-    m.area(skin, 'trim', x=(2.2, 2.6), y=(-.40, .40), z=(.50, .63), depth=.025)          # grille
-    m.area(skin, 'trim', x=(2.1, 2.6), y=(-.62, .62), z=(.29, .40), depth=.03)           # lower intake
-    m.area(skin, 'trim', x=(-2.6, -2.2), y=(-.62, .62), z=(.27, .38), depth=.01)         # back bumper
-    for x in (.96, -.13, -1.02):                                                         # door gaps
-        m.area(skin, 'trim', x=(x, x + .012), y=(.6, 1), z=(.27, .925), depth=.012)
-    m.area(skin, 'trim', x=(-1.0, .97), y=(.6, 1), z=(.262, .274), depth=.012)
-    for z in (.535, .565, .595):
-        m.box(2.375, 0, z, .03, .78, .010, 'rim', .002)
-    m.box(-2.42, 0, .62, .03, .32, .15, 'rim', .005)                                     # number plate
+    def panel(x, w, base, h):
+        return x, [(0, base), (.88*w, base), (.979*w, base+.083),
+                   (w, base+.208), (.991*w, h-.222), (w, h-.138),
+                   (.959*w, h-.061), (.856*w, h-.018), (.55*w, h), (0, h+.012)]
 
-    def side(s):
-        m.box(.66, s * .97, 1.00, .15, .20, .12, 'paint', .04, top=(.8, .9))             # mirror
-        m.box(.585, s * .975, 1.00, .015, .15, .085, 'glass', .003)
-        m.box(.67, s * .87, .95, .07, .12, .035, 'trim', .01)
-        for x in (-.02, -.94):                                                           # door handles
-            m.box(x, s * .918, .80, .17, .025, .025, 'rim', .008)
-        m.box(-2.40, s * .50, .29, .10, .12, .05, 'rim', .01)                            # exhaust
-        m.seat(.15, s * .36, .62)
-    m.both(side)
-    m.seat(-.72, 0, .62, 1.2)
-    m.box(.78, 0, .80, .30, 1.40, .18, 'trim', .04)                                      # dashboard
-    m.lathe([(-.012, .17), (-.012, .19), (.012, .19), (.012, .17)], 'trim', (.52, .36, .88), (-.9, 0, .45), 18)
-    m.wheel('wheel_FL', F, .80, R, .215)
-    m.wheel('wheel_FR', F, -.80, R, .215)
-    m.wheel('wheel_RL', B, .80, R, .215)
-    m.wheel('wheel_RR', B, -.80, R, .215)
+    skin = m.loft([
+        panel(-2.411,0.666,0.312,0.874),
+        panel(-2.358,0.803,0.248,0.949),
+        panel(-2.12,0.901,0.196,0.987),
+        panel(-1.4,0.93,0.183,0.988),
+        panel(-0.37,0.906,0.154,0.94),
+        panel(0.67,0.907,0.156,0.902),
+        panel(1.42,0.93,0.189,0.886),
+        panel(2.146,0.853,0.217,0.765),
+        panel(2.376,0.704,0.243,0.683),
+        panel(2.42,0.483,0.291,0.633),
+    ], 'paint', smooth=2, cuts=wells + [(-.068, 0, .832, 2.12, 1.363, .707)])
+
+    def roof(x, w, sill, crown):
+        return x, [(0, sill-.087), (w-.04, sill-.087), (w, sill),
+                   (w-.115, crown-.074), (w-.17, crown-.022),
+                   (w-.29, crown), (0, crown+.017)]
+
+    canopy = m.loft([
+        roof(-2.067,0.74,0.959,1.043),
+        roof(-1.66,0.785,0.951,1.184),
+        roof(-1.127,0.802,0.939,1.362),
+        roof(-0.553,0.826,0.922,1.433),
+        roof(0.194,0.821,0.885,1.397),
+        roof(0.496,0.808,0.867,1.304),
+        roof(1.308,0.795,0.85,0.958),
+    ], 'paint', smooth=2, mats=lambda i, j: 'none' if j == 0 else None)
+    m.area(canopy, 'glass', x=(-2.03, -1.14), y=(-.632, .632), z=(1.016, 1.365))
+    m.area(canopy, 'glass', x=(.392, 1.312), y=(-.641, .641), z=(.918, 1.341))
+    m.area(canopy, 'trim', x=(-1.332, .958), y=(.682, 1), z=(.958, 1.342))
+    for a, b in ((-1.22, -.217), (-.118, .889)):
+        m.area(canopy, 'glass', x=(a, b), y=(.694, 1), z=(.985, 1.31))
+    m.area(canopy, 'trim', x=(-1.11, .871), y=(.731, 1), z=(.934, .962))
+
+    m.area(skin, 'trim', x=(2.208, 2.5), y=(-.587, .587), z=(.273, .489), depth=.016)
+    m.area(skin, 'light_front', x=(2.091, 2.46), y=(.42, .92), z=(.558, .625))
+    m.area(skin, 'trim', x=(2.313, 2.5), y=(-.419, .419), z=(.539, .606))
+    m.box(.951, 0, .83, .435, 1.44, .132, 'trim', .025)
+    for z in (.324, .393, .457):
+        m.box(2.399, 0, z, .039, .937, .012, 'rim', 0)
+    m.area(skin, 'trim', x=(2.183, 2.48), y=(.643, .792), z=(.313, .504), depth=.014)
+
+    # Wraparound tail blades above the inset licence panel.
+    m.area(skin, 'trim', x=(-2.5, -2.12), y=(.27, .947), z=(.721, .842))
+    m.area(skin, 'light_rear', x=(-2.5, -2.144), y=(.298, .92), z=(.758, .82))
+    m.area(skin, 'trim', x=(-2.5, -2.344), y=(-.268, .268), z=(.474, .667), depth=.029)
+    m.box(-2.39, 0, .568, .031, .398, .131, 'rim', .008)
+    m.area(skin, 'trim', x=(-2.49, -1.991), z=(.165, .372))
+    m.box(-2.376, 0, .868, .124, 1.366, .045, 'paint', .015)
+    m.box(-2.403, 0, .339, .069, 1.34, .076, 'trim', .021)
+    m.box(-2.405, 0, .789, .028, .584, .028, 'light_rear', .006)
+    for y in (-.302, -.151, 0, .151, .302):
+        m.box(-2.357, y, .302, .139, .021, .095, 'trim', .006)
+    m.area(skin, 'light_rear', x=(-2.417, -2.274), y=(.616, .761), z=(.441, .467))
+
+    for x in (-1.107, -.17, .968):
+        m.area(skin, 'trim', x=(x, x+.013), y=(.72, 1.2), z=(.265, .89), depth=.006)
+    for s in (-1, 1):
+        m.box(.756, s*.95, 1.01, .168, .197, .099, 'paint', .033)
+        m.box(.737, s*.815, .97, .083, .175, .062, 'trim')
+        m.seat(.151, s*.37, .604)
+        m.seat(-.737, s*.37, .608)
+        for x in (-.938, -.023):
+            m.box(x, s*.911, .813, .169, .04, .024, 'rim', .006)
+        m.box(.677, s*.951, 1.011, .017, .149, .063, 'glass')
+        m.box(-2.404, s*.497, .373, .067, .199, .074, 'rim', .019)
+        m.box(-2.435, s*.497, .373, .023, .163, .046, 'trim', .01)
+        m.box(.017, s*.894, .221, 1.939, .061, .052, 'trim', .014)
+
+    for axle, x in (('F', front), ('R', rear)):
+        for name, s in (('L', 1), ('R', -1)):
+            m.wheel('wheel_' + axle + name, x, s*track, r, tread)
+

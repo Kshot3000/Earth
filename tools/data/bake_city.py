@@ -184,6 +184,7 @@ def main():
             if m2 < 62: kind = 'garage'
             elif 'industrial' in z and m2 > 300: kind = 'industrial'
             elif 'farm' in z and m2 > 260: kind = 'barn'
+            elif not z and m2 > 260 and not shop[i] and len(btree.query(c.buffer(150 / mpu))) < 10: kind = 'barn'  # a big building in open country
             elif m2 < 340 and 'commercial' not in z and len(shop[i]) < 2: kind = 'house'
             elif m2 > 4500: kind = 'industrial' if not shop[i] else 'retail'
             elif shop[i] or 'commercial' in z: kind = 'retail'

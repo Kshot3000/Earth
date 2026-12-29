@@ -4,7 +4,7 @@
 
 ```sh
 pip install pyarrow shapely
-python3 tools/data/bake_city.py --id us/wi/kenosha --name "Kenosha, Wisconsin" --bbox -87.96 42.53 -87.78 42.65 --spawn -87.8152 42.5836 --water-level 176.3 --lighthouse -87.81572 42.58944
+python3 tools/data/bake_city.py --id us/wi/kenosha --name "Kenosha, Wisconsin" --bbox -87.96 42.53 -87.737 42.65 --spawn -87.8152 42.5836 --water-level 176.3 --lighthouse -87.81572 42.58944
 ```
 
 Files are `public/data/<id>/14/<x>/<y>.json` (detail) and `/12/` (distance: areas only). Coordinates are integers from 0 to 16384 across the tile, y pointing south. Every shape is delta encoded: first point, then steps.
@@ -18,5 +18,7 @@ Files are `public/data/<id>/14/<x>/<y>.json` (detail) and `/12/` (distance: area
 | `o` | street objects: kind, x, y |
 | `p` | places: name, category, x, y |
 | `n` | street names |
+
+Racine was baked with `--id us/wi/racine --bbox -87.978 42.6503 -87.737 42.827 --spawn -87.7829 42.7261 --water-level 176.3`. Milwaukee: `--id us/wi/milwaukee --bbox -88.066 42.8277 -87.803 43.1971 --spawn -87.9100 43.0389 --water-level 176.3`. Neighbours must touch without a gap or an overlap; the map they make together may have any shape.
 
 Pages allows 1 GB for the whole site. Kenosha takes 7 MB, so bake cities one at a time and check the total.
