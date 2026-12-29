@@ -50,7 +50,7 @@ export function checkParts(parts) {
   if (!parts || typeof parts !== 'object') return out;
   for (const [name, info] of Object.entries(parts)) {
     const where = `parts.json ${name}`;
-    push(out, vec(info?.size, 3) && info.size.every((v) => v > 15 && v < 20_000), `${where}: size must be centimetres [across, along, up], each between 15 and 20000`);
+    push(out, vec(info?.size, 3) && info.size.every((v) => v > 5 && v < 20_000), `${where}: size must be centimetres [across, along, up], each between 5 and 20000`);
     push(out, info?.nodes && typeof info.nodes === 'object', `${where}: nodes are missing`);
     for (const [node, at] of Object.entries(info?.nodes || {})) push(out, vec(at, 3), `${where}: node ${node} must be [X, Y, Z] centimetres`);
   }

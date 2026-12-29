@@ -174,7 +174,7 @@ test('a street just over the border still paints its edge, lines and sidewalk he
 });
 
 test('the country beyond the map starts at the height of its edge and leaves the map itself open', () => {
-  const height = (x) => (x > S * 1.5 ? 174 : 200 + x / 1000), { land, water } = beyond([0, 0, 2 * S, S], height, 176.3, S);
+  const height = (x) => (x > S * 1.5 ? 174 : 200 + x / 1000), { land, water } = beyond([0, 0], [[0, 0], [1, 0]], height, 176.3, S);
   const at = (m, i) => [m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]];
   for (const m of [land, water]) for (let t = 0; t < m.idx.length; t += 3) {
     const [a, b, c] = [0, 1, 2].map((k) => at(m, m.idx[t + k])), x = (a[0] + b[0] + c[0]) / 3, z = (a[2] + b[2] + c[2]) / 3;
@@ -183,6 +183,17 @@ test('the country beyond the map starts at the height of its edge and leaves the
   }
   for (let i = 0; i < land.pos.length / 3; i++) { const [x, y, z] = at(land, i); if (x === 0 && z >= 0 && z <= S) assert.ok(Math.abs(y - 200) < 0.01); }
   for (let i = 0; i < water.pos.length / 3; i++) assert.ok(at(water, i)[0] > S, 'the lake reaches inland');
+});
+
+test('a map in the shape of an L is filled up by the land beyond, without a step at the border', () => {
+  const { land } = beyond([0, 0], [[0, 0], [0, 1], [1, 1]], (x, z) => 200 + x / 100 + z / 200, 176.3, S); let inCorner = 0;
+  for (let t = 0; t < land.idx.length; t += 3) {
+    const v = [0, 1, 2].map((k) => land.idx[t + k] * 3), x = v.reduce((a, i) => a + land.pos[i] / 3, 0), z = v.reduce((a, i) => a + land.pos[i + 2] / 3, 0);
+    assert.ok(x < 0 || z < 0 || x > 2 * S || z > 2 * S || (x > S && z < S), 'a triangle lies on the map');
+    if (x > S && x < 2 * S && z > 0 && z < S) inCorner++;
+  }
+  assert.equal(inCorner, 32 * 32 * 2);
+  for (let i = 0; i < land.pos.length; i += 3) { const [x, y, z] = land.pos.slice(i, i + 3); if ((Math.abs(x - S) < 0.01 && z >= 0 && z <= S) || (Math.abs(z - S) < 0.01 && x >= S && x <= 2 * S)) assert.ok(Math.abs(y - (200 + x / 100 + z / 200)) < 0.01, `${x} ${y} ${z}`); }
 });
 
 test('animals live where they would, the same ones on every export', () => {

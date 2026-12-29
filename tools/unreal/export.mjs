@@ -91,7 +91,7 @@ async function main() {
   const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : process.argv[i + 1]; };
   const out = path.resolve(arg('out', 'build/unreal')), R = arg('radius', '1'), PX = +arg('px', 4096), FAR = Math.min(PX, +arg('px-far', 4096));
   const read = (p) => JSON.parse(fs.readFileSync(path.join(root, p))), index = fs.readdirSync(path.join(root, 'public/data')).find((f) => f.endsWith('.json'));
-  // Several cities make one map; the first one gives the start point. Their tiles must fill a rectangle together, because the land beyond starts at its edge.
+  // Several cities make one map; the first one gives the start point. Together they may have any shape: the land beyond fills the gaps.
   const cities = arg('city', 'us/wi/kenosha').split(',').map((id) => read(`public/data/${index}`).cities.find((c) => c.id === id)), [city] = cities; if (cities.includes(undefined)) throw new Error('unknown city');
   const sizes = Object.fromEntries(read('public/models/manifest.json').models.filter((m) => m.kind === 'building').map((m) => [m.name, m.size]));
   const [lon, lat] = city.spawn, frame = new Frame(lon, lat), S = frame.S, [cx, cy] = lonLatToTile(lon, lat).map(Math.floor);
@@ -101,10 +101,10 @@ async function main() {
   fs.mkdirSync(out, { recursive: true }); const tiles = [], lake = [], pixels = {}, count = {}, grounds = {};
   const fileOf = (x, y) => cities.map((c) => path.join(root, `public/data/${c.id}/14/${x}/${y}.json`)).find((f) => fs.existsSync(f)), mapOf = (x, y) => { const f = fileOf(x, y); return f ? fromBaked(JSON.parse(fs.readFileSync(f)), S) : null; };
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const file = fileOf(x, y); if (!file) { if (cities.length > 1 && R === 'all') throw new Error(`${x}/${y} is in none of the cities: they leave a gap`); continue; }
+    const file = fileOf(x, y); if (!file) continue;
     const grid = await heights(14, x, y); if (!grid.some((v) => v)) throw new Error(`no heights for ${x}/${y}: is the network up?`);
     const build = (models, marks) => buildTile(fromBaked(JSON.parse(fs.readFileSync(file)), S), grid.slice(), S, x, y, { waterLevel: city.waterLevel, lat, models, marks }), t = build(sizes, true), id = `${x}_${y}`;
-    if (x === x0 || x === x1 || y === y0 || y === y1) grounds[id] = sampler(t.grid, S);
+    if (R !== 'all' || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([u, v]) => !fileOf(x + u, y + v))) grounds[id] = sampler(t.grid, S);
     const around = roadsAround((dx, dy) => mapOf(x + dx, y + dy), S); t.marks = borderMarks(around, t.marks, S);
     const [ox, oz] = frame.tileOrigin(x, y), meshes = meshesFromTile(t, S), data = placementFromTile(t, x, y, ox, oz, S);
     const map = mapOf(x, y), stand = sampler(t.grid, S), rocks = map.areas.filter((a) => a.kind === 'rock').map((a) => a.rings[0]);
@@ -134,9 +134,10 @@ async function main() {
   }
   if (!tiles.length) throw new Error('no baked tiles here');
   // One mesh for everything outside the map, however big the map is.
-  const [bx, bz] = frame.tileOrigin(x0, y0), nx = x1 - x0 + 1, ny = y1 - y0 + 1;
-  const edge = (x, z) => { const i = Math.min(nx - 1, Math.floor((x - bx) / S + 1e-6)), j = Math.min(ny - 1, Math.floor((z - bz) / S + 1e-6)); return grounds[`${x0 + i}_${y0 + j}`]?.(x - bx - i * S, z - bz - j * S) ?? null; };
-  const out60 = beyond([bx, bz, bx + nx * S, bz + ny * S], edge, city.waterLevel, S), sheet = (name, material, m) => ({ name, material, ...m, nor: normals(m.pos, m.idx) });
+  const [bx, bz] = frame.tileOrigin(x0, y0), cells = tiles.map((id) => id.split('_').map(Number)).map(([x, y]) => [x - x0, y - y0]);
+  // A place on a border lies on two tiles or more, and one of them can be missing.
+  const edge = (x, z) => { const u = (x - bx) / S, v = (z - bz) / S; for (const i of new Set([Math.floor(u + 1e-6), Math.floor(u - 1e-6)])) for (const j of new Set([Math.floor(v + 1e-6), Math.floor(v - 1e-6)])) { const g = grounds[`${x0 + i}_${y0 + j}`]; if (g) return g(x - bx - i * S, z - bz - j * S); } return null; };
+  const out60 = beyond([bx, bz], cells, edge, city.waterLevel, S), sheet = (name, material, m) => ({ name, material, ...m, nor: normals(m.pos, m.idx) });
   fs.writeFileSync(path.join(out, 'beyond.glb'), glb([sheet('land', 'M_Land', out60.land), ...(out60.water.idx.length ? [sheet('lake', 'M_Water', out60.water)] : [])])); count.beyond = (out60.land.idx.length + out60.water.idx.length) / 3;
   const parts = {}; for (const m of read('public/models/manifest.json').models) {
     if (!/vehicle|aircraft|person|animal/.test(m.kind)) continue;
