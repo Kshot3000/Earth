@@ -19,7 +19,7 @@ def build(m):
             bar(.06, s * (w / 2 - .04), 0, .14, .085, h, 'white')
             bar(.07, 0, s * h / 2, .17, w + .08, .1, 'concrete')
         if door:
-            bar(.06, w * .34, -.12, .09, .06, .2, 'trim')
+            bar(.06, w * .34, -.28, .09, .06, .2, 'trim')
         else:
             bar(.07, 0, .06, .06, w - .14, .055, 'white')
             bar(.066, 0, h / 4, .054, .04, h / 2, 'white')
@@ -28,7 +28,7 @@ def build(m):
     box(-1.32, 0, 4.77, 12, 7.22, 7.66, 'brick')
     box(5.4, -1.8, .49, 1.46, 3.24, .98, 'concrete')
     box(5.38, -1.8, 4.66, 1.44, 3.18, 7.4, 'brick')
-    box(5.39, 1.78, .48, 1.46, 3.43, .96, 'brick')
+    box(5.39, 1.65, .47, 1.46, 3.69, .94, 'concrete')
     for i in range(5):
         h = .18 * (i + 1)
         box(7.37 - .28 * i, 1.78, h / 2, .30, 1.86, h, 'concrete')
@@ -45,7 +45,7 @@ def build(m):
             window(-7.32, y, z, 1.25, 1.92, (-1, 0))
 
         # Deep porch decks share a stone course with the projecting bay.
-        box(5.44, 1.78, floor - .09, 1.57, 3.58, .18, 'concrete')
+        box(5.44, 1.715, floor - .09, 1.57, 3.71, .18, 'concrete')
         box(5.42, -1.8, floor - .1, 1.55, 3.36, .19, 'concrete')
         window(4.68, 1.78, floor + 1.28, 1.24, 2.52, door=True)
         for y in (.31, 3.25):
@@ -68,6 +68,8 @@ def build(m):
         box(-.59 + s * 6.67, 0, 9.4, .32, 6.84, .2, 'concrete')
     for z, depth in ((8.34, .28), (8.86, .43)):
         box(6.17, 0, z, depth, 7.6, .18, 'concrete')
+        for s in (-1, 1):
+            box(5.81, s * 3.68, z, .53, .2, .15, 'concrete')
     for i in range(-8, 9):
         box(6.18, .43 * i, 8.6, .31, .19, .36, 'wood')
 
@@ -77,12 +79,13 @@ def build(m):
         y = 1.78 + s * .84
         for x, base in ((7.37, .18), (6.25, .9)):
             box(x, y, base + .44, .07, .07, .92, 'trim')
-        m.rod((7.42, y, 1.04), (6.2, y, 1.825), .047, 'trim', seg=8)
+        m.rod((7.42, y, 1.04), (6.24, y, 1.78), .047, 'trim', seg=8)
 
     # Inset panels below the upper bay and shaded porch lights.
     for y in (-2.73, -1.8, -.87):
-        box(6.13, y, 5.1, .09, .75, .42, 'wood')
-        box(6.18, y, 5.1, .05, .56, .26, 'brick')
+        for s in (-1, 1):
+            box(6.13, y + s * .33, 5.1, .09, .09, .42, 'wood')
+            box(6.125, y, 5.1 + s * .17, .08, .6, .08, 'wood')
     for floor in (1.08, 4.72):
         box(4.76, 2.74, floor + 2, .19, .21, .36, 'white')
         for dz in (1.81, 2.19):
