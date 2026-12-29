@@ -1396,6 +1396,26 @@
         "wing_L",
         "wing_R"
       ]
+    },
+    {
+      "name": "pigeon",
+      "file": "pigeon.glb",
+      "kind": "animal",
+      "size": [
+        0.65,
+        0.29,
+        0.35
+      ],
+      "triangles": 1756,
+      "nodes": [
+        "body",
+        "folded",
+        "leg_L",
+        "leg_R",
+        "neck",
+        "wing_L",
+        "wing_R"
+      ]
     }
   ]
 }
