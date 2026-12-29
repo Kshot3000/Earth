@@ -85,12 +85,28 @@ def build(m):
         m.box(.054, s*.982, .266, 2.414, .183, .086, 'trim')
         for x in (-.659, .253):
             m.box(x, s*1.002, 1.123, .168, .041, .04, 'trim')
-        m.box(-2.932, s*.622, .533, .039, .554, .078, 'rim', .011)
+        m.box(-2.89, s*.622, .608, .095, .536, .034, 'rim', .007)
         m.box(1.136, s*1.018, 1.364, .026, .169, .121, 'glass')
-        m.box(-.891, s*.228, 1.571, .077, .027, .428, 'trim', 0)
+        m.box(-.933, s*.228, 1.571, .036, .027, .428, 'trim', 0, shift=.086)
         m.box(-2.748, s*.908, 1.303, .107, .123, .039, 'trim')
+
+    if not kit.LOD:
+        # Three-spoke wheel on an inclined column from the dashboard.
+        x, y, z = hub = (.967, .452, 1.184)
+        radius = .187
+        m.rod((x+.18, y, z-.065), hub, .034, 'trim')
+        m.ball(*hub, .085, .142, .118, 'trim', seg=10)
+        m.lathe([(-.016, radius-.012), (-.016, radius+.012), (0, radius+.018),
+                 (.016, radius+.012), (.016, radius-.012), (0, radius-.018),
+                 (-.016, radius-.012)], 'trim', hub, (-.94, 0, .342), 24, caps=False)
+        m.rod((x, y-radius, z), (x, y+radius, z), .015, 'rim', seg=8)
+        m.rod(hub, (x-.342*radius, y, z-.94*radius), .018, 'trim', seg=8)
+
+        outlet = (-2.685, -.62, .367)
+        m.lathe([(0, .044), (.21, .044), (.21, .036), (.164, .036)],
+                'rim', outlet, (-1, 0, 0), 16, caps=False)
+        m.lathe([(.16, .038), (.17, .038)], 'trim', outlet, (-1, 0, 0), 16)
 
     for axle, x in (('F', front), ('R', rear)):
         for name, s in (('L', 1), ('R', -1)):
             m.wheel('wheel_' + axle + name, x, s*track, r, tread)
-
