@@ -1746,6 +1746,146 @@
         "wing_L",
         "wing_R"
       ]
+    },
+    {
+      "name": "dog",
+      "file": "dog.glb",
+      "kind": "animal",
+      "size": [
+        0.28,
+        0.72,
+        0.96
+      ],
+      "triangles": 2688,
+      "nodes": [
+        "body",
+        "neck",
+        "shin_FL",
+        "shin_FR",
+        "shin_RL",
+        "shin_RR",
+        "tail",
+        "thigh_FL",
+        "thigh_FR",
+        "thigh_RL",
+        "thigh_RR"
+      ]
+    },
+    {
+      "name": "deer",
+      "file": "deer.glb",
+      "kind": "animal",
+      "size": [
+        0.5,
+        1.45,
+        1.59
+      ],
+      "triangles": 3024,
+      "nodes": [
+        "body",
+        "neck",
+        "shin_FL",
+        "shin_FR",
+        "shin_RL",
+        "shin_RR",
+        "tail",
+        "thigh_FL",
+        "thigh_FR",
+        "thigh_RL",
+        "thigh_RR"
+      ]
+    },
+    {
+      "name": "cow",
+      "file": "cow.glb",
+      "kind": "animal",
+      "size": [
+        0.75,
+        1.5,
+        2.44
+      ],
+      "triangles": 3468,
+      "nodes": [
+        "body",
+        "neck",
+        "shin_FL",
+        "shin_FR",
+        "shin_RL",
+        "shin_RR",
+        "tail",
+        "thigh_FL",
+        "thigh_FR",
+        "thigh_RL",
+        "thigh_RR"
+      ]
+    },
+    {
+      "name": "dog_small",
+      "file": "dog_small.glb",
+      "kind": "animal",
+      "size": [
+        0.2,
+        0.42,
+        0.56
+      ],
+      "triangles": 2466,
+      "nodes": [
+        "body",
+        "neck",
+        "shin_FL",
+        "shin_FR",
+        "shin_RL",
+        "shin_RR",
+        "tail",
+        "thigh_FL",
+        "thigh_FR",
+        "thigh_RL",
+        "thigh_RR"
+      ]
+    },
+    {
+      "name": "cat",
+      "file": "cat.glb",
+      "kind": "animal",
+      "size": [
+        0.16,
+        0.37,
+        0.67
+      ],
+      "triangles": 2088,
+      "nodes": [
+        "body",
+        "neck",
+        "tail",
+        "thigh_FL",
+        "thigh_FR",
+        "thigh_RL",
+        "thigh_RR"
+      ]
+    },
+    {
+      "name": "horse",
+      "file": "horse.glb",
+      "kind": "animal",
+      "size": [
+        0.6,
+        2.2,
+        2.43
+      ],
+      "triangles": 3394,
+      "nodes": [
+        "body",
+        "neck",
+        "shin_FL",
+        "shin_FR",
+        "shin_RL",
+        "shin_RR",
+        "tail",
+        "thigh_FL",
+        "thigh_FR",
+        "thigh_RL",
+        "thigh_RR"
+      ]
     }
   ]
 }
