@@ -45,6 +45,11 @@ test('a delivered house stands on a footprint of its size, facing the street', (
   const m = fitModel({ kind: 'house', ring: [0, 0, 8, 0, 8, 13, 0, 13], h: 0 }, () => 5, [0, 1], 1, { bungalow: [8, 6.2, 13] }); assert.equal(m.name, 'bungalow'); assert.ok(Math.abs(m.x - 4) < 1e-6 && Math.abs(m.z - 6.5) < 1e-6 && Math.abs(m.h) < 1e-6 && m.y === 5);
   assert.equal(fitModel({ kind: 'house', ring: [0, 0, 20, 0, 20, 13, 0, 13], h: 0 }, () => 5, [0, 1], 1, { bungalow: [8, 6.2, 13] }), null);
 });
+test('an L-shaped lot gets the L-shaped house, mirrored when the wing is on the left', () => {
+  const sizes = { house_l_ranch: [16, 5, 16], ranch_house: [16, 5, 16] }, fit = (ring) => fitModel({ kind: 'house', ring, h: 0 }, () => 5, [0, 1], 1, sizes);
+  const right = fit([0, 0, 16, 0, 16, 16, 9, 16, 9, 9, 0, 9]), left = fit([0, 0, 16, 0, 16, 9, 7, 9, 7, 16, 0, 16]);
+  assert.equal(right.name, 'house_l_ranch'); assert.equal(right.mirror, false); assert.equal(left.name, 'house_l_ranch'); assert.equal(left.mirror, true); assert.equal(fit([0, 0, 16, 0, 16, 16, 0, 16]).name, 'ranch_house');
+});
 test('height lookup matches grid corners', () => { const g = new Float32Array((N + 3) ** 2).map((_, i) => i % 97), H = sampler(g, 1280); assert.equal(H(10, 20), g[3 * (N + 3) + 2]); });
 
 test('buildings look the same wherever the player starts, and boats float at the docks', () => {

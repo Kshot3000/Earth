@@ -1,0 +1,185 @@
+// Made from the browser game's facade shader (src/render/materials.js) so that a building looks the same in both.
+// Space here: metres, x east, y up, z south.
+#pragma once
+
+#define EARTH_PARAMS Texture2DArray TA, SamplerState TASampler, Texture2DArray TB, SamplerState TBSampler, Texture2D TN, SamplerState TNSampler
+#define EARTH_ARGS TA, TASampler, TB, TBSampler, TN, TNSampler
+#define ASPHALT 0.
+#define CONCRETE 1.
+#define GRASS 2.
+#define BRICK 3.
+#define SHINGLE 4.
+#define PLASTER 5.
+#define SAND 6.
+#define BARK 7.
+
+static float3 vW, uCam;                                    // set by EARTH_START in every material
+static float uWet, uSnow, uNight, uLate, uWinter;
+
+#define EARTH_START \
+	vW = LWCToFloat(GetWorldPosition(Parameters)).xzy * .01; \
+	uCam = vW - (GetTranslatedWorldPosition(Parameters) - ResolvedView.TranslatedWorldCameraOrigin).xzy * .01; \
+	uWet = Wet; uSnow = Snow; uNight = Night; uLate = Late; uWinter = Winter;
+
+float mod(float x, float y) { return x - y * floor(x / y); }
+float2 mod(float2 x, float2 y) { return x - y * floor(x / y); }
+float h21(float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
+float3 toLin(float3 c) { return pow(max(c, 0.), 2.2); }
+float4 noiseAt(EARTH_PARAMS, float2 q) { return Texture2DSample(TN, TNSampler, q); }
+// photo detail: a colour to multiply by, averaging 1, and a surface tilt with the roughness in z
+float3 photoC(EARTH_PARAMS, float2 q, float l) { return pow(max(Texture2DArraySample(TA, TASampler, float3(q, l)).rgb * 2., 0.), 2.2); }
+float3 photoN(EARTH_PARAMS, float2 q, float l) { float3 t = Texture2DArraySample(TB, TBSampler, float3(q, l)).rgb; return float3(t.rg * 2. - 1., t.b); }
+float3 snowOn(float3 c, float up, float n) { float s = saturate(uSnow * 1.5) * smoothstep(.3, .6, up); return lerp(c, float3(.74, .78, .84), smoothstep(1. - s, 1.2 - s, n * .8 + .15)); }
+
+float bx(float2 p,float2 b,float w){float2 d=abs(p)-b;return 1.-smoothstep(-w,w,max(d.x,d.y));}
+// the room behind a window: walls, floor and back wall found from the eye ray
+float3 roomAt(float2 p,float2 size,float depth,float3 eye,float2 id,float shop){
+  float3 o=float3(p,0.), t=max(((step(0.,eye.xy)*size-o.xy)/eye.xy).xyy*float3(1.,1.,0.),0.); float tz=depth/max(.001,eye.z), tm=min(min(t.x,t.y),tz); float3 h=o+eye*tm; float r=h21(id), dk=lerp(1.,.35,h.z/depth), tiny=smoothstep(.05,.16,length(fwidth(h)));   // goods smaller than a pixel melt together
+  float3 wall=lerp(float3(.5,.45,.38),float3(.36,.4,.42),r)*(.75+.4*h21(id+3.)); float3 c=wall;
+  if(tm==t.y)c=eye.y>0.?float3(.6,.6,.6):float3(.2,.14,.09); else { float s=tm==tz?h.x:h.z; if(h.y<lerp(1.,2.1,shop)&&h21(float2(floor(s/lerp(1.1,.6,shop)),id.x+id.y))>.35){ float sh=smoothstep(.06,.0,abs(frac(h.y/.42)-.04)); float3 goods=lerp(float3(.2,.17,.14),float3(.62,.58,.52),h21(floor(float2(s/.17,h.y/.42))+id))*lerp(float3(1.,1.,1.),float3(.95,.6,.45),step(.75,h21(floor(float2(s/.17,h.y/.42))+id+5.))); c=lerp(float3(.16,.11,.08),lerp(goods,float3(.34,.29,.24),tiny),shop*lerp(1.-sh,.85,tiny)); } }
+  return c*dk;
+}
+void facade(EARTH_PARAMS, float2 vF, float4 vI, float3 vWN, inout float3 col,inout float rough,inout float metal,inout float3 emis,inout float3 bump){
+  float dist=distance(vW,uCam), k=floor(vI.x+.01), seed=floor(vI.y*512.+.5)/512., len=vI.z, fh=frac(vI.w)*100., floors=floor(vI.w); bool front=frac(vI.x)>.25;
+  float2 fw=fwidth(vF); float w=max(max(fw.x,fw.y)*.7,.004), fade=1.-smoothstep(.014,.055,w), fineB=1.-smoothstep(.007,.026,w); float4 n=noiseAt(EARTH_ARGS, vF*.11+seed*7.), ng=noiseAt(EARTH_ARGS, vW.xz*.05);
+  if(k>=20.){
+    if(k==20.){ col*=.75+.5*ng.g;  rough=.95; }
+    else if(k==21.){ float2 q=vF/8.*float2(1.,-1.); float3 pn=photoN(EARTH_ARGS, q,SHINGLE); col*=photoC(EARTH_ARGS, q,SHINGLE)*(.86+.28*ng.g); bump+=float3(0.,pn.y,0.)*.4*fineB;  rough=.93; }
+    else if(k==21.){ float r=vF.y/.15; float row=floor(r); bump.y-=.35*fineB*smoothstep(.8,1.,frac(r)); float tab=h21(float2(floor(vF.x/.32+row*.5),row)+seed); col*=lerp(1.,.76+.42*tab,fade)*(.84+.3*n.g); col*=1.-.35*fade*smoothstep(.82,1.,frac(r));  rough=.93; }
+    else if(k==22.){ col*=1.-.25*fade*smoothstep(.8,1.,abs(frac(vF.x/.4)*2.-1.)); rough=.5; metal=.5; }
+    else if(k==24.){ emis=col*(.3+uNight*9.); }
+    else { col*=.88+.2*n.g; rough=.7; }
+    return;
+  }
+  bool brick=col.r-col.b>.17&&k!=8.; float v=vF.y, u=vF.x; float3 base=toLin(col); 
+  // wall surface
+  if(brick){ float2 q=float2(u,-v)/4.; float3 pn=photoN(EARTH_ARGS, q,BRICK); base*=photoC(EARTH_ARGS, q,BRICK)*lerp(float3(1.,1.,1.),photoC(EARTH_ARGS, q*.37+.4,PLASTER),.5); bump+=(float3(vWN.z,0.,-vWN.x)*pn.x+float3(0.,pn.y,0.))*.8; }
+  else if(brick){ float2 b=float2(u/.22,v/.075); b.x+=.5*mod(floor(b.y),2.); float2 f=frac(b); float m=max(smoothstep(.9,.97,f.x),smoothstep(.82,.92,f.y)); base*=lerp(1.,.78+.44*h21(floor(b)),fineB); base=lerp(base,float3(.42,.39,.35),m*fineB*.7); bump.y+=fineB*.55*(smoothstep(.8,.95,f.y)-smoothstep(.14,.0,f.y)); bump+=fineB*.4*float3(vWN.z,0.,-vWN.x)*(smoothstep(.93,1.,f.x)-smoothstep(.06,0.,f.x)); }
+  else if(k<=2.&&k!=1.||k==1.){ float s=frac(v/.115); base*=1.-.42*fade*smoothstep(.86,.98,s); base*=1.+.05*(h21(float2(floor(v/.115),floor(u/3.6+h21(float2(floor(v/.115),seed))*3.)))-.5); bump.y-=.18*fineB*(1.-s); }
+  else if(k==5.){ base*=1.-.22*(1.-smoothstep(.03,.12,w))*smoothstep(.55,.95,abs(frac(u/.3)*2.-1.)); rough=.55; metal=.25; }
+  else if(k==8.){ base*=1.-.35*fade*smoothstep(.9,.98,frac(u/.2)); }
+  else { { float2 q=float2(u,-v)/2.7+seed; float3 pn=photoN(EARTH_ARGS, q,PLASTER); base*=photoC(EARTH_ARGS, q,PLASTER)*lerp(float3(1.,1.,1.),photoC(EARTH_ARGS, q*.31,CONCRETE),.5); bump+=(float3(vWN.z,0.,-vWN.x)*pn.x+float3(0.,pn.y,0.))*.5; } base*=1.-.14*fade*max(smoothstep(.97,.99,frac(u/1.6)),smoothstep(.96,.985,frac(v/.8))); }
+  base*=.8+.36*n.g; base*=.97+.06*noiseAt(EARTH_ARGS, float2(vF.x*.31,vF.y*.02)).b;
+  if(v<0.&&k<9.){ base=float3(.3,.29,.27)*(.75+.5*n.a)*photoC(EARTH_ARGS, float2(u,-v)/1.7,CONCRETE); col=base; rough=.95; return; }
+  if(k>=9.){col=base;return;}
+  float3 trim=(k==0.||k==1.||k==2.)&&!brick?float3(.72,.71,.68):float3(.5,.47,.42); float recess=0., glass=0., tr=0., door=0.; float2 cell=float2(0., 0.); float litP=.42; float3 doorC=toLin(float3(.25+.3*frac(seed*5.),.2+.15*frac(seed*9.),.18+.25*frac(seed*13.)));
+  if(floors<.5){ // gable end: one attic window
+    if(len>5.&&k<3.){ float2 p=float2(u-len*.5,v-1.); tr=bx(p,float2(.46,.62),w); glass=bx(p,float2(.36,.52),w); cell=float2(3.,9.); }
+  } else {
+    float bw=k==0.?2.8:k==2.?3.1:k==3.?3.4:k==5.?7.:k==6.?3.6:3., nb=max(1.,floor(len/bw)), cw=len/nb, ci=floor(u/cw), fu=(frac(u/cw)-.5)*cw, fi=clamp(floor(v/fh),0.,floors-1.), fv=v-fi*fh; cell=float2(ci,fi); float h=h21(cell+seed*91.);
+    float2 hs=float2(.5,.7); float mid=1.55; bool win=len>1.9;
+    if(k==0.){ hs=float2(h>.6?.78:.46,.68); mid=1.5; win=win&&h>.2; if(front&&fi==0.&&ci==floor(nb*.5)){ win=false; tr=bx(float2(fu,v-1.08),float2(.6,1.18),w); door=bx(float2(fu,v-1.03),float2(.47,1.03),w); } }
+    else if(k==1.){ win=false; if(front||len>5.&&seed>.8){ float gw=min(len*.42,2.4); tr=bx(float2(u-len*.5,v-1.1),float2(gw+.12,1.2),w); door=bx(float2(u-len*.5,v-1.08),float2(gw,1.08),w); doorC=float3(.62,.61,.58)*(1.-.25*fade*smoothstep(.9,.98,frac(v/.54))); } }
+    else if(k==2.){ hs=float2(.75,.72); mid=1.5; if(front&&fi==0.&&ci==floor(nb*.5)){ win=false; tr=bx(float2(fu,v-1.2),float2(1.15,1.25),w); glass=bx(float2(fu,v-1.1),float2(.95,1.1),w); } }
+    else if(k==3.){ hs=float2(.55,.95); mid=1.8; if(fi==0.){ win=false; if(front){ float pw=len/max(1.,floor(len/1.7)); glass=bx(float2((frac(u/pw)-.5)*pw,v-1.55),float2(pw*.5-.05,1.25),w)*step(.25,u)*step(u,len-.25); tr=step(v,2.95); litP=.72; float3 sg=lerp(float3(.16,.17,.18),float3(.62,.58,.5),step(.5,frac(seed*7.))); sg=lerp(sg,float3(.3,.12,.1),step(.8,frac(seed*3.))); float sb=bx(float2(u-len*.5,v-3.4),float2(len*.5-.12,.42),w); base=lerp(base,toLin(sg),sb); } } }
+    else if(k==4.||k==7.){ hs=float2(cw*.36,fh*.27); mid=fh*.52; if(front&&fi==0.&&ci==floor(nb*.5)){ win=false; tr=bx(float2(fu,v-1.4),float2(cw*.46,1.5),w); glass=bx(float2(fu,v-1.25),float2(cw*.4,1.25),w); } litP=.3; }
+    else if(k==5.){ hs=float2(1.1,.4); mid=floors*fh-1.3; win=win&&fi==0.; litP=.35; if(front&&h>.45){ door=bx(float2(fu,v-1.6),float2(1.6,1.6),w); doorC=float3(.45,.46,.46)*(1.-.25*fade*smoothstep(.85,.95,frac(v/.35))); } fv=v; }
+    else if(k==6.){ hs=float2(.42,fh*.28); mid=fh*.5; litP=.25; if(front&&ci==floor(nb*.5)){ win=false; tr=bx(float2(fu,v-1.4),float2(1.15,1.5),w); door=bx(float2(fu,v-1.25),float2(.95,1.25),w); doorC=float3(.12,.05,.03);} }
+    else if(k==8.){ win=win&&h>.6; hs=float2(.4,.4); if(front&&ci==floor(nb*.5)){ win=false; door=bx(float2(fu,v-1.6),float2(1.5,1.6),w); doorC=float3(.5,.48,.45);} }
+    if(win){ float2 p=float2(fu,fv-mid); if(k==6.&&p.y>hs.y-.42)p.y+=p.x*p.x*1.3; float t=k==0.||k==2.?.1:.06; tr=max(tr,bx(p,hs+t,w)); float g=bx(p,hs,w); recess=smoothstep(.16,.0,hs.y-p.y)*.7+smoothstep(.1,0.,hs.x-abs(p.x))*.35; g*=1.-bx(float2(p.x,p.y),float2(hs.x,.025),w)*step(k,2.5); g*=1.-bx(float2(mod(p.x+hs.x,hs.x)-hs.x*.5,0.),float2(.0,1.),.0); if(hs.x>.6)g*=1.-bx(p,float2(.03,hs.y),w); glass=max(glass,g);
+      if(k>=2.&&k!=5.&&k!=6.&&k<8.&&(brick||k>2.)){ float sill=bx(float2(fu,fv-mid+hs.y+.12),float2(hs.x+.14,.07),w), lin=bx(float2(fu,fv-mid-hs.y-.15),float2(hs.x+.12,.1),w)*step(.25,frac(seed*17.)); base=lerp(base,float3(.46,.43,.37),max(sill,lin)*(1.-tr)); base*=1.-.35*bx(float2(fu,fv-mid+hs.y+.23),float2(hs.x+.14,.04),max(w,.03)); bump.y+=sill*.5; } }
+  }
+  if(floors>.5&&k<=2.)base*=lerp(.62,1.,smoothstep(.0,.55,floors*fh-v)); // under the eaves
+  tr*=1.-glass; base*=lerp(.72,1.,smoothstep(0.,.7,v)); base*=1.-.1*smoothstep(.4,.9,noiseAt(EARTH_ARGS, float2(vF.x*.23,vF.y*.02)+seed).g)*smoothstep(3.5,0.,v); base=lerp(base,trim,clamp(tr,0.,1.)); base=lerp(base,doorC,door);
+  float r1=h21(cell+seed*37.), r2=h21(cell*1.7+seed*17.), lit=step(r1,litP*lerp(1.,.28,uLate))*uNight; float3 room=lerp(float3(1.,.62,.3),float3(.95,.86,.7),r2)*(.35+.9*r2);
+  float cur=k<3.?smoothstep(.25,.6,h21(cell*3.1+seed*7.)):.15; float3 pane=lerp(float3(.018,.022,.026),float3(.3,.29,.27),cur*.45);
+  if(glass>0.&&dist<90.&&floors>.5){ float3 V=normalize(vW-uCam), T=float3(vWN.z,0.,-vWN.x); float3 eye=float3(dot(V,T),V.y,max(.02,-dot(V,vWN))); float bw2=k==3.&&v<fh?len:len/max(1.,floor(len/3.)), shop=k==3.&&v<fh?1.:0.; float2 q=float2(mod(u,bw2),v-fh*clamp(floor(v/fh),0.,floors-1.)); float3 rm=roomAt(q,float2(bw2,fh),shop>.5?7.:4.,eye,float2(floor(u/bw2),floor(v/fh))+seed*31.,shop);
+    float day=1.-uNight; float3 seen=rm*lerp(.09,.16,shop)*day; float open=(1.-cur*.8)*(1.-smoothstep(60.,90.,dist)); pane=lerp(pane,seen,open*day); emis+=glass*lit*open*rm*room*lerp(.6,.3,shop); }
+  pane*=1.-min(.85,recess); base=lerp(base,pane,glass); rough=lerp(rough,.06,glass); metal=lerp(metal,.35,glass); emis+=glass*lit*room*(.8+.4*n.b)*(k==3.&&v<fh?lerp(.42,.16,1.)*.45:.4); bump*=1.-glass; col=base;
+}
+
+// ground: g is the painted map, k its kind (0 water, .5 natural, 1 paved)
+void ground(EARTH_PARAMS, float3 g, float k, inout float3 c, inout float rough, inout float3 bump)
+{
+	float dist = distance(vW, uCam); float2 w = vW.xz;
+	float4 n0 = noiseAt(EARTH_ARGS, w * .0031), n1 = noiseAt(EARTH_ARGS, w * .043), n2 = noiseAt(EARTH_ARGS, w * .61);
+	float paved = smoothstep(.62, .86, k), fine = 1. - smoothstep(12., 70., dist); c = toLin(g);
+	float green = saturate((g.g - max(g.r * .96, g.b)) * 9.), lum = dot(c, float3(.3, .6, .1));
+	float3 nat = lerp(c, float3(1.22, 1.05, .5) * lum * .92, uWinter * lerp(.3, .62, green));
+	nat *= .66 + .5 * n0.g + .34 * (n1.g - .5) + .22 * (n1.a - .5); nat = lerp(nat, nat * float3(1.16, 1., .76), smoothstep(.52, .75, n1.r) * .6); nat *= 1. + fine * (n2.b - .5) * .95;
+	float3 pav = c * (.84 + .2 * n0.r + .2 * n1.g); pav *= 1. + fine * (n2.a - .5) * .42;
+	float crack = smoothstep(.028, .0, abs(noiseAt(EARTH_ARGS, w * .019).g - .5)) * smoothstep(.45, .65, n0.b); pav *= 1. - .45 * crack * (1. - smoothstep(25., 90., dist));
+	float con = smoothstep(.42, .5, g.g), sandy = smoothstep(.12, .2, g.r - g.b) * smoothstep(.6, .7, g.r), nearby = 1. - smoothstep(180., 420., dist);
+	float2 w2 = float2(.8 * w.x - .6 * w.y, .6 * w.x + .8 * w.y);
+	float3 one = float3(1., 1., 1.);
+	float3 as = photoC(EARTH_ARGS, w / 4., ASPHALT) * lerp(one, photoC(EARTH_ARGS, w2 / 13., ASPHALT), .6), cc = photoC(EARTH_ARGS, w / 3., CONCRETE) * lerp(one, photoC(EARTH_ARGS, w2 / 9., CONCRETE), .7);
+	float3 gr = photoC(EARTH_ARGS, w / 2., GRASS) * lerp(one, photoC(EARTH_ARGS, w2 / 7.3, GRASS), .6), sa = photoC(EARTH_ARGS, w / 1.5, SAND) * photoC(EARTH_ARGS, w2 / 6., SAND);
+	pav *= lerp(one, lerp(as, cc, con), nearby); nat *= lerp(one, lerp(gr, sa, sandy), nearby);
+	float3 np = lerp(photoN(EARTH_ARGS, w / 4., ASPHALT), photoN(EARTH_ARGS, w / 3., CONCRETE), con), nn = lerp(photoN(EARTH_ARGS, w / 2., GRASS), photoN(EARTH_ARGS, w / 1.5, SAND), sandy);
+	float3 q = lerp(nn * float3(.8, .8, 1.), np * float3(.55, .55, 1.), paved) * (1. - smoothstep(30., 90., dist));
+	c = lerp(nat, pav, paved);
+	float puddle = uWet * paved * smoothstep(.5, .72, n1.r + .25 * (n0.g - .5)); c *= 1. - uWet * lerp(.22, .48, paved);
+	float sn = saturate(uSnow * lerp(1.35, .5, paved)); sn = smoothstep(1. - sn, 1.25 - sn, .28 + .82 * (n1.g * .6 + n1.b * .4)); c = lerp(c, float3(.72, .76, .82), sn);
+	rough = lerp(lerp(.97, .9, paved), lerp(.8, .32, paved), uWet); rough = lerp(rough, .05, puddle); rough = lerp(rough, .85, sn);
+	bump = (float3(n2.b - .5, 0., n2.a - .5) * fine * lerp(.25, .08, paved) + float3(q.x, 0., -q.y) * (1. - sn)) * (1. - puddle);
+}
+
+// The country beyond the map: fields of a quarter by half a mile along the compass, as the surveyors laid them out. Far off they melt into one colour.
+float3 fields(EARTH_PARAMS)
+{
+	float2 w = vW.xz, f = w / 804.67, id = floor(f); f = h21(id + 7.) > .5 ? float2(f.x * 2., f.y) : float2(f.x, f.y * 2.);
+	float r = h21(floor(f) + 3.), px = length(fwidth(w));
+	float3 field = r < .48 ? float3(.478, .424, .282) : r < .76 ? float3(.345, .43, .22) : r < .9 ? float3(.455, .455, .275) : float3(.275, .282, .173);
+	return lerp(field, float3(.412, .416, .25), smoothstep(150., 700., px));
+}
+
+void water(EARTH_PARAMS, float2 wind, float time, inout float3 c, inout float rough, inout float3 bump)
+{
+	float dist = distance(vW, uCam); float2 p = vW.xz, wd = wind * .05, r = float2(.8 * p.x - .6 * p.y, .6 * p.x + .8 * p.y), rr = float2(.8 * r.x - .6 * r.y, .6 * r.x + .8 * r.y);
+	float amp = .05 + min(.2, length(wind) * .012);
+	float4 a = lerp(noiseAt(EARTH_ARGS, p * .0137 + wd * time * .3), noiseAt(EARTH_ARGS, r * .0227 + wd * time * .35), .5), b = noiseAt(EARTH_ARGS, rr * .071 - wd * time * .5 + .3), d = noiseAt(EARTH_ARGS, p * .29 + wd.yx * time * 1.6);
+	float f1 = 1. - smoothstep(60., 1100., dist) * .93, f2 = 1. - smoothstep(20., 160., dist);
+	float2 nn = (a.gb - .5) * 1.1 * f1 + (b.gb - .5) * .9 * f1 + (d.ba - .5) * .6 * f2; bump = float3(nn.x, 0., nn.y) * amp * 5.;
+	rough = lerp(.3, .08, f1); c = lerp(float3(.014, .04, .05), float3(.02, .056, .063), a.r);
+	c = lerp(c, float3(.55, .55, .55), smoothstep(.74, .86, a.g * .5 + b.g * .5) * smoothstep(5., 14., length(wind)) * .6 * f1);
+}
+
+void bank(EARTH_PARAMS, inout float3 c)
+{
+	float4 n = noiseAt(EARTH_ARGS, float2(vW.x + vW.z, vW.y * 2.) * .21), n2 = noiseAt(EARTH_ARGS, (vW.xz + vW.y) * .9);
+	c = float3(.156, .145, .122) * (.45 + .7 * n.b + .4 * (n2.b - .5));
+}
+
+// The same model stands in many streets: a number per copy picks its paint. Kind: 0 as made, 1 brick, 2 boards, 3 car, 4 jacket, 5 trousers, 6 hair, 7 skin, 8 shoes.
+float3 painted(float3 c, float kind, float pick)
+{
+	static const float3 Bricks[5] = { float3(1, 1, 1), float3(.7, .62, .7), float3(.85, 1.45, 1.6), float3(1.35, 2.6, 2.9), float3(1.75, 4.1, 4.6) };
+	static const float3 Boards[8] = { float3(1.15, 1.15, 1.18), float3(1.15, 1.08, .9), float3(.8, .68, .52), float3(.55, .65, .52), float3(.42, .53, .66), float3(.6, .62, .65), float3(.4, .3, .24), float3(.5, .17, .13) };
+	static const float3 Cars[10] = { float3(.75, .76, .77), float3(.02, .02, .022), float3(.32, .33, .35), float3(.12, .125, .13), float3(.75, .75, .73), float3(.03, .07, .2), float3(.33, .02, .02), float3(.06, .1, .07), float3(.4, .35, .27), float3(.05, .16, .3) };
+	if (pick < 0.) return c;
+	if (kind == 1.) return c * Bricks[min(4, (int)(pick * 5.))];
+	if (kind == 2.) return c * Boards[min(7, (int)(pick * 8.))];
+	if (kind == 3.) return Cars[min(9, (int)(pick * 10.))];
+	// Each piece of a person mixes the number its own way, so a red coat does not always come with black hair.
+	static const float3 Coats[12] = { float3(.03, .07, .13), float3(.02, .02, .023), float3(.3, .03, .03), float3(.05, .11, .06), float3(.42, .33, .2), float3(.16, .17, .18), float3(.5, .5, .47), float3(.05, .2, .32), float3(.4, .2, .03), float3(.2, .04, .12), float3(.12, .07, .04), float3(.45, .36, .06) };
+	static const float3 Legs[6] = { float3(.035, .04, .055), float3(.05, .09, .18), float3(.02, .02, .022), float3(.28, .22, .14), float3(.13, .13, .13), float3(.08, .1, .06) };
+	static const float3 Hairs[6] = { float3(.06, .035, .02), float3(.012, .01, .009), float3(.17, .09, .035), float3(.42, .28, .12), float3(.3, .29, .28), float3(.2, .06, .02) };
+	static const float3 Skins[6] = { float3(.62, .36, .24), float3(.7, .44, .32), float3(.48, .26, .15), float3(.3, .15, .08), float3(.16, .075, .04), float3(.55, .33, .19) };
+	if (kind >= 4.)
+	{
+		if (pick == 0.) return c;   // the player keeps the clothes the model was made with
+		float r = frac(pick * (kind == 4. ? 37.1 : kind == 5. ? 91.7 : kind == 6. ? 53.3 : kind == 7. ? 17.9 : 71.3));
+		if (kind == 4.) return Coats[min(11, (int)(r * 12.))];
+		if (kind == 5.) return Legs[min(5, (int)(r * 6.))];
+		if (kind == 6.) return Hairs[min(5, (int)(r * 6.))];
+		if (kind == 7.) return Skins[min(5, (int)(r * 6.))];
+		return lerp(c, float3(.35, .34, .32), step(.6, r));
+	}
+	return c;
+}
+
+// Parts of delivered models. Layer: a photo layer, or -1 for none; size in metres.
+void model(EARTH_PARAMS, float3 n, float layer, float size, float window, inout float3 c, inout float rough, inout float metal, inout float3 emis, inout float3 bump)
+{
+	float4 n0 = noiseAt(EARTH_ARGS, vW.xz * .11 + vW.y * .07);
+	if (window > .5) { float q = h21(floor(vW.xz * .29) + floor(vW.y * .34) * 7.); emis += float3(1., .64, .34) * step(.58, q) * uNight * lerp(.55, .2, uLate); return; }
+	if (layer < -1.5) return;   // cars and people: nothing that is fixed to the world
+	c *= .78 + .42 * n0.g;
+	if (layer > -.5)
+	{
+		float2 q = (abs(n.y) > .8 ? vW.xz : abs(n.x) > abs(n.z) ? float2(vW.z, -vW.y) : float2(vW.x, -vW.y)) / size;
+		c *= photoC(EARTH_ARGS, q, layer); bump += float3(0., photoN(EARTH_ARGS, q, layer).y, 0.) * .6;
+	}
+	c = snowOn(c, n.y, n0.g);
+	if (n.y > .35) { c *= 1. - .25 * uWet; rough = lerp(rough, .45, uWet * .6); }
+}

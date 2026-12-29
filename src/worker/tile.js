@@ -85,7 +85,7 @@ export function buildTile(f, grid, S, tx, ty, opt) {
   const urban = f.buildings.length > 150;
 
   // --- flat ground drawing
-  const areas = new Paint(), pave = new Paint(); base(areas, S, opt.dry);
+  const areas = new Paint(), pave = new Paint(); if (opt.marks) pave.marks = new Paint(); base(areas, S, opt.dry);
   for (const a of f.areas) { areas.polygon(a.rings, GROUND[a.kind] || (a.kind === 'ocean' ? GROUND.water : GROUND.park)); if (a.kind === 'water' || a.kind === 'ocean') occ.poly(a.rings[0], 4); if (/parking|pier|runway|rock/.test(a.kind)) { occ.poly(a.rings[0], 2); if (a.kind === 'pier') a.pier = true; } }
   for (const b of f.buildings) occ.poly(b.ring, 1);
 
@@ -96,17 +96,17 @@ export function buildTile(f, grid, S, tx, ty, opt) {
     if (b.ring.length < 6) continue; const [x0, z0, x1, z1] = bounds(b.ring), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const ci = Math.min(3, Math.max(0, Math.floor((cx / S) * CELLS))), cj = Math.min(3, Math.max(0, Math.floor((cz / S) * CELLS)));
     // a footprint that fits a delivered model gets both: the model close up, the plain building from far away
-    const road = near(cx, cz, 75), seed = hash2(Math.round((cx * 2 * Q) / S) + tx * 7919, Math.round((cz * 2 * Q) / S) + ty * 104729), fit = fitModel(b, H, road, seed, opt.models, sideStreet), n0 = swap.n;
+    const road = near(cx, cz, 75), seed = hash2(Math.round((cx * 2 * Q) / S) + tx * 7919, Math.round((cz * 2 * Q) / S) + ty * 104729), fit = fitModel(b, H, b.kind === 'barn' ? longWay(b.ring) : road || near(cx, cz, 400), seed, opt.models, sideStreet), n0 = swap.n;
     const info = addBuilding(fit ? swap : cells[cj * CELLS + ci], b, H, road, seed, opt.models);
     if (fit) { for (let i = n0; i < swap.n; i++) swapAt.push(fit.x, fit.z); models.push(fit); } else if (info.model) { if (info.model.name === 'pier_light' && opt.waterLevel != null) info.model.y = Math.max(info.model.y, opt.waterLevel - 0.3); models.push(info.model); }
-    if (b.kind !== 'canopy') solids.push(info); if (fit) info.porch = null; info.road = road; if (info.door) yards.push(info);
+    if (b.kind !== 'canopy') solids.push(info); if (fit) info.porch = null; info.road = road; if (fit?.yard && info.door) garageWing(info, fit); if (info.door) yards.push(info);
   }
   const cars = [], signs = signsFor(solids, f.places, H);
   for (const s of [...solids]) if (s.porch) solids.push({ ring: s.porch, base: s.base, top: s.base + 3, wheels: true }); // cars bump into porches, people walk up to the door
   for (const y of yards) { // front walks, driveways and the car on them
     const d = y.door, rd = near(d.x, d.z, 45); if (!rd || y.kind === 'garage' && y.area > 200) continue; const [, , dist, half] = rd;
-    if (y.kind === 'house' && dist - half < 30) { const e = dist - half - 0.2; pave.quad(d.x + d.nz * 0.55, d.z - d.nx * 0.55, d.x - d.nz * 0.55, d.z + d.nx * 0.55, d.x + d.nx * e - d.nz * 0.55, d.z + d.nz * e + d.nx * 0.55, d.x + d.nx * e + d.nz * 0.55, d.z + d.nz * e - d.nx * 0.55, [160, 156, 148, 255]); }
-    const side = y.seed < 0.5 ? 1 : -1, isGarage = y.kind === 'garage', off = isGarage ? 0 : side * (d.l / 2 + 2), dx = -d.nz * off, dz = d.nx * off, w = isGarage ? Math.min(2.9, d.l / 2) : 1.5, back = isGarage ? 0 : -7;
+    if (y.path) for (const q of y.path) pave.quad(...q, [160, 156, 148, 255]); else if (y.kind === 'house' && dist - half < 30) { const e = dist - half - 0.2; pave.quad(d.x + d.nz * 0.55, d.z - d.nx * 0.55, d.x - d.nz * 0.55, d.z + d.nx * 0.55, d.x + d.nx * e - d.nz * 0.55, d.z + d.nz * e + d.nx * 0.55, d.x + d.nx * e + d.nz * 0.55, d.z + d.nz * e - d.nx * 0.55, [160, 156, 148, 255]); }
+    const side = y.seed < 0.5 ? 1 : -1, isGarage = y.kind === 'garage' || !!y.path, off = isGarage ? 0 : side * (d.l / 2 + 2), dx = -d.nz * off, dz = d.nx * off, w = isGarage ? Math.min(2.9, d.l / 2) : 1.5, back = isGarage ? 0 : -7;
     if ((isGarage || y.kind === 'house') && dist - half < 40) {
       const X = (a, o) => d.x + dx - d.nz * o + d.nx * a, Z = (a, o) => d.z + dz + d.nx * o + d.nz * a, e = dist - half + 0.3; let clear = dist - half > 5; for (let a = isGarage ? 2 : back; a < e - 1; a += 2) if (occ.at(X(a, 0), Z(a, 0)) & 5) clear = false;
       if (clear) { const c = y.seed * 7 % 1 < 0.6 ? [150, 147, 141, 255] : [86, 86, 88, 255]; pave.quad(X(back, -w), Z(back, -w), X(back, w), Z(back, w), X(e, w), Z(e, w), X(e, -w), Z(e, -w), c); for (let a = back; a < e; a += 1.5) occ.poly([X(a, -w), Z(a, -w), X(a, w), Z(a, w), X(a + 2, w), Z(a + 2, w), X(a + 2, -w), Z(a + 2, -w)], 2); if (R() < 0.5 && e > 6) { const a = Math.min(e - 5.5, 3); cars.push(X(a, 0), Z(a, 0), Math.atan2(d.nx, d.nz) + (R() < 0.8 ? 0 : Math.PI), R()); } }
@@ -140,7 +140,7 @@ export function buildTile(f, grid, S, tx, ty, opt) {
     if (!r.drive || r.level) continue; const w = r.width / 2, main = /^(trunk|primary|secondary|tertiary|motorway)/.test(r.cls), str = main || /residential|unclassified|living/.test(r.cls);
     if (str && urban) { const step = main ? 38 : 55; for (let s = step * 0.4, k = 0; s < r.len; s += step, k++) { const p = pointAt(r.pts, s), side = k % 2 ? 1 : -1, o = side * (w + 0.9), x = p[0] - p[3] * o, z = p[1] + p[2] * o; if (occ.at(x, z) & 5) continue; lamps.push(x, H(x, z), z, Math.atan2(p[3] * side, -p[2] * side), main ? 1 : 0); } }
     if (r.walk && !(main && opt.lat && R() < 0.3)) for (const side of [-1, 1]) for (let s = 7 + R() * 9; s < r.len - 9; s += 9 + R() * 12) { if (R() < 0.35) continue; const p = pointAt(r.pts, s), o = side * (w + 1.15), x = p[0] - p[3] * o, z = p[1] + p[2] * o; if (occ.at(x, z) & 5 || occ.at(x + 1.5, z) & 1) continue; treeAt(x, z, R() < 0.6 ? TREE.broad : TREE.tall, 0.65 + R() * 0.55); }
-    if (/^residential|tertiary/.test(r.cls) && urban && r.len > 40) for (const side of r.oneway ? [1] : [-1, 1]) for (let s = r.back[0] + 14; s < r.len - r.back[1] - 14; s += 6.4) if (R() < (r.cls === 'tertiary' ? 0.1 : 0.17)) { const p = pointAt(r.pts, s), o = side * (w - 1.05); cars.push(p[0] - p[3] * o, p[1] + p[2] * o, Math.atan2(p[2] * side, p[3] * side), R()); }
+    if (/^residential|tertiary/.test(r.cls) && urban && r.len > 40) for (const side of r.oneway ? [1] : [-1, 1]) for (let s = r.back[0] + 14; s < r.len - r.back[1] - 14; s += 6.4) if (R() < (r.cls === 'tertiary' ? 0.1 : 0.17)) { const p = pointAt(r.pts, s), o = side * (w - 0.95); cars.push(p[0] - p[3] * o, p[1] + p[2] * o, Math.atan2(p[2] * side, p[3] * side), R()); }
     if (r.cls === 'parking_aisle') for (const side of [-1, 1]) for (let s = 4.35; s < r.len - 4; s += 2.7) if (R() < 0.36) { const p = pointAt(r.pts, s), o = side * (w + 2.6), x = p[0] - p[3] * o, z = p[1] + p[2] * o; if (occ.at(x, z) & 5) continue; cars.push(x, z, Math.atan2(-p[3] * side, p[2] * side) + (R() < 0.7 ? 0 : Math.PI), R()); }
   }
   for (let i = 0; i < f.trees.length; i += 2) treeAt(f.trees[i], f.trees[i + 1], kindOf(), 0.8 + R() * 0.6);
@@ -156,6 +156,10 @@ export function buildTile(f, grid, S, tx, ty, opt) {
       else if (e.r.width < major || (n.deg > 3 && major < 9 && urban)) { const x = n.x - hx * (n.half + 2) + rx * (w + 0.8), z = n.z - hz * (n.half + 2) + rz * (w + 0.8); stops.push(x, H(x, z), z, Math.atan2(hx, hz)); e.stop = true; }
     }
   }
+  // Things measured from their own street can land in the mouth of another one. Trees and lamps there go, signs and signals step back to the curb.
+  const inRoad = (x, z) => { const q = near(x, z, 14); return q && q[3] + 0.5 > q[2] ? q : null; };
+  for (const [list, n] of [[trees, 5], [lamps, 5]]) { const keep = []; for (let i = 0; i < list.length; i += n) if (!inRoad(list[i], list[i + 2])) for (let k = 0; k < n; k++) keep.push(list[i + k]); list.length = 0; for (const v of keep) list.push(v); }
+  for (const [list, n] of [[stops, 4], [signals, 7]]) for (let i = 0; i < list.length; i += n) { const q = inRoad(list[i], list[i + 2]); if (!q) continue; const by = q[3] + 0.6 - q[2]; list[i] -= q[0] * by; list[i + 2] -= q[1] * by; list[i + 1] = H(list[i], list[i + 2]); }
   const carOut = []; for (let i = 0; i < cars.length; i += 4) carOut.push(cars[i], H(cars[i], cars[i + 1]), cars[i + 1], cars[i + 2], cars[i + 3]);
 
   const edges = f.roads.filter((r) => r.drive && !/driveway|parking/.test(r.cls)).map((r) => ({
@@ -164,7 +168,7 @@ export function buildTile(f, grid, S, tx, ty, opt) {
     ctl: r.ends.map((n, e) => (n.deg < 3 ? 0 : n.signal ? 1 : n.roads.find((q) => q.r === r && q.end === e)?.stop ? 2 : 0)), ids: r.ends.map((n) => hash2(n.edge[0] + tx * Q, n.edge[1] + ty * Q) % 1000),
   }));
   return {
-    terrain: terrainMesh(grid, S), grid, water: waterMesh(waters, H, S), areas: areas.done(), pave: pave.done(),
+    terrain: terrainMesh(grid, S), grid, water: waterMesh(waters, H, S), areas: areas.done(), pave: pave.done(), marks: pave.marks?.done(),
     buildings: cells.map((c) => c.done()), swap: { ...swap.done(), at: new Float32Array(swapAt) }, models, decks: decks.done(), deckList,
     solids: solids.map((s) => ({ ring: s.ring, base: s.base, top: s.top, kind: s.kind })),
     trees: new Float32Array(trees), lamps: new Float32Array(lamps), signals: new Float32Array(signals), stops: new Float32Array(stops), cars: new Float32Array(carOut), misc,
@@ -189,6 +193,13 @@ function markSignals(f, nodes) {
 }
 
 /** Nearest road lookup: (x, z, reach) -> [dirx, dirz, distance, half width, name]. */
+/** An L-shaped house has its garage in the front wing: the driveway starts there, and a short walk joins it to the front door. */
+function garageWing(info, fit) {
+  const nx = Math.sin(fit.h), nz = Math.cos(fit.h), at = (x, z) => { const a = x * fit.s[0] * (fit.mirror ? -1 : 1), d = z * fit.s[2]; return [fit.x + a * nz + d * nx, fit.z - a * nx + d * nz]; };
+  const [side, front, wall] = fit.yard, [x, z] = at(side, front), strip = (x0, z0, x1, z1) => [...at(x0, z0), ...at(x1, z0), ...at(x1, z1), ...at(x0, z1)];
+  info.door = { x, z, nx, nz, l: 6 * fit.s[0] }; info.path = [strip(-0.7, wall, 0.5, front + 2), strip(0.5, front + 0.8, side - 1.9, front + 2)];
+}
+
 /** Pump islands under the canopies of gas stations, across the canopy so cars drive through between them. */
 function fuelPumps(f, H, misc, solids) {
   const fuel = f.places.filter((p) => /gas station|fuel/.test(p.cat));
@@ -222,6 +233,8 @@ function moorBoats(f, waters, occ, misc, seed) {
   }
 }
 
+/** Farm buildings turn their gable end along their length, whatever the street does. */
+function longWay(p) { let best = [0, 1], l = 0; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const dx = p[i] - p[j], dz = p[i + 1] - p[j + 1], d = Math.hypot(dx, dz); if (d > l) { l = d; best = [dx / d, dz / d]; } } return best; }
 function roadFinder(roads, S) {
   const C = 40, M = Math.ceil(S / C) + 2, g = new Map();
   for (const r of roads) for (let i = 2; i < r.pts.length; i += 2) { const s = [r.pts[i - 2], r.pts[i - 1], r.pts[i], r.pts[i + 1], r], L = Math.hypot(s[2] - s[0], s[3] - s[1]), m = Math.ceil(L / 20); let last = -1; for (let q = 0; q <= m; q++) { const k = Math.floor((s[0] + ((s[2] - s[0]) * q) / m) / C) * M + Math.floor((s[1] + ((s[3] - s[1]) * q) / m) / C); if (k !== last) (g.get(k) || g.set(k, []).get(k)).push(s); last = k; } }
