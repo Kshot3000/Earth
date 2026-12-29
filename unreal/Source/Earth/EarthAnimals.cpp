@@ -47,7 +47,7 @@ void AEarthAnimals::BeginPlay()
 	Super::BeginPlay();
 	FString Which;
 	bAll = FParse::Value(FCommandLine::Get(), TEXT("EarthAnimals="), Which) && Which == TEXT("all");
-	bCalm = AEarthShots::Wanted() || AEarthTour::Wanted();
+	bCalm = (AEarthShots::Wanted() || AEarthTour::Wanted()) && !FParse::Param(FCommandLine::Get(), TEXT("EarthScare"));   // -EarthScare: they flee from the camera too
 	FString Names;
 	for (const FEarthAnimalKind& K : AnimalKinds)
 	{
