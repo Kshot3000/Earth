@@ -48,7 +48,7 @@ def build(m):
 
     m.area(skin, 'trim', x=(1.931, 2.2), y=(-.546, .546), z=(.261, .527), depth=.013)
     m.area(skin, 'light_front', x=(1.768, 2.2), y=(.507, .893), z=(.537, .676))
-    m.box(.849, 0, .768, .381, 1.421, .151, 'trim', .034)
+    m.box(.849, 0, .757, .381, 1.378, .151, 'trim', .034)
     for z in (.331, .423):
         m.box(2.078, 0, z, .031, .931, .019, 'rim', 0)
     m.area(skin, 'trim', x=(1.86, 2.143), y=(.698, .869), z=(.311, .496))
@@ -78,13 +78,29 @@ def build(m):
         m.seat(-.688, s*.367, .637)
         m.box(-2.106, s*.5, .389, .019, .218, .038, 'light_rear')
         m.box(.512, s*.929, 1.008, .023, .139, .066, 'glass')
-        for x in (-.812, -.026):
-            m.box(x, s*.871, .828, .147, .04, .033, 'trim')
+        for x, y in ((-.812, .883), (-.026, .854)):
+            m.box(x, s*y, .828, .147, .035, .033, 'trim', .008)
         for x in (front, rear):
             m.arch(x, s*.886, r+.01, r+.055, .029, .079)
         m.box(-.008, s*.874, .209, 1.744, .043, .074, 'trim', .013)
 
+    if not kit.LOD:
+        # Three-spoke wheel on an inclined column from the dashboard.
+        x, y, z = hub = (.547, .369, .813)
+        radius = .168
+        m.rod((x+.18, y, z-.065), hub, .034, 'trim')
+        m.ball(*hub, .085, .142, .118, 'trim', seg=10)
+        m.lathe([(-.016, radius-.012), (-.016, radius+.012), (0, radius+.018),
+                 (.016, radius+.012), (.016, radius-.012), (0, radius-.018),
+                 (-.016, radius-.012)], 'trim', hub, (-.94, 0, .342), 24, caps=False)
+        m.rod((x, y-radius, z), (x, y+radius, z), .015, 'rim', seg=8)
+        m.rod(hub, (x-.342*radius, y, z-.94*radius), .018, 'trim', seg=8)
+
+        outlet = (-1.91, -.421, .273)
+        m.lathe([(0, .044), (.21, .044), (.21, .036), (.164, .036)],
+                'rim', outlet, (-1, 0, 0), 16, caps=False)
+        m.lathe([(.16, .038), (.17, .038)], 'trim', outlet, (-1, 0, 0), 16)
+
     for axle, x in (('F', front), ('R', rear)):
         for name, s in (('L', 1), ('R', -1)):
             m.wheel('wheel_' + axle + name, x, s*track, r, tread)
-
