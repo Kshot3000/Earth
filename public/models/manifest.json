@@ -1378,6 +1378,24 @@
         "wing_L",
         "wing_R"
       ]
+    },
+    {
+      "name": "mallard",
+      "file": "mallard.glb",
+      "kind": "animal",
+      "size": [
+        0.9,
+        0.29,
+        0.6
+      ],
+      "triangles": 1620,
+      "nodes": [
+        "body",
+        "folded",
+        "neck",
+        "wing_L",
+        "wing_R"
+      ]
     }
   ]
 }
