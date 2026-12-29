@@ -23,9 +23,15 @@ def build(m):
     for a, b in ((15.94, 16.62), (16.72, 17.35), (17.44, 18.25)):
         m.area(skin, 'glass', x=(a, b), y=(.075, 2), z=(4.76, 5.39))
 
-    m.wing([(-11.62, 0, 5.62, 6.82, .64), (-14.3, 0, 7.26, 4.11, .53),
-            (-17.41, 0, 12.29, 2.13, .19), (-17.73, 0, 12.5, 1.76, .13)],
-           'paint', up=(0, 1, 0))
+
+    # Centre the cambered section's lateral bounds at each station.
+    def fin(rows):
+        offset = .62 * (1 - .55) / 2
+        m.wing([(x, -offset * t, z, chord, t) for x, z, chord, t in rows],
+               'paint', up=(0, 1, 0))
+
+    fin([(-11.62, 5.62, 6.82, .64), (-14.3, 7.26, 4.11, .53),
+         (-17.41, 12.29, 2.13, .19), (-17.73, 12.5, 1.76, .13)])
 
     def gear(x, y, r, top):
         m.rod((x, y - .25, r), (x, y + .25, r), .16, "rim")
@@ -67,7 +73,7 @@ def build(m):
             def blade(r, offset):
                 return 4.49, y + r * math.cos(a + offset), 1.88 + r * math.sin(a + offset)
 
-            m.sheet([blade(.2, 0), blade(1.08, .22), blade(1.08, .34),
+            m.sheet([blade(.2, 0), blade(1.055, .22), blade(1.055, .34),
                      blade(.2, .25)], .035, 'rim')
         m.lathe([(1.68, 1.28), (1.82, 1.23), (1.84, 1.1),
                  (1.68, 1.08)], 'rim', center, axis, 32, caps=False)
@@ -83,5 +89,4 @@ def build(m):
         m.area(skin, 'glass', x=(x - .12, x + .12), y=(1.05, 3), z=(4.75, 5.05))
 
     m.lathe([(0, .145), (.16, .12)], 'trim', (-19.55, 0, 5.43), (-1, 0, 0))
-    m.wing([(3.18, 0, 6.32, .53, .064), (2.91, 0, 6.86, .16, .038)],
-           'paint', up=(0, 1, 0))
+    fin([(3.18, 6.32, .53, .064), (2.91, 6.86, .16, .038)])
