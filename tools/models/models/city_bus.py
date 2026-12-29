@@ -1,4 +1,5 @@
 """Low-floor transit bus with two curbside entrances."""
+import math
 import kit
 
 
@@ -38,8 +39,8 @@ def build(m):
         for s in (-1, 1):
             m.rod((5.81, s * 1.24, 2.66), (6.08, s * 1.312, 2.47), .027, 'trim')
             m.box(6.07, s * 1.312, 2.32, .1, .09, .37, 'trim', .028)
-            m.rod((6.013, s * .84, .92), (6.046, s * .24, 1.36), .017, 'trim')
-            m.rod((6.044, s * .12, 1.41), (6.044, s * .92, 1.12), .021, 'trim')
+            m.rod((6.013, s * .84, .92), (6.04, s * .24, 1.36), .017, 'trim')
+            m.rod((6.039, s * .12, 1.41), (6.039, s * .92, 1.12), .021, 'trim')
             m.box(6.02, s * .99, 2.72, .04, .1, .04, 'light_front', 0)
         m.box(6.025, 0, 1.72, .04, .05, 1.58, 'trim', 0)
         for i in range(7):
@@ -47,7 +48,21 @@ def build(m):
         for i in range(6):
             m.box(-2.93 + i * .23, 0, 3.195, .13, 1.5, .02, 'trim', 0)
         m.box(5.65, 0, .98, .68, 2.3, .17, 'trim')
+        m.box(5.03, .73, .565, .31, .29, .29, 'trim')
         m.seat(5.03, .73, .82)
+        # Tilt the wheel towards the driver, with the column seated in the dash.
+        hub = (5.32, 0.73, 1.245)
+        m.rod((5.45, 0.73, 1), hub, .042, 'trim')
+        m.ball(*hub, .125, .125, .09, 'trim', seg=10)
+        rim = []
+        for i in range(16):
+            a = i * math.pi / 8
+            rim.append((hub[0] + .18 * math.sin(a), hub[1] + .205 * math.cos(a),
+                        hub[2] + .098 * math.sin(a)))
+        for i, point in enumerate(rim):
+            m.rod(point, rim[i-1], .018, 'trim', seg=7)
+        for i in (0, 8, 12):
+            m.rod(hub, rim[i], .016, 'rim', seg=7)
         m.box(0, 0, .38, 11.94, 1.48, .12, 'trim', 0)
         for s in (-1, 1):
             for x in axles:
@@ -60,8 +75,7 @@ def build(m):
                 m.box(x, s * .82, (level + 1.56) / 2, .11, .72, 1.58 - level, 'trim', 0)
                 m.box(x + .19, s * .82, max(.83, level), .45, .72, .095, 'paint', 0)
         for x in (-1.56, .03, 4.23):
-            m.rod((x, -.69, .39), (x, -.69, 2.95), .026, 'rim', seg=8)
+            m.rod((x, -.69, .39), (x, -.69, 3.02), .026, 'rim', seg=8)
     for axle, x in zip('FR', axles):
         for side, s in zip('LR', (1, -1)):
             m.wheel('wheel_' + axle + side, x, s * track, radius, .31)
-
