@@ -25,13 +25,16 @@ def build(m):
     block(8.32, 0, .055, 1.28, 7.9, .11, 'concrete')
     for s in (-1, 1):
         block(8.3, s * 2.34, 1.64, .95, 3.1, 3.11, 'brick')
-        block(8.33, s * 2.35, .26, 1.22, 3.12, .34, 'concrete')
+        block(8.33, s * 2.35, .27, 1.2, 3.12, .36, 'concrete')
         sash(8.775, s * 2.18, 1.79, 2.55, 2.57, shop=True)
         block(8.79, s * 3.68, 3.97, .22, .4, 7.7, 'brick')
         for z in (.41, 3.19, 4.19, 7.44):
             block(8.83, s * 3.68, z, .28, .48, .18, 'cream_brick')
-    sash(7.84, 0, 1.64, 1.38, 2.93)
-    block(8.01, -.16, 1.18, .08, .05, .48, 'cream_brick')
+    sash(7.84, 0, 1.64, 1.38, 2.96)
+    # Recessed entrance with a pull mounted through the glazing.
+    for z in (.99, 1.37):
+        m.rod((7.885, -.16, z), (7.98, -.16, z), .014, 'trim')
+    m.rod((7.98, -.16, .94), (7.98, -.16, 1.42), .021, 'cream_brick')
 
     # Blank fascia between projecting courses.
     block(8.82, 0, 3.69, .1, 6.98, .86, 'trim')
