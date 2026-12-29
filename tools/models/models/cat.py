@@ -32,11 +32,12 @@ def build(m):
              (.318,0,.274,.028,.023)], [fur,stripe,bib],
          lambda x,y,z: 2 if z < .267 else int(z > .319 and abs(y) > .027), seg=10)
     m.ball(.319,0,.283,.017,.024,.013,eye,seg=7)
-    for s, side in [(1,'L'), (-1,'R')]:
+    for s in (1, -1):
         m.ball(.298,s*.034,.301,.021,.018,.021,eye,seg=7)
         m.limb([(.239,s*.035,.311,.032,.023), (.232,s*.041,.336,.02,.02),
                 (.219,s*.06,.374,.004,.003)], stripe, seg=7, smooth=0)
 
+    for s, side in [(1,'L'), (-1,'R')]:
         for end, hip, knee, foot in [('F',.174,.16,.18), ('R',-.066,-.036,-.09)]:
             front = end == 'F'
             y = s*.044
