@@ -35,6 +35,7 @@ These are estimates from the texture format, not measurements. Decided: 8192 for
 | 3 | All 80 tiles baked | Drive from the harbor to I-94 without a stop |
 | 4 | The far ring | From the plane the city goes on to the horizon |
 | 5 | Racine | The same with a second city, and memory stays flat. The map data is in `public/data/us/wi/racine` (121 tiles) and joins Kenosha without a gap: `export.mjs --city us/wi/kenosha,us/wi/racine --radius all` makes one map of 209 tiles |
+| 6 | Milwaukee | The same with 485 tiles. Add `,us/wi/milwaukee` to `--city` |
 
 ## Later
 

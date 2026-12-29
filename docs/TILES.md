@@ -19,6 +19,6 @@ Files are `public/data/<id>/14/<x>/<y>.json` (detail) and `/12/` (distance: area
 | `p` | places: name, category, x, y |
 | `n` | street names |
 
-Racine was baked with `--id us/wi/racine --bbox -87.978 42.6503 -87.737 42.827 --spawn -87.7829 42.7261 --water-level 176.3`. Keep the tile columns of a neighbour city the same, so that both together fill a rectangle in the Windows game.
+Racine was baked with `--id us/wi/racine --bbox -87.978 42.6503 -87.737 42.827 --spawn -87.7829 42.7261 --water-level 176.3`. Milwaukee: `--id us/wi/milwaukee --bbox -88.066 42.8277 -87.803 43.1971 --spawn -87.9100 43.0389 --water-level 176.3`. Neighbours must touch without a gap or an overlap; the map they make together may have any shape.
 
 Pages allows 1 GB for the whole site. Kenosha takes 7 MB, so bake cities one at a time and check the total.

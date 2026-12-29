@@ -4,7 +4,7 @@ import { Q, rng, hash2 } from '../geo.js';
 import { N, sampler } from './dem.js';
 import { Paint, GROUND, buildNodes, drawRoads, pointAt, miter, lineLength } from './ground.js';
 import { Mesh } from './mesh.js';
-import { addBuilding, fitModel, inside, ringArea } from './buildings.js';
+import { addBuilding, fitModel, foundation, inside, ringArea } from './buildings.js';
 
 const OCC = 900; // occupancy grid, about 2 m a cell
 export const TREE = { broad: 0, tall: 1, spruce: 2, pine: 3, palm: 4 };
@@ -98,7 +98,7 @@ export function buildTile(f, grid, S, tx, ty, opt) {
     // a footprint that fits a delivered model gets both: the model close up, the plain building from far away
     const road = near(cx, cz, 75), seed = hash2(Math.round((cx * 2 * Q) / S) + tx * 7919, Math.round((cz * 2 * Q) / S) + ty * 104729), fit = fitModel(b, H, b.kind === 'barn' ? longWay(b.ring) : road || near(cx, cz, 400), seed, opt.models, sideStreet), n0 = swap.n;
     const info = addBuilding(fit ? swap : cells[cj * CELLS + ci], b, H, road, seed, opt.models);
-    if (fit) { for (let i = n0; i < swap.n; i++) swapAt.push(fit.x, fit.z); models.push(fit); } else if (info.model) { if (info.model.name === 'pier_light' && opt.waterLevel != null) info.model.y = Math.max(info.model.y, opt.waterLevel - 0.3); models.push(info.model); }
+    if (fit) { for (let i = n0; i < swap.n; i++) swapAt.push(fit.x, fit.z); models.push(fit); foundation(cells[cj * CELLS + ci], b.ring, fit); } else if (info.model) { if (info.model.name === 'pier_light' && opt.waterLevel != null) info.model.y = Math.max(info.model.y, opt.waterLevel - 0.3); models.push(info.model); }
     if (b.kind !== 'canopy') solids.push(info); if (fit) info.porch = null; info.road = road; if (fit?.yard && info.door) garageWing(info, fit); if (info.door) yards.push(info);
   }
   const cars = [], signs = signsFor(solids, f.places, H);
