@@ -48,8 +48,8 @@ def build(m):
         for s in (-1, 1):
             m.rod((3.34, s * 1.12, 2.58), (3.57, s * 1.24, 2.32), .026, 'trim')
             m.box(3.57, s * 1.24, 2.17, .09, .11, .36, 'trim', .025)
-            m.rod((3.39, s * .9, 1.63), (3.42, s * .29, 1.91), .019, 'trim')
-            m.rod((3.42, s * .1, 1.97), (3.42, s * .88, 1.77), .018, 'trim')
+            m.rod((3.39, s * .9, 1.63), (3.417, s * .29, 1.91), .019, 'trim')
+            m.rod((3.417, s * .1, 1.97), (3.417, s * .88, 1.77), .018, 'trim')
         m.box(2.69, -1.2, .47, 1.13, .16, .09, 'trim', .01)
         for x, sign in ((3.4, 1), (-5.44, -1)):
             for s in (-1, 1):
@@ -58,6 +58,23 @@ def build(m):
                     m.lathe([(.03, .085), (.066, .08)], 'light_rear',
                             (x, s * y, 2.8), (sign, 0, 0), 12)
         m.box(-.93, 0, 1.075, 8.93, 2.31, .09, 'trim', 0)
+        m.box(2.61, .68, 1.24, .32, .31, .28, 'trim')
+        m.seat(2.61, .68, 1.51)
+        # Tilt the wheel towards the driver, with the column seated in the dash.
+        hub = (3.04, 0.68, 1.825)
+        m.rod((3.17, 0.68, 1.58), hub, .042, 'trim')
+        m.ball(*hub, .125, .125, .09, 'trim', seg=10)
+        rim = []
+        for i in range(16):
+            a = i * math.pi / 8
+            rim.append((hub[0] + .18 * math.sin(a), hub[1] + .205 * math.cos(a),
+                        hub[2] + .098 * math.sin(a)))
+        for i, point in enumerate(rim):
+            m.rod(point, rim[i-1], .018, 'trim', seg=7)
+        for i in (0, 8, 12):
+            m.rod(hub, rim[i], .016, 'rim', seg=7)
+        m.box(3.27, .64, 1.3, .2, .87, .39, 'trim', 0)
+        m.box(3.22, .64, 1.57, .34, .99, .19, 'trim')
         for s in (-1, 1):
             for i in range(10):
                 x = -5.13 + .735 * i
@@ -68,11 +85,10 @@ def build(m):
         m.box(-5.48, 0, .66, .09, .96, .09, 'trim', 0)
         for i in range(6):
             m.box(5.38, 0, .69 + .11 * i, .04, 1.06, .027, 'rim', 0)
-        m.box(1.76, 1.22, 1.4, .16, .08, .39, 'trim')
+        m.box(1.7, 1.22, 1.4, .12, .08, .31, 'trim')
         for r, y, mat in ((.335, 1.258, 'rim'), (.3, 1.278, 'light_rear')):
             m.sheet([(1.49 + r * math.cos(i * math.pi / 4), y, 1.4 + r * math.sin(i * math.pi / 4))
                      for i in range(8)], .026, mat)
     for axle, x in zip('FR', axles):
         for side, s in zip('LR', (1, -1)):
             m.wheel('wheel_' + axle + side, x, s * track, radius, .31)
-
