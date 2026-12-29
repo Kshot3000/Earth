@@ -71,21 +71,22 @@ def build(m):
     for x in (-1.189, -.216, .947):
         m.area(skin, 'trim', x=(x, x+.013), y=(.72, 1.2), z=(.334, 1.071), depth=.006)
     for s in (-1, 1):
-        m.box(.803, s*.984, 1.13, .182, .197, .118, 'trim', .035)
+        m.box(.803, s*.984, 1.13, .182, .197, .118, 'trim', .022)
         m.box(.813, s*.866, 1.086, .091, .18, .066, 'paint')
         m.seat(.175, s*.414, .703)
         m.seat(-.802, s*.407, .727)
         for x in (front, rear):
             m.arch(x, s*.961, r+.01, r+.055, .049, .091)
-        m.rod((-1.67, s*.601, 1.69), (.052, s*.601, 1.69), .042, 'trim')
+        # Keep the distant rails flush when the kit omits the feet.
+        rail_z = 1.69 if kit.LOD else 1.747
+        m.rod((-1.67, s*.601, rail_z), (.052, s*.601, rail_z), .031, 'trim')
         for x in (-1.028, .034):
             m.box(x, s*.95, .971, .163, .032, .031, 'rim', .007)
         m.box(-2.374, s*.691, .458, .023, .185, .041, 'light_rear')
         for x in (-1.608, -.042):
-            m.box(x, s*.601, 1.659, .143, .076, .092, 'trim')
+            m.box(x, s*.601, 1.696, .143, .076, .102, 'trim')
         m.box(-2.34, s*.395, .936, .043, .205, .025, 'rim', .006)
-        m.box(.721, s*.984, 1.13, .028, .151, .074, 'glass')
+        m.box(.718, s*.984, 1.13, .018, .144, .067, 'glass', .006)
     for axle, x in (('F', front), ('R', rear)):
         for name, s in (('L', 1), ('R', -1)):
             m.wheel('wheel_' + axle + name, x, s*track, r, tread)
-
