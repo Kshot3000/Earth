@@ -15,7 +15,7 @@ def build(m):
     # Upright boards, every 0.6 m, 2 cm proud of the walls.
     for s in (1, -1):
         for i in range(30):
-            box(-8.7 + 0.6 * i, s * 5.02, 2.7, 0.18, 0.04, 3.8, 'red')
+            box(-8.7 + 0.6 * i, s * 5.52, 2.7, 0.18, 0.04, 3.8, 'red')
         for i in range(18):
             box(s * 9.02, -5.1 + 0.6 * i, 2.7, 0.04, 0.18, 3.8, 'red')
 
