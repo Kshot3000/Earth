@@ -27,9 +27,9 @@ export class Sky {
       float cl(vec2 p){ vec2 m=uWind*uTime*.000012; return texture2D(uNoise,p*.21+m).r*.5+texture2D(uNoise,p*.63+m*1.6).r*.27+texture2D(uNoise,p*1.7+m*2.).g*.14+texture2D(uNoise,p*1.5+m*3.).b*.09; }
       void main(){ vec3 v=normalize(d); float y=max(v.y,0.), s=max(dot(v,uSun),0.);
         vec3 c=mix(uHor,uZen,1.-pow(1.-y,3.2)); c+=uSunC*(pow(s,6.)*.12+pow(s,60.)*.25)*(1.-uDark)*(1.-y*.5);
-        float night=smoothstep(.12,.0,uHor.b); if(night>0.){ vec3 q=floor(v*210.); float st=h(q); vec3 f=fract(v*210.)-.5; c+=night*step(.9965,st)*smoothstep(.28,.0,length(f))*(.25+.9*fract(st*917.))*smoothstep(0.,.25,v.y); }
+        float night=(1.-smoothstep(.0,.12,uHor.b)); if(night>0.){ vec3 q=floor(v*210.); float st=h(q); vec3 f=fract(v*210.)-.5; c+=night*step(.9965,st)*(1.-smoothstep(.0,.28,length(f)))*(.25+.9*fract(st*917.))*smoothstep(0.,.25,v.y); }
         c+=uSunC*uDisc*(1.-uDark)*smoothstep(.99992,.99997,s)*30.;
-        float md=dot(v,uMoon); if(md>.99985){ vec3 r=normalize(cross(uMoon,vec3(0.,1.,0.))), t=cross(r,uMoon); vec2 p=vec2(dot(v,r),dot(v,t))/.0168; float L=length(p); if(L<1.){ float x=p.x/sqrt(max(.001,1.-p.y*p.y)); float lit=uPhase<.5?smoothstep(-.06,.06,-x-cos(uPhase*6.2832)):smoothstep(-.06,.06,x-cos(uPhase*6.2832)); c+=uDisc*lit*vec3(1.,.96,.88)*(.55+.45*texture2D(uNoise,p*.13).r)*smoothstep(1.,.93,L)*.9; } } c+=vec3(.5,.55,.7)*pow(max(md,0.),900.)*.05*night;
+        float md=dot(v,uMoon); if(md>.99985){ vec3 r=normalize(cross(uMoon,vec3(0.,1.,0.))), t=cross(r,uMoon); vec2 p=vec2(dot(v,r),dot(v,t))/.0168; float L=length(p); if(L<1.){ float x=p.x/sqrt(max(.001,1.-p.y*p.y)); float lit=uPhase<.5?smoothstep(-.06,.06,-x-cos(uPhase*6.2832)):smoothstep(-.06,.06,x-cos(uPhase*6.2832)); c+=uDisc*lit*vec3(1.,.96,.88)*(.55+.45*texture2D(uNoise,p*.13).r)*(1.-smoothstep(.93,1.,L))*.9; } } c+=vec3(.5,.55,.7)*pow(max(md,0.),900.)*.05*night;
         if(v.y>.012){ vec2 p=v.xz/(v.y+.09)*.55; float n=cl(p), n2=cl(p+uSun.xz*.05); float cov=mix(.80,.22,uCloud); float a=smoothstep(cov,cov+.2,n); float lgt=clamp(.55+(n-n2)*5.,0.,1.); vec3 cc=mix(uShade,uCloudC,lgt*(1.-.55*smoothstep(cov+.12,cov+.42,n))); cc+=uSunC*pow(s,12.)*.3*(1.-uDark); a*=smoothstep(.012,.16,v.y); c=mix(c,cc,a*.94); }
         c=mix(c,uShade,uDark*.55*smoothstep(0.,.2,v.y)); c+=uGlow*vec3(.055,.036,.02)*pow(1.-y,5.);
         if(v.y<0.)c=mix(c,uHor*.6,min(1.,-v.y*6.)); c=mix(c,vec3(dot(c,vec3(.3,.55,.15)))*vec3(1.03,1.,.95),uFlat); gl_FragColor=vec4(c,1.); }`,
@@ -50,7 +50,7 @@ export class Sky {
     this.sun.color.fromArray(day ? sc : [0.55, 0.66, 1]); this.sun.intensity = day ? 1.3 * si * (1 - over * 0.93) * (1 - cl * 0.15) : Math.max(0, moon.el > 0 ? 0.16 * (1 - Math.abs(moon.phase - 0.5) * 1.8) * (1 - over * 0.8) : 0);
     this.scene.fog.color.setRGB(h[0], h[1], h[2]).addScalar(0).multiplyScalar(0.96); this.scene.fog.density = 1.9 / Math.max(120, Math.min(26000, wx.visibility)); this.ambient = amb; this.deg = deg;
     u.uDisc.value = 0; u.uFlat.value = 0.72; const rt = this.pmrem.fromScene(this.envScene, 0, 0.01, 10); this.env?.dispose(); this.env = rt; this.scene.environment = rt.texture; u.uDisc.value = 1; u.uFlat.value = 0;
-    this.scene.environmentIntensity = day || deg > -9 ? 1.02 : 1.5;
+    this.scene.environmentIntensity = day ? 1.02 : 1.02 + 0.48 * Math.max(0, Math.min(1, (-6 - deg) / 6));
     // eyes adapt: a dim night is still readable
     this.exposure = deg > 10 ? 0.92 : deg > -3 ? 0.92 + ((10 - deg) / 13) * 0.35 : 1.27 + Math.min(1, (-3 - deg) / 12) * 0.75; this.exposure *= 1 + over * (day ? 0.35 : 0);
   }
