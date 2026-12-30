@@ -8,7 +8,7 @@
 Writes public/data/<id>/14/<x>/<y>.json, public/data/<id>/12/... (coarse, for the distance)
 and refreshes public/data/index.json. The tile format is described in docs/TILES.md.
 """
-import argparse, collections, json, math, os, pathlib
+import argparse, collections, hashlib, json, math, os, pathlib
 import pyarrow.compute as pc, pyarrow.dataset as ds, pyarrow.fs as pafs, pyarrow.parquet as pq
 import shapely, shapely.geometry as sg, shapely.ops as so, shapely.strtree as st
 
@@ -26,7 +26,8 @@ def unmerc(x, y, z):
     return (x / n * 360 - 180, math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y / n)))))
 
 def load(kind, box, release, cache):
-    path = cache / f'{kind}.parquet'
+    key = hashlib.sha1(f'{release}|{box!r}'.encode()).hexdigest()[:12]
+    path = cache / f'{kind}-{key}.parquet'  # bbox/release changes must not reuse stale rows
     if not path.exists():
         cache.mkdir(parents=True, exist_ok=True)
         kw = {'proxy_options': os.environ['HTTPS_PROXY']} if os.environ.get('HTTPS_PROXY') else {}
