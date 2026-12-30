@@ -9,8 +9,8 @@ export class Hud {
   goodwill(v, n, why) { this.text('goodN', String(v)); if (why) this.note(`${why}. ${n > 0 ? '+' : ''}${n} Goodwill`); }
   job(t) { this.show('job', !!t); if (t) this.text('jobText', t); }
   prompt(t) { this.show('prompt', !!t); if (t) this.text('promptText', t); }
-  talk(name, text, opts) { this.g.input.pause(false); document.exitPointerLock?.(); $('talk').hidden = false; $('talkName').textContent = name; $('talkText').textContent = text; const o = $('talkOpts'); o.replaceChildren(...opts.map(([l, fn], i) => { const b = document.createElement('button'); b.textContent = l; b.dataset.n = i + 1; b.onclick = fn; return b; })); this.opts = opts; }
-  closeTalk() { $('talk').hidden = true; this.opts = null; }
+  talk(name, text, opts) { this.g.input.pause(false); document.exitPointerLock?.(); $('talk').hidden = false; $('talkName').textContent = name; $('talkText').textContent = text; const o = $('talkOpts'); o.replaceChildren(...opts.map(([l, fn], i) => { const b = document.createElement('button'); b.textContent = l; b.dataset.n = i + 1; b.onclick = fn; return b; })); this.opts = opts; $('talk').focus({ preventScroll: true }); }
+  closeTalk() { const t = $('talk'); if (t.contains(document.activeElement)) $('view').focus({ preventScroll: true }); t.hidden = true; this.opts = null; }
   digit(n) { this.opts?.[n - 1]?.[1](); }
   marker(t, cam, w, h) { const m = $('marker'); if (!t) { m.hidden = true; return; } const v = this.v ||= cam.position.clone(); v.set(t.x, (t.y ?? this.g.world.height(t.x, t.z)) + 3.2, t.z).project(cam); const d = Math.hypot(t.x - this.g.player.x, t.z - this.g.player.z); this.text('jobDist', distanceText(d, this.g.metric)); if (v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) { m.hidden = true; return; } m.hidden = false; m.firstElementChild.textContent = distanceText(d, this.g.metric); m.style.transform = `translate(-50%,-100%) translate(${(v.x * 0.5 + 0.5) * w}px,${(-v.y * 0.5 + 0.5) * h}px)`; }
   map(target) { // heading-up street map

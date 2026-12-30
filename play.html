@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>
   // a dropped connection while the game itself downloads: try again twice, then say so
   addEventListener('error', (e) => {
@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="/src/ui/game.css">
 </head>
 <body>
-<canvas id="view" aria-label="Game view"></canvas>
+<canvas id="view" tabindex="-1" role="img" aria-label="Game view"></canvas>
 <div id="load"><div class="blade" id="loadPlace">Finding the place</div><p id="loadStep">Reading the map</p><div class="bar"><i id="loadBar"></i></div><p class="tip" id="loadTip"></p></div>
 <div id="hud" hidden>
   <header>
@@ -27,13 +27,13 @@
   <div id="job" hidden><span id="jobText"></span><b id="jobDist"></b><button id="jobX" aria-label="Give up this errand">×</button></div>
   <div id="notes" aria-live="polite"></div>
   <div id="prompt" hidden><kbd id="promptKey">E</kbd><span id="promptText"></span></div>
-  <canvas id="mini" width="360" height="360" aria-label="Map"></canvas>
+  <canvas id="mini" width="360" height="360" role="img" aria-label="Map"></canvas>
   <div id="good"><b id="goodN">0</b><span>Goodwill</span></div>
   <div id="dash" hidden><b id="speed">0</b><span id="unit">mph</span><i id="extra"></i></div>
   <div id="marker" hidden><span></span></div>
   <div id="touch" hidden><div id="stick"><i></i></div><button id="tE">Use</button><button id="tJ">Jump</button><button id="tM">Menu</button></div>
 </div>
-<div id="talk" hidden role="dialog" aria-labelledby="talkName"><h2 id="talkName"></h2><p id="talkText"></p><div id="talkOpts"></div></div>
+<div id="talk" hidden tabindex="-1" role="dialog" aria-labelledby="talkName" aria-describedby="talkText"><h2 id="talkName"></h2><p id="talkText"></p><div id="talkOpts"></div></div>
 <dialog id="menu">
   <div class="cols">
     <section>
