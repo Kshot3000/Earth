@@ -20,7 +20,7 @@ export function groundMaterial(tileTex, S, far = false) {
       vec3 nat=mix(c,vec3(1.32,1.06,.62)*lum*1.05,uWinter*mix(.35,.8,green));
       nat*=.66+.5*n0.g+.34*(n1.g-.5)+.22*(n1.a-.5); nat=mix(nat,nat*vec3(1.16,1.,.76),smoothstep(.52,.75,n1.r)*.6); nat*=1.+fine*(n2.b-.5)*.95;
       vec3 pav=c*(.84+.2*n0.r+.2*n1.g); pav*=1.+fine*(n2.a-.5)*.42;
-      float crack=smoothstep(.028,.0,abs(texture2D(uNoise,vW.xz*.019).g-.5))*smoothstep(.45,.65,n0.b); pav*=1.-.45*crack*(1.-smoothstep(25.,90.,dist));
+      float crack=(1.-smoothstep(0.,.028,abs(texture2D(uNoise,vW.xz*.019).g-.5)))*smoothstep(.45,.65,n0.b); pav*=1.-.45*crack*(1.-smoothstep(25.,90.,dist));
       ${far ? '' : `if(uTexOn>.5&&dist<260.){ // photo grain, at two sizes so the repeat does not show
         float con=smoothstep(.42,.5,g.g), sandy=smoothstep(.12,.2,g.r-g.b)*smoothstep(.6,.7,g.r), near=1.-smoothstep(120.,260.,dist); vec2 w=vW.xz, w2=mat2(.8,.6,-.6,.8)*w;
         vec3 as=photoC(w/4.,ASPHALT)*mix(vec3(1.),photoC(w2/13.,ASPHALT),.6), cc=photoC(w/3.,CONCRETE)*mix(vec3(1.),photoC(w2/9.,CONCRETE),.7), gr=photoC(w/2.,GRASS)*mix(vec3(1.),photoC(w2/7.3,GRASS),.6), sa=photoC(w/1.5,SAND)*photoC(w2/6.,SAND);
@@ -45,7 +45,7 @@ float bx(vec2 p,vec2 b,float w){vec2 d=abs(p)-b;return 1.-smoothstep(-w,w,max(d.
 vec3 roomAt(vec2 p,vec2 size,float depth,vec3 eye,vec2 id,float shop){
   vec3 o=vec3(p,0.), t=max(((step(0.,eye.xy)*size-o.xy)/eye.xy).xyy*vec3(1.,1.,0.),0.); float tz=depth/max(.001,eye.z), tm=min(min(t.x,t.y),tz); vec3 h=o+eye*tm; float r=h21(id), dk=mix(1.,.35,h.z/depth);
   vec3 wall=mix(vec3(.5,.45,.38),vec3(.36,.4,.42),r)*(.75+.4*h21(id+3.)); vec3 c=wall;
-  if(tm==t.y)c=eye.y>0.?vec3(.6):vec3(.2,.14,.09); else { float s=tm==tz?h.x:h.z; if(h.y<mix(1.,2.1,shop)&&h21(vec2(floor(s/mix(1.1,.6,shop)),id.x+id.y))>.35){ float sh=smoothstep(.06,.0,abs(fract(h.y/.42)-.04)); c=mix(vec3(.16,.11,.08),mix(vec3(.2,.17,.14),vec3(.62,.58,.52),h21(floor(vec2(s/.17,h.y/.42))+id))*mix(vec3(1.),vec3(.95,.6,.45),step(.75,h21(floor(vec2(s/.17,h.y/.42))+id+5.))),shop*(1.-sh)); } }
+  if(tm==t.y)c=eye.y>0.?vec3(.6):vec3(.2,.14,.09); else { float s=tm==tz?h.x:h.z; if(h.y<mix(1.,2.1,shop)&&h21(vec2(floor(s/mix(1.1,.6,shop)),id.x+id.y))>.35){ float sh=1.-smoothstep(0.,.06,abs(fract(h.y/.42)-.04)); c=mix(vec3(.16,.11,.08),mix(vec3(.2,.17,.14),vec3(.62,.58,.52),h21(floor(vec2(s/.17,h.y/.42))+id))*mix(vec3(1.),vec3(.95,.6,.45),step(.75,h21(floor(vec2(s/.17,h.y/.42))+id+5.))),shop*(1.-sh)); } }
   return c*dk;
 }
 void facade(inout vec3 col,inout float rough,inout float metal,inout vec3 emis,inout vec3 bump){
@@ -63,7 +63,7 @@ void facade(inout vec3 col,inout float rough,inout float metal,inout vec3 emis,i
   bool brick=col.r-col.b>.17&&k!=8.; float v=vF.y, u=vF.x; vec3 base=toLin(col); 
   // wall surface
   if(brick&&uTexOn>.5){ vec2 q=vec2(u,-v)/4.; vec3 pn=photoN(q,BRICK); base*=photoC(q,BRICK)*mix(vec3(1.),photoC(q*.37+.4,PLASTER),.5); bump+=(vec3(vWN.z,0.,-vWN.x)*pn.x+vec3(0.,pn.y,0.))*.8; }
-  else if(brick){ vec2 b=vec2(u/.22,v/.075); b.x+=.5*mod(floor(b.y),2.); vec2 f=fract(b); float m=max(smoothstep(.9,.97,f.x),smoothstep(.82,.92,f.y)); base*=mix(1.,.78+.44*h21(floor(b)),fineB); base=mix(base,vec3(.42,.39,.35),m*fineB*.7); bump.y+=fineB*.55*(smoothstep(.8,.95,f.y)-smoothstep(.14,.0,f.y)); bump+=fineB*.4*vec3(vWN.z,0.,-vWN.x)*(smoothstep(.93,1.,f.x)-smoothstep(.06,0.,f.x)); }
+  else if(brick){ vec2 b=vec2(u/.22,v/.075); b.x+=.5*mod(floor(b.y),2.); vec2 f=fract(b); float m=max(smoothstep(.9,.97,f.x),smoothstep(.82,.92,f.y)); base*=mix(1.,.78+.44*h21(floor(b)),fineB); base=mix(base,vec3(.42,.39,.35),m*fineB*.7); bump.y+=fineB*.55*(smoothstep(.8,.95,f.y)-(1.-smoothstep(0.,.14,f.y))); bump+=fineB*.4*vec3(vWN.z,0.,-vWN.x)*(smoothstep(.93,1.,f.x)-(1.-smoothstep(0.,.06,f.x))); }
   else if(k<=2.&&k!=1.||k==1.){ float s=fract(v/.115); base*=1.-.42*fade*smoothstep(.86,.98,s); base*=1.+.05*(h21(vec2(floor(v/.115),floor(u/3.6+h21(vec2(floor(v/.115),seed))*3.)))-.5); bump.y-=.18*fineB*(1.-s); }
   else if(k==5.){ base*=1.-.22*(1.-smoothstep(.03,.12,w))*smoothstep(.55,.95,abs(fract(u/.3)*2.-1.)); rough=.55; metal=.25; }
   else if(k==8.){ base*=1.-.35*fade*smoothstep(.9,.98,fract(u/.2)); }
@@ -85,11 +85,11 @@ void facade(inout vec3 col,inout float rough,inout float metal,inout vec3 emis,i
     else if(k==5.){ hs=vec2(1.1,.4); mid=floors*fh-1.3; win=win&&fi==0.; litP=.35; if(front&&h>.45){ door=bx(vec2(fu,v-1.6),vec2(1.6,1.6),w); doorC=vec3(.45,.46,.46)*(1.-.25*fade*smoothstep(.85,.95,fract(v/.35))); } fv=v; }
     else if(k==6.){ hs=vec2(.42,fh*.28); mid=fh*.5; litP=.25; if(front&&ci==floor(nb*.5)){ win=false; tr=bx(vec2(fu,v-1.4),vec2(1.15,1.5),w); door=bx(vec2(fu,v-1.25),vec2(.95,1.25),w); doorC=vec3(.12,.05,.03);} }
     else if(k==8.){ win=win&&h>.6; hs=vec2(.4,.4); if(front&&ci==floor(nb*.5)){ win=false; door=bx(vec2(fu,v-1.6),vec2(1.5,1.6),w); doorC=vec3(.5,.48,.45);} }
-    if(win){ vec2 p=vec2(fu,fv-mid); if(k==6.&&p.y>hs.y-.42)p.y+=p.x*p.x*1.3; float t=k==0.||k==2.?.1:.06; tr=max(tr,bx(p,hs+t,w)); float g=bx(p,hs,w); recess=smoothstep(.16,.0,hs.y-p.y)*.7+smoothstep(.1,0.,hs.x-abs(p.x))*.35; g*=1.-bx(vec2(p.x,p.y),vec2(hs.x,.025),w)*step(k,2.5); g*=1.-bx(vec2(mod(p.x+hs.x,hs.x)-hs.x*.5,0.),vec2(.0,1.),.0); if(hs.x>.6)g*=1.-bx(p,vec2(.03,hs.y),w); glass=max(glass,g);
+    if(win){ vec2 p=vec2(fu,fv-mid); if(k==6.&&p.y>hs.y-.42)p.y+=p.x*p.x*1.3; float t=k==0.||k==2.?.1:.06; tr=max(tr,bx(p,hs+t,w)); float g=bx(p,hs,w); recess=(1.-smoothstep(0.,.16,hs.y-p.y))*.7+(1.-smoothstep(0.,.1,hs.x-abs(p.x)))*.35; g*=1.-bx(vec2(p.x,p.y),vec2(hs.x,.025),w)*step(k,2.5); g*=1.-bx(vec2(mod(p.x+hs.x,hs.x)-hs.x*.5,0.),vec2(.0,1.),w); if(hs.x>.6)g*=1.-bx(p,vec2(.03,hs.y),w); glass=max(glass,g);
       if(k>=2.&&k!=5.&&k!=6.&&k<8.&&(brick||k>2.)){ float sill=bx(vec2(fu,fv-mid+hs.y+.12),vec2(hs.x+.14,.07),w), lin=bx(vec2(fu,fv-mid-hs.y-.15),vec2(hs.x+.12,.1),w)*step(.25,fract(seed*17.)); base=mix(base,vec3(.46,.43,.37),max(sill,lin)*(1.-tr)); base*=1.-.35*bx(vec2(fu,fv-mid+hs.y+.23),vec2(hs.x+.14,.04),max(w,.03)); bump.y+=sill*.5; } }
   }
   if(floors>.5&&k<=2.)base*=mix(.62,1.,smoothstep(.0,.55,floors*fh-v)); // under the eaves
-  tr*=1.-glass; base*=mix(.72,1.,smoothstep(0.,.7,v)); base*=1.-.1*smoothstep(.4,.9,texture2D(uNoise,vec2(vF.x*.23,vF.y*.02)+seed).g)*smoothstep(3.5,0.,v); base=mix(base,trim,clamp(tr,0.,1.)); base=mix(base,doorC,door);
+  tr*=1.-glass; base*=mix(.72,1.,smoothstep(0.,.7,v)); base*=1.-.1*smoothstep(.4,.9,texture2D(uNoise,vec2(vF.x*.23,vF.y*.02)+seed).g)*(1.-smoothstep(0.,3.5,v)); base=mix(base,trim,clamp(tr,0.,1.)); base=mix(base,doorC,door);
   float r1=h21(cell+seed*37.), r2=h21(cell*1.7+seed*17.), lit=step(r1,litP*mix(1.,.28,uLate))*uNight; vec3 room=mix(vec3(1.,.62,.3),vec3(.95,.86,.7),r2)*(.35+.9*r2);
   float cur=k<3.?smoothstep(.25,.6,h21(cell*3.1+seed*7.)):.15; vec3 pane=mix(vec3(.018,.022,.026),vec3(.3,.29,.27),cur*.45);
   if(glass>0.&&dist<90.&&floors>.5){ vec3 V=normalize(vW-uCam), T=vec3(vWN.z,0.,-vWN.x); vec3 eye=vec3(dot(V,T),V.y,max(.02,-dot(V,vWN))); float bw2=k==3.&&v<fh?len:len/max(1.,floor(len/3.)), shop=k==3.&&v<fh?1.:0.; vec2 q=vec2(mod(u,bw2),v-fh*clamp(floor(v/fh),0.,floors-1.)); vec3 rm=roomAt(q,vec2(bw2,fh),shop>.5?7.:4.,eye,vec2(floor(u/bw2),floor(v/fh))+seed*31.,shop);
