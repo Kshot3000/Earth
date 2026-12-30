@@ -31,9 +31,9 @@ def build(m):
                            (u0 - .05, u0 + .05, z0, z1, .11),
                            (u1 - .05, u1 + .05, z0, z1, .11)], 'white')
         if face[0]:
-            box(at[0] + face[0] * .14, c - .32, z0 + .95, .07, .07, .07, 'trim')
+            box(at[0] + face[0] * .08, c - .32, z0 + .95, .07, .07, .07, 'trim')
         else:
-            box(c - .32, at[1] + face[1] * .14, z0 + .95, .07, .07, .07, 'trim')
+            box(c - .32, at[1] + face[1] * .08, z0 + .95, .07, .07, .07, 'trim')
 
     # Clapboard shadow lines in concrete, in bands clear of both window
     # bands (1.15-2.55 and 3.55-4.95). Split round the door on low rows.

@@ -32,7 +32,7 @@ def build(m):
         m.panes(at, face, [(u0 - .05, u1 + .05, z1 - .05, z1 + .05, .11),
                            (u0 - .05, u0 + .05, z0, z1, .11),
                            (u1 - .05, u1 + .05, z0, z1, .11)], 'white')
-        kx, ky = (at[0] + nx * .14, c - .32) if nx else (c - .32, at[1] + ny * .14)
+        kx, ky = (at[0] + nx * .08, c - .32) if nx else (c - .32, at[1] + ny * .08)
         box(kx, ky, z0 + .95, .07, .07, .07, 'trim')
 
     # Clapboard shadow lines split round every opening, so no line crosses

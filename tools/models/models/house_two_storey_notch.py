@@ -34,7 +34,7 @@ def build(m):
         m.panes(at, face, [(u0 - .05, u1 + .05, z1 - .05, z1 + .05, .11),
                            (u0 - .05, u0 + .05, z0, z1, .11),
                            (u1 - .05, u1 + .05, z0, z1, .11)], 'white')
-        kx, ky = (at[0] + nx * .14, c - .32) if nx else (c - .32, at[1] + ny * .14)
+        kx, ky = (at[0] + nx * .08, c - .32) if nx else (c - .32, at[1] + ny * .08)
         box(kx, ky, z0 + .95, .07, .07, .07, 'trim')
 
     # Sliding glass door at the back.
@@ -61,7 +61,7 @@ def build(m):
         m.panes(at, face, [(u0 - .05, u1 + .05, z1 - .05, z1 + .05, .11),
                            (u0 - .05, u0 + .05, z0, z1, .11),
                            (u1 - .05, u1 + .05, z0, z1, .11)], 'white')
-        kx, ky = (at[0] + face[0] * .14, c) if face[0] else (c, at[1] + face[1] * .14)
+        kx, ky = (at[0] + face[0] * .08, c) if face[0] else (c, at[1] + face[1] * .08)
         box(kx, ky, 1.35, .07, .18, .06, 'trim')
 
     # Clapboard shadow lines, split round the openings on each face.

@@ -32,8 +32,8 @@ def build(m):
         m.panes(at, face, [(u0 - .05, u1 + .05, z1 - .05, z1 + .05, .11),
                            (u0 - .05, u0 + .05, z0, z1, .11),
                            (u1 - .05, u1 + .05, z0, z1, .11)], 'white')
-        kx = at[0] + nx * .14
-        ky = at[1] + ny * .14
+        kx = at[0] + nx * .08
+        ky = at[1] + ny * .08
         if nx:
             ky = c - .32
         else:

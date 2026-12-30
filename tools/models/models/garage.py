@@ -20,7 +20,7 @@ def build(m):
             bar(.045, 0, .20, .02, w - .42, h * .24, 'siding')       # lower panel
             bar(.038, 0, h * .46, .02, w - .36, h * .42, 'trim')     # dark behind the glass
             bar(.05, 0, h * .46, .02, w - .36, h * .42, 'glass')     # upper window
-            bar(.09, -w / 2 + .2, h * .48, .06, .06, .06, 'trim')    # knob
+            bar(.065, -w / 2 + .2, h * .48, .06, .06, .06, 'trim')    # knob
         else:
             bar(.015, 0, 0, .04, w, h, 'trim')                       # dark backing
             bar(.05, 0, .07, .03, w - .16, h - .14, 'glass')         # glass, 5 cm back

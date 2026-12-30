@@ -20,7 +20,7 @@ def build(m):
             bar(.02, 0, 0, .06, w, h, 'wood')                       # leaf
             bar(.05, 0, h * .55, .03, w - .24, h * .32, 'glass')   # upper glass
             bar(.05, 0, .12, .03, w - .36, .35, 'trim')             # lower inset
-            bar(.09, -w / 2 + .22, h * .48, .06, .06, .06, 'trim')  # knob
+            bar(.075, -w / 2 + .22, h * .48, .06, .06, .06, 'trim')  # knob
         else:
             bar(.01, 0, 0, .04, w, h, 'trim')                       # dark backing
             bar(.045, 0, .06, .03, w - .16, h - .12, 'glass')
