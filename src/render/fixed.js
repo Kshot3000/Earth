@@ -11,7 +11,7 @@ function mirrored(geo) {
 export class Fixed {
   constructor(scene, fixed) {
     this.sets = {}; this.at = { x: 1e9, z: 1e9 }; this.dirty = true; this.M = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.s = new THREE.Vector3();
-    for (const [k, m] of Object.entries(fixed)) { if (m.kind !== 'building') continue; const max = m.landmark ? 4 : 160, add = (key, turn) => { this.sets[key] = { max, landmark: m.landmark, list: m.parts.map(({ name, geo, mat }) => { const o = new THREE.InstancedMesh(turn(geo), mat, max); o.count = 0; o.frustumCulled = false; o.castShadow = o.receiveShadow = true; scene.add(o); if (PAINTS[name] && !m.landmark) { o.userData.tint = PAINTS[name]; o.setColorAt(0, TINTS[0]); } return o; }) }; }; add(k, (g) => g); if (/_l_/.test(k)) add(k + '~', mirrored); }
+    for (const [k, m] of Object.entries(fixed)) { if (m.kind !== 'building') continue; const max = m.landmark ? 4 : 160, add = (key, turn) => { this.sets[key] = { max, landmark: m.landmark, list: m.parts.map(({ name, geo, mat }) => { const o = new THREE.InstancedMesh(turn(geo), mat, max); o.count = 0; o.frustumCulled = false; o.castShadow = o.receiveShadow = true; scene.add(o); if (PAINTS[name] && !m.landmark) { o.userData.tint = PAINTS[name]; o.setColorAt(0, TINTS[0]); } return o; }) }; }; add(k, (g) => g); if (/_l_|^house_(notch_back|step|two_storey_notch)$/.test(k)) add(k + '~', mirrored); } // every FITS entry with a wing can come back mirrored
   }
   update(p, tiles) {
     if (!this.dirty && Math.hypot(p.x - this.at.x, p.z - this.at.z) < 15) return; this.dirty = false; this.at = { x: p.x, z: p.z }; const n = {};
