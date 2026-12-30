@@ -5,20 +5,23 @@ export const Q = 16384; // integer steps across a tile in stored tiles
 const RAD = Math.PI / 180;
 const CIRC = 40075016.686;
 
+/** Longitude folded into [-180, 180), so crossing the antimeridian or a hand-typed ?lon=200 stays on the map. */
+export const wrapLon = (lon) => (((lon + 180) % 360) + 360) % 360 - 180;
+
 export function lonLatToTile(lon, lat, z = Z) {
   const n = 2 ** z;
-  return [((lon + 180) / 360) * n, ((1 - Math.asinh(Math.tan(lat * RAD)) / Math.PI) / 2) * n];
+  return [((wrapLon(lon) + 180) / 360) * n, ((1 - Math.asinh(Math.tan(lat * RAD)) / Math.PI) / 2) * n];
 }
 export function tileToLonLat(x, y, z = Z) {
   const n = 2 ** z;
-  return [(x / n) * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) / RAD];
+  return [wrapLon((x / n) * 360 - 180), Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) / RAD];
 }
 export const tileMetres = (lat, z = Z) => (CIRC * Math.cos(lat * RAD)) / 2 ** z;
 
 /** Local flat frame around one point: x east, z south, in metres. */
 export class Frame {
   constructor(lon, lat) {
-    this.lon = lon; this.lat = lat;
+    this.lon = wrapLon(lon); this.lat = lat;
     [this.ox, this.oy] = lonLatToTile(lon, lat);
     this.S = tileMetres(lat);
   }
@@ -60,4 +63,4 @@ export const hash2 = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul
 
 // Rough boxes of the big dry regions, used only where no imagery or land cover exists.
 const DRY = [[-18, 14, 60, 34], [44, 22, 75, 38], [-118, 30, -103, 41], [115, -32, 143, -19], [-72, -30, -67, -17], [85, 36, 112, 46], [12, -29, 24, -18]];
-export const isDry = (lon, lat) => DRY.some(([w, s, e, n]) => lon > w && lon < e && lat > s && lat < n);
+export const isDry = (lon, lat) => DRY.some(([w, s, e, n]) => wrapLon(lon) > w && wrapLon(lon) < e && lat > s && lat < n);
