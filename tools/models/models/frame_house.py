@@ -19,7 +19,7 @@ def build(m):
             bar(.015, 0, 0, .05, w, h, 'wood')                       # door leaf
             bar(.045, 0, .12, .02, w - .3, h * .36, 'trim')          # lower inset
             bar(.03, 0, h * .54, .04, w - .24, h * .34, 'glass')     # small upper window
-            bar(.09, -w / 2 + .2, h * .48, .06, .06, .06, 'trim')    # knob
+            bar(.065, -w / 2 + .2, h * .48, .06, .06, .06, 'trim')    # knob
         else:
             bar(.015, 0, 0, .04, w, h, 'trim')                       # dark backing
             bar(.05, 0, .07, .03, w - .16, h - .14, 'glass')         # glass, 5 cm back
