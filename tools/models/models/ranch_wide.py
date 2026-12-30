@@ -135,7 +135,7 @@ def build(m):
     for s in (-1, 1):
         box(5.05, 6.6 + s * 2.51, 1.195, .06, .12, 2.25, 'white')
     box(5.05, 6.6, 2.35, .06, 5.14, .12, 'white')
-    box(5.09, 6.6, .45, .04, .30, .06, 'trim')
+    box(5.075, 6.6, .45, .04, .30, .06, 'trim')
     for y in (4.9, 5.9, 6.9, 7.9):                          # top-panel windows
         m.panes((5.0, 0, 0), (1, 0), [(y - .27, y + .27, 1.86, 2.14, .07)], 'trim')
         m.panes((5.0, 0, 0), (1, 0), [(y - .23, y + .23, 1.89, 2.11, .085)], 'glass')
@@ -143,8 +143,8 @@ def build(m):
     door((5, 0, 0), (1, 0), 1.6)
     box(5.55, 1.6, 2.50, 1.10, 1.9, .10, 'white')           # porch slab
     for sy in (-.78, .78):                                  # two thin posts
-        box(6.05, 1.6 + sy, 1.40, .11, .11, 2.20, 'white')
-    box(5.5, 1.6, .07, .6, 1.9, .14, 'concrete')            # step
+        box(6.05, 1.6 + sy, 1.25, .11, .11, 2.50, 'white')  # feet on the step/ground, z 0..2.50
+    box(5.55, 1.6, .07, 1.10, 1.9, .14, 'concrete')        # step, wall x 5.0 to under the posts x 6.10
 
     window((5, 0, 0), (1, 0), -2.0, 2.8, 1.02, 2.42, parts=3)   # 2.8 x 1.4
     window((5, 0, 0), (1, 0), -5.4, 1.3, 1.02, 2.42)
