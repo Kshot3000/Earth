@@ -82,8 +82,10 @@ def build(m):
             m.sheet([(sx, sy, 2.19), (0, sy, 2.96),
                      (0, sy, 2.86), (sx, sy, 2.07)], .04, 'white')
 
-    # Gable window in the +Y gable, kept below the roof line.
-    win((0, 2.7, 0), (0, 1), -.27, .27, 2.21, 2.68)
+    # Gable window in the +Y gable, kept below the roof line. Seated on the
+    # gable sheet's outer face (y 2.75), not its centre, so the glass stands
+    # proud of the siding instead of lying coplanar with it.
+    win((0, 2.75, 0), (0, 1), -.27, .27, 2.21, 2.68)
 
     # Front (+X): double door y -1.8..0.6, z .15..2.15, siding leaves with
     # white stiles and rails, dark centre gap and handles.
