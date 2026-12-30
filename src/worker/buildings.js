@@ -87,6 +87,7 @@ export function addBuilding(m, b, H, toRoad, seed, fixed) {
     pitched = kind === 'apartment' && floors < 4 && area < 600 && s2 < 0.55; pitch = 0.4; if (pitched) wallH = Math.max(3, floors * 2.9);
     col = kind === 'industrial' ? pick(PANEL, r()) : kind === 'apartment' ? pick(s3 < 0.6 ? BRICK : SIDING, r()) : pick(s3 < 0.55 ? BRICK : s3 < 0.8 ? STONE : PANEL, r());
   }
+  if (b.min && wallH <= b.min) wallH = b.min + fh; // a part starting at/above its roof would invert its walls; give it a storey
   const canopy = kind === 'canopy', y0 = b.min ? floor + b.min : canopy ? floor + Math.max(3.4, (b.h || 5) - 0.8) : base, top = canopy ? y0 + 0.8 : floor + wallH;
   const shape = pitched ? rectangles(ring) : null; if (pitched && !(shape.cover >= 0.82)) pitched = false; // cover is NaN when nothing fits
   const k = KIND[kind], parapet = pitched || canopy ? 0 : kind === 'house' || kind === 'garage' ? 0.15 : 0.7;
@@ -117,7 +118,7 @@ export function addBuilding(m, b, H, toRoad, seed, fixed) {
     for (const q of shape.rects) gable(m, q, shape.c, shape.s, top, pitch, over, [kind === 'barn' ? METAL : SHINGLE, s2, 1, 1], [k, s1, 0, 0], roofCol, col, hip);
     const [x0, z0, x1, z1] = shape.rects[0], W = Math.min(x1 - x0, z1 - z0), ridge = top + (W / 2) * pitch, C = shape.c, S = shape.s;
     if (kind === 'house' && s2 < 0.6) { const u = x0 + (x1 - x0) * (0.3 + s1 * 0.4), w = z0 + (z1 - z0) * (0.35 + s1 * 0.2); m.box(u * C - w * S, top, u * S + w * C, 0.7, ridge - top + 0.7, 0.6, C, S, [PLAIN, 0.7, 1, 1], pick(BRICK, s1)); }
-    if (kind === 'church' && door && area > 150) { const w = 4.2, x = door.x + door.nx * 0.5, z = door.z + door.nz * 0.5, hh = ridge - floor + 3; m.box(x, floor, z, w, hh, w, -door.nz, door.nx, [KIND.church, s1, w, 1.05], col); const a = [-1, 1, 1, -1], q = [-1, -1, 1, 1]; for (let e = 0; e < 4; e++) { const f = (e + 1) % 4; m.face([[x + a[f] * 2.3, floor + hh, z + q[f] * 2.3], [x + a[e] * 2.3, floor + hh, z + q[e] * 2.3], [x, floor + hh + 8, z]], [SHINGLE, 0, 1, 1], roofCol); } }
+    if (kind === 'church' && door && area > 150) { const w = 4.2, x = door.x + door.nx * 0.5, z = door.z + door.nz * 0.5, hh = ridge - floor + 3; m.box(x, floor, z, w, hh, w, -door.nz, door.nx, [KIND.church, s1, w, 1.05], col); const a = [-1, 1, 1, -1], q = [-1, -1, 1, 1], P = (e) => [x + (-door.nz * a[e] - door.nx * q[e]) * 2.3, floor + hh, z + (door.nx * a[e] - door.nz * q[e]) * 2.3]; for (let e = 0; e < 4; e++) { const f = (e + 1) % 4; m.face([P(f), P(e), [x, floor + hh + 8, z]], [SHINGLE, 0, 1, 1], roofCol); } } // spire corners in the tower frame, not axis-aligned
   } else {
     const o = m.n; for (let i = 0; i < n; i += 2) m.v(ring[i], top, ring[i + 1], 0, 1, 0, ring[i], ring[i + 1], [canopy ? PLAIN : FLAT, s2, 1, 1], canopy ? [215, 215, 212] : [118 + s2 * 70, 116 + s2 * 70, 112 + s2 * 70]);
     const t = earcut(ring); for (let i = 0; i < t.length; i += 3) m.tri(o + t[i], o + t[i + 2], o + t[i + 1]);
