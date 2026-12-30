@@ -104,7 +104,7 @@ def build(m):
     box(3.6, 2.95, .235, 1.55, .50, .47, 'wood')              # middle step, top z .47, front y 3.20
     box(3.6, 2.975, .115, 1.35, .55, .23, 'wood')             # bottom step, top z .23, front y 3.25
     for dy, wz, ww in ((3.08, .70, 1.80), (3.20, .47, 1.55), (3.25, .23, 1.35)):  # dark nosings
-        box(3.6, dy - .03, wz - .03, ww, .06, .06, 'trim')
+        box(3.6, dy - .02, wz - .02, ww, .06, .06, 'trim')  # 1 cm proud, not flush
     for dx in (-.68, .68):                                   # side-only railing: front stays open to the steps
         box(3.6 + dx, 3.06, 1.125, .055, .055, .85, 'wood')
         box(3.6 + dx, 2.88, 1.55, .055, .38, .055, 'wood')
