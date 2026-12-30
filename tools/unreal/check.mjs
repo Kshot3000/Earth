@@ -140,6 +140,30 @@ export function checkGlb(buf, tileSizeCm) {
   return out;
 }
 
+export function checkLeaves(buf, tileSizeCm) {
+  const out = [];
+  let doc;
+  try { doc = glbDocument(buf); } catch (e) { return [`glb: ${e.message}`]; }
+  const names = (doc.nodes || []).map((n) => n.name);
+  push(out, names.length === 1 && names[0] === 'leaves', `glb: leaves mesh is missing (found ${names.join(', ') || 'none'})`);
+  const node = (doc.nodes || []).find((n) => n.name === 'leaves');
+  if (!node || !Number.isInteger(node.mesh)) return out;
+  const prim = doc.meshes?.[node.mesh]?.primitives?.[0];
+  const pos = doc.accessors?.[prim?.attributes?.POSITION];
+  const idx = doc.accessors?.[prim?.indices];
+  const mat = doc.materials?.[prim?.material];
+  const metres = tileSizeCm / 100;
+  push(out, pos?.type === 'VEC3' && vec(pos.min, 3) && vec(pos.max, 3), 'glb: leaves position bounds are missing');
+  if (vec(pos?.min, 3) && vec(pos?.max, 3)) {
+    // Crowns overhang the edge a little; centimetres would put them a hundred tiles away.
+    push(out, pos.min[0] >= -30 && pos.min[2] >= -30 && pos.max[0] <= metres + 30 && pos.max[2] <= metres + 30, `glb: leaves span x ${pos.min[0]}..${pos.max[0]} z ${pos.min[2]}..${pos.max[2]}, expected metres inside a ${metres.toFixed(0)} m tile`);
+    push(out, pos.max.every((v) => v < 20_000) && pos.min.every((v) => v > -1000), 'glb: leaves positions look like centimetres; the file must stay in metres');
+  }
+  push(out, idx?.componentType === 5125, 'glb: leaves indices must be unsigned 32-bit');
+  push(out, mat?.name === 'M_Facade', 'glb: leaves material must be M_Facade');
+  return out;
+}
+
 export function checkPictures(ground, kind, px) {
   const out = [], g = pngHeader(ground), k = pngHeader(kind);
   push(out, g && g.w === px && g.h === px && g.depth === 8 && g.color === 2, `ground.png: expected ${px}px RGB, got ${g ? `${g.w}px color ${g.color}` : 'nothing'}`);
@@ -169,6 +193,8 @@ export function checkExport(dir) {
     }
     if (glb && num(city.tileSize)) out.push(...checkGlb(glb, city.tileSize).map((m) => `${id} ${m}`));
     if (city.far && !city.lake?.includes(id)) { const far = read(`${id}_far.glb`); if (far && num(city.tileSize)) out.push(...checkGlb(far, city.tileSize).map((m) => `${id} far ${m}`)); }
+    // Leaves are only written when a tile has broadleaf crowns, but make_assets.py imports the file whenever it is there.
+    if (city.far && num(city.tileSize) && fs.existsSync(path.join(dir, `${id}_leaves.glb`))) out.push(...checkLeaves(fs.readFileSync(path.join(dir, `${id}_leaves.glb`)), city.tileSize).map((m) => `${id} leaves ${m}`));
     if (ground || kind) out.push(...checkPictures(ground, kind, city.pixels?.[id] ?? city.groundPixels).map((m) => `${id} ${m}`));
   }
   return out.length > 40 ? [...out.slice(0, 40), `... ${out.length - 40} more`] : out;
