@@ -133,7 +133,7 @@ def build(m):
     box(3.36, 7.7, 2.26, .06, 5.14, .12, 'white')
     box(3.40, 7.7, .45, .04, .30, .06, 'trim')             # handle
     for y in (5.95, 6.95, 7.95, 8.95):                    # top-panel windows
-        m.panes((3.3, 0, 0), (1, 0), [(y - .27, y + .27, 1.86, 2.14, .07)], 'trim')
+        m.panes((3.3, 0, 0), (1, 0), [(y - .27, y + .27, 1.86, 2.14, .08)], 'trim')
         m.panes((3.3, 0, 0), (1, 0), [(y - .23, y + .23, 1.89, 2.11, .085)], 'glass')
 
     # Front door at y 3.4, with a step and a wall lamp beside it.
