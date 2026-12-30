@@ -7,18 +7,20 @@ function demTile(z, x, y) {
   const k = `${z}/${x}/${y}`;
   if (!cache.has(k)) {
     if (cache.size > 40) cache.delete(cache.keys().next().value);
-    cache.set(k, (async () => {
+    const p = (async () => {
       const n = 2 ** z; if (y < 0 || y >= n) return null;
       for (let tries = 0; tries < 2; tries++) try {
-        const r = await fetch(`${BASE}/${z}/${((x % n) + n) % n}/${y}.png`); if (!r.ok) continue;
+        const r = await fetch(`${BASE}/${z}/${((x % n) + n) % n}/${y}.png`, { signal: AbortSignal.timeout(10000) }); if (!r.ok) continue;
         const bmp = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
         const c = new OffscreenCanvas(256, 256), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0);
         const d = g.getImageData(0, 0, 256, 256).data, out = new Float32Array(65536);
         for (let i = 0; i < 65536; i++) out[i] = d[i * 4] * 256 + d[i * 4 + 1] + d[i * 4 + 2] / 256 - 32768;
         return out;
       } catch { /* try once more, then fall back to flat ground */ }
-      cache.delete(k); return null;
-    })());
+      // Remember the failure for a minute so repeat builds do not re-fetch a dead tile.
+      setTimeout(() => { if (cache.get(k) === p) cache.delete(k); }, 60000); return null;
+    })();
+    cache.set(k, p);
   }
   return cache.get(k);
 }
