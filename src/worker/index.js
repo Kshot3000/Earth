@@ -4,12 +4,13 @@ import { fromBaked, fromVectorTile } from './source.js';
 import { buildTile, buildFar } from './tile.js';
 
 const LIVE = 'https://tiles.openfreemap.org/planet';
+const timed = (url) => fetch(url, { signal: AbortSignal.timeout(15000) }); // a hung request must not stall its tile for good
 let template = null; // resolved once; the service versions its tile paths
-const getTemplate = () => (template ||= fetch(LIVE).then((r) => r.json()).then((j) => j.tiles[0]).catch((e) => { template = null; throw e; }));
+const getTemplate = () => (template ||= timed(LIVE).then((r) => r.json()).then((j) => { if (!j.tiles?.[0]) throw new Error('no tile template'); return j.tiles[0]; }).catch((e) => { template = null; throw e; }));
 
 async function features(z, x, y, S, baked) {
-  if (baked) { const r = await fetch(`${baked}/${z}/${x}/${y}.json`); if (r.ok) return { f: fromBaked(await r.json(), S), src: 'city' }; }
-  const url = (await getTemplate()).replace('{z}', z).replace('{x}', x).replace('{y}', y), r = await fetch(url);
+  if (baked) try { const r = await timed(`${baked}/${z}/${x}/${y}.json`); if (r.ok) return { f: fromBaked(await r.json(), S), src: 'city' }; } catch { /* baked copy unreachable or corrupt: fall through to the live source */ }
+  const url = (await getTemplate()).replace('{z}', z).replace('{x}', x).replace('{y}', y), r = await timed(url);
   if (r.status === 404 || r.status === 204) return { f: fromBaked({}, S), src: 'empty' };
   if (!r.ok) throw new Error(`map tile ${r.status}`);
   const buf = await r.arrayBuffer(); return { f: fromBaked(buf.byteLength ? fromVectorTile(buf) : {}, S), src: 'live' };
