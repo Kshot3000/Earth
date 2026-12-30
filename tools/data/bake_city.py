@@ -179,6 +179,8 @@ def main():
         if t is None: continue
         g = g.simplify(0.25 / mpu); m2 = g.area * mpu * mpu
         if m2 < 7: continue
+        if m2 > 250000:  # a farm parcel misclassified upstream, not a building (Milwaukee barn ring was ~964,000 m2)
+            print(f'skipping {m2:,.0f} m2 building ring in tile 14/{int(c.x // Q)}/{int(c.y // Q)}'); continue
         z = zones(c); kind = building_kind(b, m2)
         if kind is None:
             if m2 < 62: kind = 'garage'
