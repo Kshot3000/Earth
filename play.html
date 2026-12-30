@@ -4,19 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <script>
-  // a dropped connection while the game itself downloads: try again twice, then say so
+  // a dropped connection while the game itself downloads: try again twice, then say so.
+  // main.js sets data-ready once the game is running; after that a script failure must not reload the session away
   addEventListener('error', (e) => {
+    if (document.documentElement.dataset.ready) return;
     if (!e.target || e.target.tagName !== 'SCRIPT') return; let n = 9; try { n = +(sessionStorage.getItem('retry') || 0); sessionStorage.setItem('retry', n < 2 ? n + 1 : 0); } catch { /* storage is off: only show the message */ }
     const say = (t) => { const s = document.getElementById('loadStep'); if (s) s.innerHTML = t; else addEventListener('DOMContentLoaded', () => say(t)); };
     if (n < 2) { say('The connection dropped. Trying again'); setTimeout(() => location.reload(), 1500 * (n + 1)); } else say('The game could not be downloaded. Check your connection, then <a href="" style="color:inherit">try again</a>.');
   }, true);
 </script>
 <title>Earth: exploring</title>
+<meta name="description" content="A free single-player browser game built on the real Earth. Pick any point, then walk, drive, bike or fly there under its live weather. Starts in Kenosha, Wisconsin.">
+<meta property="og:title" content="Earth"><meta property="og:description" content="Pick a point on the planet. Go there."><meta property="og:image" content="https://earth.kshot.tech/og-card.jpg"><meta property="og:url" content="https://earth.kshot.tech/play.html"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://earth.kshot.tech/og-card.jpg">
 <meta name="theme-color" content="#0f1518">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/src/ui/game.css">
 </head>
 <body>
+<noscript><p style="padding:1rem;font-family:system-ui,sans-serif">Earth needs JavaScript to build the world. Turn it on, then reload this page.</p></noscript>
 <canvas id="view" aria-label="Game view"></canvas>
 <div id="load"><div class="blade" id="loadPlace">Finding the place</div><p id="loadStep">Reading the map</p><div class="bar"><i id="loadBar"></i></div><p class="tip" id="loadTip"></p></div>
 <div id="hud" hidden>
