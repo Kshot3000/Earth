@@ -11,6 +11,7 @@ Files are `public/data/<id>/14/<x>/<y>.json` (detail) and `/12/` (distance: area
 
 | Key | Rows |
 | --- | --- |
+| `v` | format version, 1 |
 | `b` | buildings: kind, height in dm (0 if unknown), base height in dm, ring |
 | `r` | roads: class, index into `n` or -1, one-way (1, 0, -1), limit in km/h, bridge level, line |
 | `a` | ground areas in drawing order: kind, outer ring, holes |
@@ -21,4 +22,4 @@ Files are `public/data/<id>/14/<x>/<y>.json` (detail) and `/12/` (distance: area
 
 Racine was baked with `--id us/wi/racine --bbox -87.978 42.6503 -87.737 42.827 --spawn -87.7829 42.7261 --water-level 176.3`. Milwaukee: `--id us/wi/milwaukee --bbox -88.066 42.8277 -87.803 43.1971 --spawn -87.9100 43.0389 --water-level 176.3`. Neighbours must touch without a gap or an overlap; the map they make together may have any shape.
 
-Pages allows 1 GB for the whole site. Kenosha takes 7 MB, so bake cities one at a time and check the total.
+Pages allows 1 GB for the whole site. Kenosha takes about 6.5 MB and all three cities about 71 MB, so bake cities one at a time and check the total.
