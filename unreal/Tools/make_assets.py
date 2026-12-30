@@ -222,7 +222,7 @@ def trees():
 def sounds():
     """Made by Tools/sounds.mjs. A recording with the same name in unreal/Sounds goes first."""
     folder, better = BAKED + "/sounds", ROOT + "/unreal/Sounds"
-    for f in sorted(os.listdir(folder)):
+    for f in sorted(f for f in os.listdir(folder) if f.endswith(".wav") and os.path.isfile(f"{folder}/{f}")):
         file = f"{better}/{f}" if os.path.exists(f"{better}/{f}") else f"{folder}/{f}"
         task = unreal.AssetImportTask()
         for k, v in dict(filename=file, destination_path="/Game/Sounds", destination_name="S_" + f[:-4], automated=True, replace_existing=True, save=True).items():
