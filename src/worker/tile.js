@@ -170,7 +170,7 @@ export function buildTile(f, grid, S, tx, ty, opt) {
   return {
     terrain: terrainMesh(grid, S), grid, water: waterMesh(waters, H, S), areas: areas.done(), pave: pave.done(), marks: pave.marks?.done(),
     buildings: cells.map((c) => c.done()), swap: { ...swap.done(), at: new Float32Array(swapAt) }, models, decks: decks.done(), deckList,
-    solids: solids.map((s) => ({ ring: s.ring, base: s.base, top: s.top, kind: s.kind })),
+    solids: solids.map((s) => ({ ring: s.ring, base: s.base, top: s.top, kind: s.kind, ...(s.wheels ? { wheels: true } : {}) })),
     trees: new Float32Array(trees), lamps: new Float32Array(lamps), signals: new Float32Array(signals), stops: new Float32Array(stops), cars: new Float32Array(carOut), misc,
     edges, signs, places: f.places, runways: f.roads.filter((r) => r.cls === 'runway').map((r) => r.pts), footways: f.roads.filter((r) => /foot|path|cycle|pedes/.test(r.cls)).map((r) => ({ pts: r.pts, w: r.width })), waters: waters.map((w) => ({ level: w.level, rings: w.rings })), beaches: f.areas.filter((a) => a.kind === 'sand' && Math.abs(ringArea(a.rings[0])) > 1500).map((a) => a.rings[0]),
   };
