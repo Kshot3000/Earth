@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="/src/ui/game.css">
 </head>
 <body>
-<canvas id="view" aria-label="Game view"></canvas>
+<canvas id="view" role="img" aria-label="Game view">Your browser does not support the canvas element Earth is drawn on.</canvas>
 <div id="load"><div class="blade" id="loadPlace">Finding the place</div><p id="loadStep">Reading the map</p><div class="bar"><i id="loadBar"></i></div><p class="tip" id="loadTip"></p></div>
 <div id="hud" hidden>
   <header>
@@ -27,7 +27,7 @@
   <div id="job" hidden><span id="jobText"></span><b id="jobDist"></b><button id="jobX" aria-label="Give up this errand">×</button></div>
   <div id="notes" aria-live="polite"></div>
   <div id="prompt" hidden><kbd id="promptKey">E</kbd><span id="promptText"></span></div>
-  <canvas id="mini" width="360" height="360" aria-label="Map"></canvas>
+  <canvas id="mini" width="360" height="360" role="img" aria-label="Map">Your browser does not support the canvas element the map is drawn on.</canvas>
   <div id="good"><b id="goodN">0</b><span>Goodwill</span></div>
   <div id="dash" hidden><b id="speed">0</b><span id="unit">mph</span><i id="extra"></i></div>
   <div id="marker" hidden><span></span></div>
