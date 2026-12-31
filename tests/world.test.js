@@ -74,3 +74,70 @@ test('a house on a slope has its floor at the street and a foundation below it t
     for (let i = 0; i < m.pos.length; i += 3) assert.ok(m.pos[i] > 0.3 && m.pos[i] < 7.7 && m.pos[i + 2] > 0.3 && m.pos[i + 2] < 12.7);
   }
 });
+
+import { tileMetres, moonPosition, rng, hash2, isDry, Z } from '../src/geo.js';
+import { toScene as sceneOf, fallbackWeather, PRESETS, CODES } from '../src/weather.js';
+test('tile maths at the edges of the map', () => {
+  assert.deepEqual(lonLatToTile(0, 0), [2 ** (Z - 1), 2 ** (Z - 1)]); // equator/Greenwich is the middle tile corner
+  const [wx, wy] = lonLatToTile(-180, 85.05112878), [ex, ey] = lonLatToTile(180, -85.05112878);
+  assert.equal(wx, 0); assert.ok(Math.abs(wy) < 1e-4, `mercator north limit y=${wy}`);
+  assert.equal(ex, 2 ** Z); assert.ok(Math.abs(ey - 2 ** Z) < 1e-4, `mercator south limit y=${ey}`);
+  for (const [lon, lat] of [[179.9, -16.8], [-179.9, 65], [0, -85], [139.7, 35.7]]) {
+    const [x, y] = lonLatToTile(lon, lat), [lo, la] = tileToLonLat(x, y);
+    assert.ok(Math.abs(lo - lon) < 1e-9 && Math.abs(la - lat) < 1e-9, `round trip ${lon},${lat}`);
+  }
+  assert.ok(Math.abs(tileMetres(60) * 2 - tileMetres(0)) < 1e-6, 'a tile at 60 degrees is half as wide');
+});
+test('a frame round-trips and east is +x, south is +z', () => {
+  const f = new Frame(139.7, 35.7), [x, z] = f.toWorld(139.71, 35.69), [lon, lat] = f.toLonLat(x, z);
+  assert.ok(x > 0 && z > 0, 'east and south of the origin');
+  assert.ok(Math.abs(lon - 139.71) < 1e-9 && Math.abs(lat - 35.69) < 1e-9);
+  assert.deepEqual(f.toWorld(139.7, 35.7), [0, 0]);
+});
+test('the sun circles the pole without setting in June', () => {
+  for (const h of [0, 6, 12, 18]) {
+    const s = sunPosition(new Date(`2026-06-21T${String(h).padStart(2, '0')}:00:00Z`), 0, 90);
+    assert.ok(Math.abs(s.el / deg - 23.44) < 0.5, `pole elevation at ${h}Z is ${s.el / deg}`);
+    assert.ok(s.az >= 0 && s.az < 2 * Math.PI);
+  }
+  assert.ok(sunPosition(new Date('2026-12-21T12:00:00Z'), 0, 90).el < -23 * deg, 'polar night in December');
+});
+test('the moon phase matches known new and full moons', () => {
+  const full = moonPosition(new Date('2026-01-03T10:00:00Z'), 0, 0).phase; // full moon 3 Jan 2026
+  const fresh = moonPosition(new Date('2026-01-18T19:00:00Z'), 0, 0).phase; // new moon 18 Jan 2026
+  assert.ok(Math.abs(full - 0.5) < 0.05, `full phase ${full}`);
+  assert.ok(fresh > 0.95 || fresh < 0.05, `new phase ${fresh}`);
+});
+test('the seeded random and hash are stable and in range', () => {
+  const a = rng(42), b = rng(42), seq = [a(), a(), a()];
+  assert.deepEqual(seq, [b(), b(), b()]); assert.ok(seq.every((v) => v >= 0 && v < 1));
+  assert.notEqual(rng(43)(), seq[0]);
+  assert.equal(hash2(1, 2), hash2(1, 2)); assert.notEqual(hash2(1, 2), hash2(2, 1));
+  assert.ok(Number.isInteger(hash2(-5, -7)) && hash2(-5, -7) >= 0);
+});
+test('dry-region boxes cover the Sahara and outback, not Kenosha', () => {
+  assert.ok(isDry(20, 25) && isDry(133, -25) && isDry(-110, 35));
+  assert.ok(!isDry(-87.8152, 42.5836) && !isDry(0, 0));
+});
+test('fog, storms and unknown codes set the scene safely', () => {
+  assert.equal(sceneOf({ weather_code: 45, visibility: 20000 }).visibility, 900, 'fog caps visibility');
+  assert.equal(sceneOf({ weather_code: 48, visibility: 100 }).visibility, 150, 'visibility floor');
+  const storm = sceneOf({ weather_code: 95, cloud_cover: 10 });
+  assert.ok(storm.storm === 1 && storm.rain === 1 && storm.cloud >= 0.85 && storm.wet === 1);
+  assert.equal(sceneOf({ weather_code: 4 }).label, 'Fair', 'unknown code still labels');
+  assert.equal(sceneOf({}).code, 1, 'missing code defaults to mostly clear');
+  for (const code of Object.keys(CODES)) assert.equal(sceneOf({ weather_code: +code }).label, CODES[code]);
+});
+test('wind direction is where it blows from', () => {
+  const north = sceneOf({ wind_direction_10m: 0, wind_speed_10m: 36 }).wind; // from the north: blows south (+z)
+  const east = sceneOf({ wind_direction_10m: 90, wind_speed_10m: 36 }).wind; // from the east: blows west (-x)
+  assert.ok(Math.abs(north[0]) < 0.01 && Math.abs(north[1] - 10) < 0.01);
+  assert.ok(Math.abs(east[0] + 10) < 0.01 && Math.abs(east[1]) < 0.01);
+});
+test('presets and the offline fallback stay usable', () => {
+  for (const [name, p] of Object.entries(PRESETS)) assert.ok(sceneOf(p).label, name);
+  assert.ok(sceneOf(PRESETS.rain).rain > 0 && sceneOf(PRESETS.snow).snow > 0 && sceneOf(PRESETS.fog).visibility <= 900);
+  assert.equal(fallbackWeather(-87.8152).offset, -6 * 3600);
+  assert.equal(fallbackWeather(179).offset, 12 * 3600);
+  assert.equal(fallbackWeather(0).live, false);
+});
