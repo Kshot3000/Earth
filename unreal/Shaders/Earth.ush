@@ -45,7 +45,6 @@ void facade(EARTH_PARAMS, float2 vF, float4 vI, float3 vWN, inout float3 col,ino
   if(k>=20.){
     if(k==20.){ col*=.75+.5*ng.g;  rough=.95; }
     else if(k==21.){ float2 q=vF/8.*float2(1.,-1.); float3 pn=photoN(EARTH_ARGS, q,SHINGLE); col*=photoC(EARTH_ARGS, q,SHINGLE)*(.86+.28*ng.g); bump+=float3(0.,pn.y,0.)*.4*fineB;  rough=.93; }
-    else if(k==21.){ float r=vF.y/.15; float row=floor(r); bump.y-=.35*fineB*smoothstep(.8,1.,frac(r)); float tab=h21(float2(floor(vF.x/.32+row*.5),row)+seed); col*=lerp(1.,.76+.42*tab,fade)*(.84+.3*n.g); col*=1.-.35*fade*smoothstep(.82,1.,frac(r));  rough=.93; }
     else if(k==22.){ col*=1.-.25*fade*smoothstep(.8,1.,abs(frac(vF.x/.4)*2.-1.)); rough=.5; metal=.5; }
     else if(k==24.){ emis=col*(.3+uNight*9.); }
     else { col*=.88+.2*n.g; rough=.7; }
@@ -54,7 +53,6 @@ void facade(EARTH_PARAMS, float2 vF, float4 vI, float3 vWN, inout float3 col,ino
   bool brick=col.r-col.b>.17&&k!=8.; float v=vF.y, u=vF.x; float3 base=toLin(col); 
   // wall surface
   if(brick){ float2 q=float2(u,-v)/4.; float3 pn=photoN(EARTH_ARGS, q,BRICK); base*=photoC(EARTH_ARGS, q,BRICK)*lerp(float3(1.,1.,1.),photoC(EARTH_ARGS, q*.37+.4,PLASTER),.5); bump+=(float3(vWN.z,0.,-vWN.x)*pn.x+float3(0.,pn.y,0.))*.8; }
-  else if(brick){ float2 b=float2(u/.22,v/.075); b.x+=.5*mod(floor(b.y),2.); float2 f=frac(b); float m=max(smoothstep(.9,.97,f.x),smoothstep(.82,.92,f.y)); base*=lerp(1.,.78+.44*h21(floor(b)),fineB); base=lerp(base,float3(.42,.39,.35),m*fineB*.7); bump.y+=fineB*.55*(smoothstep(.8,.95,f.y)-smoothstep(.14,.0,f.y)); bump+=fineB*.4*float3(vWN.z,0.,-vWN.x)*(smoothstep(.93,1.,f.x)-smoothstep(.06,0.,f.x)); }
   else if(k<=2.&&k!=1.||k==1.){ float s=frac(v/.115); base*=1.-.42*fade*smoothstep(.86,.98,s); base*=1.+.05*(h21(float2(floor(v/.115),floor(u/3.6+h21(float2(floor(v/.115),seed))*3.)))-.5); bump.y-=.18*fineB*(1.-s); }
   else if(k==5.){ base*=1.-.22*(1.-smoothstep(.03,.12,w))*smoothstep(.55,.95,abs(frac(u/.3)*2.-1.)); rough=.55; metal=.25; }
   else if(k==8.){ base*=1.-.35*fade*smoothstep(.9,.98,frac(u/.2)); }
