@@ -101,8 +101,8 @@ def build(m):
     window(1.2, -2.0, 1.0, .95, .95, (0, -1))
 
     # Downpipe at the front-left corner, clear of the corner board.
-    box(2.95, 2.17, 1.28, .07, .07, 2.32, 'white')
-    box(3.02, 2.17, .10, .20, .07, .07, 'white')
+    box(2.80, 2.03, 1.27, .07, .07, 2.30, 'white')
+    box(2.80, 2.06, .10, .07, .16, .07, 'white')
     for s in (-1, 1):                                               # gutters along the eaves
         box(0, s * 2.34, 2.41, 6.6, .10, .10, 'white')
-    m.rod((2.95, 2.17, 2.42), (2.95, 2.34, 2.42), .035, 'white', seg=8)
+    m.rod((2.80, 2.03, 2.42), (2.80, 2.34, 2.42), .035, 'white', seg=8)

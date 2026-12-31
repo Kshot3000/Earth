@@ -113,5 +113,6 @@ def build(m):
     window((-3.0, 0, 0), (-1, 0), 0, 1.1, 1.1, 2.1)
 
     # Downpipe at the front-left corner, clear of the corner board.
-    box(2.6, 3.07, 1.28, .07, .07, 2.32, 'white')
-    box(2.6, 3.17, .10, .07, .20, .07, 'white')
+    box(2.6, 2.93, 1.315, .07, .07, 2.39, 'white')
+    box(2.6, 3.15, 2.51, .07, .46, .07, 'white')   # elbow out to the fascia
+    box(2.6, 3.0, .10, .07, .20, .07, 'white')
