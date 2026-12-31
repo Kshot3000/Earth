@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://earth.kshot.tech/sitemap.xml
