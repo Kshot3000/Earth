@@ -11,3 +11,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 The files in public/data are derived from OpenStreetMap and Overture Maps and are available under the Open Database License (ODbL) 1.0. © OpenStreetMap contributors, Overture Maps Foundation. public/img/earth.jpg is NASA Blue Marble imagery (public domain).
 
 Photo textures in public/tex are made from Poly Haven textures (https://polyhaven.com), released under CC0. tools/textures/pack.py lists them.
+
+At run time the game also uses live data from other sources, credited in the game: map tiles from OpenFreeMap (© OpenMapTiles, data © OpenStreetMap contributors), aerial photos courtesy of the U.S. Geological Survey (USGS The National Map), terrain heights from Terrain Tiles, and weather and place search from Open-Meteo (CC BY 4.0).
+
+The browser build bundles three.js (MIT), MapLibre GL JS, @mapbox/vector-tile and pbf (BSD-3-Clause), earcut (ISC), and the Overpass font (SIL Open Font License 1.1); their licences travel with their packages.

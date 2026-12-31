@@ -33,3 +33,7 @@ Centimetres, X east, Y south, Z up. North is yaw -90. Models face +Y at yaw 0.
 `-EarthDemo` plays by itself for about two minutes (walk, bike, borrow a parked car, then drive along the streets from second 43 to 88, then a short flight until 113) and writes `EARTHLOG demo` lines, for testing with nobody at the keyboard.
 
 Rules for code: no maps, Blueprints or other binary assets. Load assets by path at run time (`/Game/Models/SM_<name>`) and carry on when one is missing, because a fresh clone has none.
+
+## Credits
+
+Map data © OpenStreetMap contributors and Overture Maps Foundation (ODbL 1.0, see [LICENSE](../LICENSE)), map tiles from OpenFreeMap © OpenMapTiles, weather by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), aerial photos courtesy of the U.S. Geological Survey, terrain heights from Terrain Tiles, photo textures from Poly Haven (CC0). The same credits are on the game's help screen (Esc, then Controls).

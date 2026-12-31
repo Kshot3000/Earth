@@ -80,6 +80,8 @@ void AEarthHUD::Menu(float S, float W, float H)
 			TEXT("Car   W gas   S brake and reverse   A D steer   Space handbrake   E get out when slow"),
 			TEXT("Plane   S climb   W dive   A D bank   Shift more power   Space less power   P back to the street") };
 		for (int32 I = 0; I < UE_ARRAY_COUNT(Lines); ++I) Put(Lines[I], W / 2, H * .36f + I * 52 * S, 1.3f * S, FLinearColor::White, .5f);
+		Put(TEXT("Map data (c) OpenStreetMap contributors, Overture Maps Foundation, OpenFreeMap (c) OpenMapTiles"), W / 2, H * .36f + 268 * S, 1.0f * S, FLinearColor(1, 1, 1, .75f), .5f);
+		Put(TEXT("Weather by Open-Meteo. Aerial photos: USGS. Terrain: Terrain Tiles."), W / 2, H * .36f + 296 * S, 1.0f * S, FLinearColor(1, 1, 1, .75f), .5f);
 		Put(TEXT("Esc  Back"), W / 2, H * .36f + 330 * S, 1.3f * S, FLinearColor(1.f, .85f, .5f), .5f);
 		if (bBack || bEnter || bClick) bHelp = false;
 		return;
