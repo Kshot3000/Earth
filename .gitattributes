@@ -1,0 +1,11 @@
+# Shell scripts run under bash on Windows too (tools/models/make.sh finds
+# Blender under %LOCALAPPDATA%); a CRLF checkout breaks them, so pin LF.
+# unreal/ already pins its own tree the same way.
+*.sh text eol=lf
+
+# Shipped binary assets: never let line-ending conversion touch them.
+*.glb binary
+*.jpg binary
+*.webp binary
+*.mp3 binary
+*.png binary
