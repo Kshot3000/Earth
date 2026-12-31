@@ -22,7 +22,7 @@ struct FEarthAnimalKind
 /**
  * The animals round the player. The tiles say where each kind lives; hour, cold and rain say who is out.
  * They eat, wander and rest, keep away from people and cars, and nothing can hurt them. Metres inside, unless it says centimetres.
- * A kind without a model stays away. -EarthAnimals=all brings out every home at any hour.
+ * A kind without a model stays away. -EarthAnimals=all brings out every home within sight at any hour, up to the animal cap.
  */
 UCLASS()
 class EARTH_API AEarthAnimals : public AActor
@@ -71,6 +71,7 @@ private:
 	/** Nothing stands here, and it is neither water nor a cliff seen from Height. */
 	static bool Open(const class AEarthCity& City, const FVector2D& P, float Height);
 	static FVector2D Within(const FDen& D);
+	static FVector2D Wander(const FDen& D, const FAnimal& A, const class AEarthCity& City);
 
 	TMap<FString, TArray<FDen>> Dens;   // by tile
 	TSet<FString> Known;                // kinds with a model

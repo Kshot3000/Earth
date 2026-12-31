@@ -127,7 +127,7 @@ void AEarthAnimals::Look(const FVector2D& Me)
 		const FEarthAnimalKind& K = *D.Kind;
 		if (D.bOut && Far > K.Seen * 1.25 + D.Reach) { Empty(D); continue; }
 		if (D.bOut) { Count += D.Due + D.Animals.Num(); if (!D.Due && !D.Animals.Num()) { D.bOut = false; D.Rest = Time + 150; } continue; }
-		if (Far > K.Seen || Time < D.Rest || (!bStart && Far < K.Seen * .45)) continue;
+		if (Far > K.Seen || (!bAll && (Time < D.Rest || (!bStart && Far < K.Seen * .45)))) continue;
 		// The hour, the cold and the rain.
 		float Share = W.Night <= 0 ? K.Day : W.Night >= 1 ? K.Dark : K.Dusk;
 		if (W.Rain > 0 || W.Snow > .5f) Share *= K.bSoars ? 0.f : K.bSwims ? 1.f : .5f;
@@ -138,7 +138,7 @@ void AEarthAnimals::Look(const FVector2D& Me)
 	for (const auto& One : Wanted)
 	{
 		FDen& D = *One.Value;
-		if (Count + D.Home.Count > MostAnimals) break;
+		if (Count + D.Home.Count > MostAnimals) continue;   // a smaller den farther off may still fit
 		D.bOut = true;
 		D.Due = D.Home.Count;
 		Count += D.Due;
@@ -158,6 +158,17 @@ FVector2D AEarthAnimals::Within(const FDen& D)
 	return D.At + AnimalWay(FMath::FRand() * 360.f) * (D.Reach * .9f * FMath::Sqrt(FMath::FRand()));
 }
 
+/** Somewhere in the home it can actually stand (or float): not in a building, not across the water, not up the bank. */
+FVector2D AEarthAnimals::Wander(const FDen& D, const FAnimal& A, const AEarthCity& City)
+{
+	for (int32 Try = 0; Try < 8; ++Try)
+	{
+		const FVector2D P = Within(D);
+		if (D.Kind->bSwims ? City.GroundAt(P * 100.0) <= D.Home.At.Z + 15.f : Open(City, P, A.Under)) return P;
+	}
+	return A.Spot;   // nowhere checked to go: stay where it is
+}
+
 void AEarthAnimals::Bring(FDen& D, const AEarthCity& City)
 {
 	--D.Due;
@@ -171,7 +182,9 @@ void AEarthAnimals::Bring(FDen& D, const AEarthCity& City)
 	FAnimal& A = D.Animals.AddDefaulted_GetRef();
 	A.Holder = H;
 	A.Body = FEarthParts::Build(H, Root, K.Name, FMath::FRand());
-	A.Spot = Within(D);
+	A.Spot = D.At;
+	A.Under = K.bSwims ? D.Home.At.Z : City.GroundAt(D.At * 100.0);
+	A.Spot = Wander(D, A, City);
 	A.Goal = A.Spot;
 	A.Yaw = FMath::FRand() * 360.f;
 	A.Phase = FMath::FRand() * 6.f;
@@ -214,10 +227,11 @@ void AEarthAnimals::Startle(FDen& D, FAnimal& A, const FVector2D& Me, const AEar
 	{
 		const FVector2D Way = AnimalWay(Away + Side + FMath::FRandRange(-12.f, 12.f));
 		bool bFree = true;
-		for (float S = 3.f; bFree && S <= Far; S += 6.f) bFree = Open(City, A.Spot + Way * S, A.Under);
+		for (float S = 3.f; bFree && S < Far; S += 3.f) bFree = Open(City, A.Spot + Way * S, A.Under);
+		if (bFree) bFree = Open(City, A.Spot + Way * Far, A.Under);   // the goal itself, not just the way there
 		if (bFree) { A.Goal = A.Spot + Way * Far; return; }
 	}
-	A.Goal = Within(D);   // nowhere to go but round the home itself, which is free
+	A.Goal = Wander(D, A, City);   // nowhere to flee to but round the home itself
 }
 
 void AEarthAnimals::Move(FDen& D, float Dt, const FVector2D& Me, const AEarthCity& City)
@@ -246,7 +260,7 @@ void AEarthAnimals::Move(FDen& D, float Dt, const FVector2D& Me, const AEarthCit
 		case EDo::Eat:
 			if (A.Wait > 0) break;
 			A.Do = EDo::Go;
-			A.Goal = Within(D);
+			A.Goal = Wander(D, A, City);
 			if (!K.bSwims && FMath::FRand() < .75f) A.Goal = A.Spot + (A.Goal - A.Spot).GetClampedToMaxSize(FMath::Max(1.2f, K.Walk * 4.f));   // mostly a few steps to the next bite
 			break;
 		case EDo::Go:
@@ -259,7 +273,7 @@ void AEarthAnimals::Move(FDen& D, float Dt, const FVector2D& Me, const AEarthCit
 			if (To.Size() < 1.5f + K.Run * .15f)
 			{
 				if (Danger > 0 && Far < K.Shy * Danger * 1.2f) Startle(D, A, Me, City);
-				else { A.Do = EDo::Go; A.Goal = Within(D); }   // and slowly back home
+				else { A.Do = EDo::Go; A.Goal = Wander(D, A, City); }   // and slowly back home
 			}
 			break;
 		case EDo::Climb:
@@ -267,7 +281,7 @@ void AEarthAnimals::Move(FDen& D, float Dt, const FVector2D& Me, const AEarthCit
 			// Up the trunk, and down again when it is quiet.
 			A.Air += Dt;
 			Rise = Far > K.Shy * 2.5f && A.Air > 12.f ? 0.f : 6.5f;
-			if (Rise <= 0 && A.Up < .05f) { A.Do = EDo::Go; A.Air = 0; A.Goal = Within(D); }
+			if (Rise <= 0 && A.Up < .05f) { A.Do = EDo::Go; A.Air = 0; A.Goal = Wander(D, A, City); }
 			break;
 		case EDo::Fly:
 		{
@@ -282,7 +296,7 @@ void AEarthAnimals::Move(FDen& D, float Dt, const FVector2D& Me, const AEarthCit
 			Want = K.Run; Turn = K.bSoars ? 22.f : 75.f; Rise = A.High;
 			if (K.bSoars) break;
 			const bool bSafe = Danger <= 0 || HomeFar > D.Reach + K.Shy * Danger * 1.4f;
-			if (A.Air > 9.f + 6.f * D.Luck && bSafe) { A.Do = EDo::Land; A.Goal = Within(D); }
+			if (A.Air > 9.f + 6.f * D.Luck && bSafe) { A.Do = EDo::Land; A.Goal = Wander(D, A, City); }
 			else if (A.Air > 40.f) { A.Do = EDo::Leave; A.Goal = A.Spot + (A.Spot - Me).GetSafeNormal() * 2000.0; }
 			break;
 		}
@@ -315,7 +329,7 @@ void AEarthAnimals::Move(FDen& D, float Dt, const FVector2D& Me, const AEarthCit
 		else if (A.Do == EDo::Climb) A.Up = FMath::FInterpConstantTo(A.Up, Rise, Dt, 2.6f);
 
 		// The ground, a few times a second. Water stays where it is.
-		if (!K.bSwims && (A.V > .02f || bAir) && (A.Look -= Dt) < 0) { A.Look = .12f + FMath::FRand() * .08f; A.Under = FMath::Max(City.GroundAt(A.Spot * 100.0), City.WaterLevel); }
+		if ((A.V > .02f || bAir) && (!K.bSwims || !bAir) && (A.Look -= Dt) < 0) { A.Look = .12f + FMath::FRand() * .08f; A.Under = FMath::Max(City.GroundAt(A.Spot * 100.0), float(K.bSwims ? D.Home.At.Z : City.WaterLevel)); }
 		A.Ground = FMath::FInterpTo(A.Ground, A.Under, Dt, bAir ? 1.f : 10.f);
 
 		const float Hop = !bAir && K.Hop > 0 && A.V > K.Walk * 1.6f ? K.Hop * FMath::Abs(FMath::Sin(A.Phase * .5f)) : 0.f;
@@ -329,7 +343,6 @@ void AEarthAnimals::Move(FDen& D, float Dt, const FVector2D& Me, const AEarthCit
 void AEarthAnimals::Pose(const FEarthAnimalKind& K, FAnimal& A, float Dt, float Far) const
 {
 	if (!K.bBird) A.Body.Seen(Far, FMath::Max(35.f, K.Seen * .35f));   // the one-piece mesh of a bird has open and folded wings at once
-	if (Far > K.Seen * .8f && !A.bWings) return;
 	const float Time = GetWorld()->GetTimeSeconds();
 	if (A.bWings)
 	{
@@ -341,14 +354,16 @@ void AEarthAnimals::Pose(const FEarthAnimalKind& K, FAnimal& A, float Dt, float 
 		return;
 	}
 	const bool bRuns = A.V > K.Walk * 1.8f;
+	// Phase and head keep moving at any range: Move reads the hop from Phase, so a frozen phase is a frozen hop.
 	A.Phase = FMath::Fmod(A.Phase + Dt * 2 * PI * (A.Do == EDo::Climb && A.V < .1f ? 4.f : A.V / (K.bBird ? .32f : K.Stride * (bRuns ? 1.f : .55f))), 4 * PI);
+	const bool bEats = A.Do == EDo::Eat && FMath::Sin(Time * .37f + A.High * 7.f) < .55f;
+	A.Head = FMath::FInterpTo(A.Head, bEats ? 1.f : 0.f, Dt, 2.5f);
+	if (Far > K.Seen * .8f) return;
 	const float Reach = FMath::Clamp(A.V / K.Walk, 0.f, 1.f) * (bRuns ? .72f : .36f);
 	if (K.bBird) { if (!K.bSwims) { A.Body.Swing(TEXT("leg_L"), -FMath::Sin(A.Phase) * Reach); A.Body.Swing(TEXT("leg_R"), FMath::Sin(A.Phase) * Reach); } }
 	else A.Body.Trot(A.Phase, Reach, bRuns);
 
 	// Head down to eat, up now and then to look round.
-	const bool bEats = A.Do == EDo::Eat && FMath::Sin(Time * .37f + A.High * 7.f) < .55f;
-	A.Head = FMath::FInterpTo(A.Head, bEats ? 1.f : 0.f, Dt, 2.5f);
 	A.Body.Swing(TEXT("neck"), K.Dip * A.Head + (bEats && K.bBird ? .12f * FMath::Sin(Time * 9.f + A.High) : bEats ? .04f * FMath::Sin(Time * 3.f + A.High) : 0.f));
 	if (USceneComponent* Tail = A.Body.Find(TEXT("tail"))) Tail->SetRelativeRotation(FQuat(FVector(0, 0, 1), .22f * FMath::Sin(Time * 2.3f + A.High)));
 }
