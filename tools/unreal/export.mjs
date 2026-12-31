@@ -83,6 +83,16 @@ export function partsFromGlb(model, buffer) {
   return { size: manifestSizeCm(model.size), nodes };
 }
 
+/** Removes bake files from an earlier bake that this one did not write (a smaller radius, a tile
+ * turned to open lake, leaves gone), so the importer cannot pick them up by existence. Only the
+ * top level: tex/, trees/ and sounds/ beside the bake are not this script's to delete. */
+export function pruneBake(out, written) {
+  for (const name of fs.readdirSync(out)) {
+    if (written.has(name)) continue;
+    if (/^\d+_\d+(_far|_leaves|_ground|_kind)?\.(glb|png|json)$/.test(name) || ['beyond.glb', 'city.json', 'parts.json'].includes(name)) fs.rmSync(path.join(out, name));
+  }
+}
+
 async function main() {
   // the height reader was written for a browser worker; give it the two things it needs
   globalThis.createImageBitmap = async (blob) => readPng(Buffer.from(await blob.arrayBuffer()));
@@ -98,7 +108,7 @@ async function main() {
 
   const [x0, y0, x1, y1] = R === 'all' ? [0, 1, 2, 3].map((i) => Math[i < 2 ? 'min' : 'max'](...cities.map((c) => c.tiles[i]))) : [cx - +R, cy - +R, cx + +R, cy + +R];
   const downtown = cities.map((c) => lonLatToTile(...c.spawn).map(Math.floor));
-  fs.mkdirSync(out, { recursive: true }); const tiles = [], lake = [], pixels = {}, count = {}, grounds = {};
+  fs.mkdirSync(out, { recursive: true }); const written = new Set(), write = (name, data) => { written.add(name); fs.writeFileSync(path.join(out, name), data); }; const tiles = [], lake = [], pixels = {}, count = {}, grounds = {};
   const fileOf = (x, y) => cities.map((c) => path.join(root, `public/data/${c.id}/14/${x}/${y}.json`)).find((f) => fs.existsSync(f)), mapOf = (x, y) => { const f = fileOf(x, y); return f ? fromBaked(JSON.parse(fs.readFileSync(f)), S) : null; };
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const file = fileOf(x, y); if (!file) continue;
@@ -118,18 +128,18 @@ async function main() {
       data.objects.push({ kind: m.name, at: toUnrealCm(m.x, stand(m.x, m.z), m.z, ox, oz), yaw: headingToYaw(m.a) });
       const c = toUnrealCm(m.x, 0, m.z, ox, oz); data.trees = data.trees.filter((q) => Math.hypot(q.at[0] - c[0], q.at[1] - c[1]) > m.clear * 100);
     }
-    fs.writeFileSync(path.join(out, `${id}.glb`), glb(meshes));
+    write(`${id}.glb`, glb(meshes));
     // A small picture first tells how much of the tile is water.
     const rough = rasterize([t.areas, t.pave], S, 256)[1], wet = rough.reduce((n, v) => n + (v === 0), 0) / rough.length, shore = wet > 0.02 && t.waters.some((w) => w.level === city.waterLevel);
     if (wet === 1) lake.push(id);
     else {
       const { far, leaves } = farMeshes(t, build({}, false), S, { normals, solid });
-      fs.writeFileSync(path.join(out, `${id}_far.glb`), glb(far)); if (leaves.length) fs.writeFileSync(path.join(out, `${id}_leaves.glb`), glb(leaves));
+      write(`${id}_far.glb`, glb(far)); if (leaves.length) write(`${id}_leaves.glb`, glb(leaves));
       count.far = (count.far || 0) + far.concat(leaves).reduce((n, m) => n + m.idx.length / 3, 0);
     }
     const px = pixels[id] = wet === 1 ? Math.min(512, FAR) : shore || downtown.some(([u, v]) => Math.max(Math.abs(x - u), Math.abs(y - v)) <= 1) ? PX : FAR;
-    const [rgb, kind] = rasterize([t.areas, t.pave, borderPaint(around)], S, px); fs.writeFileSync(path.join(out, `${id}_ground.png`), writePng(px, px, rgb, 3)); fs.writeFileSync(path.join(out, `${id}_kind.png`), writePng(px, px, kind, 1));
-    fs.writeFileSync(path.join(out, `${id}.json`), JSON.stringify(data)); tiles.push(id);
+    const [rgb, kind] = rasterize([t.areas, t.pave, borderPaint(around)], S, px); write(`${id}_ground.png`, writePng(px, px, rgb, 3)); write(`${id}_kind.png`, writePng(px, px, kind, 1));
+    write(`${id}.json`, JSON.stringify(data)); tiles.push(id);
     for (const k of Object.keys(data)) if (Array.isArray(data[k]) && !['tile', 'origin'].includes(k)) count[k] = (count[k] || 0) + data[k].length; console.log(id, meshes.reduce((n, m) => n + m.idx.length / 3, 0), 'triangles');
   }
   if (!tiles.length) throw new Error('no baked tiles here');
@@ -138,14 +148,14 @@ async function main() {
   // A place on a border lies on two tiles or more, and one of them can be missing.
   const edge = (x, z) => { const u = (x - bx) / S, v = (z - bz) / S; for (const i of new Set([Math.floor(u + 1e-6), Math.floor(u - 1e-6)])) for (const j of new Set([Math.floor(v + 1e-6), Math.floor(v - 1e-6)])) { const g = grounds[`${x0 + i}_${y0 + j}`]; if (g) return g(x - bx - i * S, z - bz - j * S); } return null; };
   const out60 = beyond([bx, bz], cells, edge, city.waterLevel, S), sheet = (name, material, m) => ({ name, material, ...m, nor: normals(m.pos, m.idx) });
-  fs.writeFileSync(path.join(out, 'beyond.glb'), glb([sheet('land', 'M_Land', out60.land), ...(out60.water.idx.length ? [sheet('lake', 'M_Water', out60.water)] : [])])); count.beyond = (out60.land.idx.length + out60.water.idx.length) / 3;
+  write('beyond.glb', glb([sheet('land', 'M_Land', out60.land), ...(out60.water.idx.length ? [sheet('lake', 'M_Water', out60.water)] : [])])); count.beyond = (out60.land.idx.length + out60.water.idx.length) / 3;
   const parts = {}; for (const m of read('public/models/manifest.json').models) {
     if (!/vehicle|aircraft|person|animal/.test(m.kind)) continue;
     parts[m.name] = partsFromGlb(m, fs.readFileSync(path.join(root, 'public/models', m.file)));
   }
-  fs.writeFileSync(path.join(out, 'parts.json'), JSON.stringify(parts));
+  write('parts.json', JSON.stringify(parts));
   const spawnH = await (async () => { const [ox, oz] = frame.tileOrigin(cx, cy); return sampler(await heights(14, cx, cy), S)(-ox, -oz); })();
-  fs.writeFileSync(path.join(out, 'city.json'), JSON.stringify({ city: cities.map((c) => c.name).join(' and '), lon, lat, tiles, lake, tileSize: round1(S * 100), waterLevel: city.waterLevel * 100, spawn: [0, 0, round1(spawnH * 100)], groundPixels: PX, pixels, far: true }, null, 1)); console.log(count);
+  write('city.json', JSON.stringify({ city: cities.map((c) => c.name).join(' and '), lon, lat, tiles, lake, tileSize: round1(S * 100), waterLevel: city.waterLevel * 100, spawn: [0, 0, round1(spawnH * 100)], groundPixels: PX, pixels, far: true }, null, 1)); pruneBake(out, written); console.log(count);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
