@@ -6,6 +6,8 @@ A single-player, browser-based open world built on the real planet. Pick a point
 
 ## Develop
 
+Needs Node 22.12 or newer (`.nvmrc` pins 22; CI runs 22).
+
 ```sh
 npm install
 npm run dev      # local server
