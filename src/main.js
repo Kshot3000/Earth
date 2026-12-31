@@ -26,7 +26,7 @@ import { createInput } from './ui/input.js';
 import { Hud } from './ui/hud.js';
 
 const $ = (id) => document.getElementById(id), params = new URLSearchParams(location.search), base = document.baseURI;
-const step = (t, p) => { $('loadStep').textContent = t; $('loadBar').style.width = `${p}%`; };
+const step = (t, p) => { $('loadStep').textContent = t; const bar = $('loadBar'); bar.style.width = `${p}%`; bar.setAttribute('aria-valuenow', p); };
 const TIPS = ['Earth cars are shared. Walk up to any parked car and press E.', 'People on the street will talk to you. Some of them need a hand.', 'The weather and the light outside are what this place has right now.', 'Careful driving earns more Goodwill than fast driving.', 'Beaches collect litter. Picking it up helps.'];
 
 class Game {

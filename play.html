@@ -18,7 +18,7 @@
 </head>
 <body>
 <canvas id="view" aria-label="Game view"></canvas>
-<div id="load"><div class="blade" id="loadPlace">Finding the place</div><p id="loadStep">Reading the map</p><div class="bar"><i id="loadBar"></i></div><p class="tip" id="loadTip"></p></div>
+<div id="load"><div class="blade" id="loadPlace">Finding the place</div><p id="loadStep" role="status">Reading the map</p><div class="bar"><i id="loadBar" role="progressbar" aria-label="Loading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></i></div><p class="tip" id="loadTip"></p></div>
 <div id="hud" hidden>
   <header>
     <div class="blade" id="street">&nbsp;</div>
