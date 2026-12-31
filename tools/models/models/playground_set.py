@@ -71,7 +71,7 @@ def build(m):
         m.sheet([(1.50, ys, .32), (2.30, ys, .32), (2.30, ys, .44), (1.50, ys, .44)], .02, 'yellow')
     # two support legs under the slope
     for s in (1, -1):
-        m.rod((.30, sy + s * .18, .02), (.30, sy + s * .18, .81), .035, 'steel', seg=6)
+        m.rod((.30, sy + s * .18, .02), (.30, sy + s * .18, .66), .035, 'steel', seg=6)   # top just under the chute (surface z .6875 here)
 
     # ---- swing frame: bar along X at y 1.9, z 2.3, on two A-shaped legs
     by, bz = 1.9, 2.30
@@ -85,7 +85,8 @@ def build(m):
 
     # ---- two swings: thin chains (trim), black seats at z .5
     for x in (1.30, 2.40):
-        for s in (1, -1):
-            m.rod((x, by + s * .22, bz - .02), (x, by + s * .22, .52), .013, 'trim', seg=4)
-        m.box(x, by, .50, .28, .50, .04, 'trim', .01)
-        m.rod((x - .11, by - .25, .42), (x - .11, by + .25, .42), .013, 'trim', seg=4)   # footrest bar
+        for s in (1, -1):   # chains separate along the bar, so their tops land on it
+            m.rod((x + s * .22, by, bz - .02), (x + s * .22, by, .52), .013, 'trim', seg=4)
+            m.rod((x + s * .22, by, .52), (x + s * .22, by - .11, .42), .013, 'trim', seg=4)   # footrest hanger
+        m.box(x, by, .50, .50, .28, .04, 'trim', .01)
+        m.rod((x - .22, by - .11, .42), (x + .22, by - .11, .42), .013, 'trim', seg=4)   # footrest bar
