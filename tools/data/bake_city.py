@@ -25,6 +25,12 @@ def unmerc(x, y, z):
     n = 2 ** z
     return (x / n * 360 - 180, math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y / n)))))
 
+def write_atomic(path, text):
+    # Temp sibling + rename: an interrupted bake never leaves a truncated
+    # tile/index/cache file behind for the game (or the next bake) to load.
+    tmp = path.with_name(path.name + '.tmp')
+    tmp.write_text(text); os.replace(tmp, path)
+
 def load(kind, box, release, cache):
     path = cache / f'{kind}.parquet'
     if not path.exists():
@@ -34,7 +40,8 @@ def load(kind, box, release, cache):
         w, s, e, n = box
         f = (pc.field('bbox', 'xmin') < e) & (pc.field('bbox', 'xmax') > w) & (pc.field('bbox', 'ymin') < n) & (pc.field('bbox', 'ymax') > s)
         t = ds.dataset(f'overturemaps-us-west-2/release/{release}/theme={THEMES[kind]}/type={kind}/', filesystem=s3).to_table(filter=f)
-        pq.write_table(t, path)
+        tmp = path.with_name(path.name + '.tmp')
+        pq.write_table(t, tmp); os.replace(tmp, path)
     rows = pq.read_table(path).to_pylist()
     for r in rows:
         r['geom'] = shapely.from_wkb(r.pop('geometry'))
@@ -257,10 +264,19 @@ def main():
     out = ROOT / a.id; total = 0
     far = {(x, y): dict(v=1, a=[]) for x in range(x0 // 4, x1 // 4 + 1) for y in range(y0 // 4, y1 // 4 + 1)}
     put_areas(12, far, 6 / mpu)
+    written = set()
     for z, group in ((14, tiles), (12, far)):
         for (x, y), t in group.items():
             f = out / str(z) / str(x) / f'{y}.json'; f.parent.mkdir(parents=True, exist_ok=True)
-            f.write_text(json.dumps(t, separators=(',', ':'), ensure_ascii=False)); total += f.stat().st_size
+            write_atomic(f, json.dumps(t, separators=(',', ':'), ensure_ascii=False)); total += f.stat().st_size
+            written.add(f)
+    # A re-bake with a smaller bbox must not leave orphan tiles shipping.
+    for z in (14, 12):
+        for f in (out / str(z)).rglob('*.json'):
+            if f not in written:
+                f.unlink()
+                try: f.parent.rmdir()
+                except OSError: pass
     runways = []
     for r in data['infrastructure']:
         if r['class'] == 'runway' and r['geom'].geom_type == 'LineString':
@@ -268,7 +284,7 @@ def main():
     idx = ROOT / 'index.json'; cities = json.loads(idx.read_text())['cities'] if idx.exists() else []
     cities = [c for c in cities if c['id'] != a.id] + [dict(id=a.id, name=a.name, tiles=[x0, y0, x1, y1], spawn=a.spawn, bbox=[round(v, 5) for v in (w, s, e, n)],
               waterLevel=a.water_level, runways=runways, release=a.release)]
-    idx.write_text(json.dumps(dict(cities=cities), indent=1))
+    write_atomic(idx, json.dumps(dict(cities=cities), indent=1))
     print(f'{len(tiles)} tiles, {total / 1e6:.1f} MB'); print(collections.Counter(b[0] for t in tiles.values() for b in t['b']))
 
 if __name__ == '__main__': main()
