@@ -189,7 +189,9 @@ void AEarthVehicle::Move(float Throttle, float Turn, bool bBrake, float Dt)
 	float Yaw = FMath::DegreesToRadians(GetActorRotation().Yaw);
 	FVector2D Ahead(FMath::Cos(Yaw), FMath::Sin(Yaw)), Side(-Ahead.Y, Ahead.X);
 	float Vf = Velocity | Ahead, Vs = Velocity | Side;
-	const float Top = bMotor ? 48.f : bBike ? 11.f : bBus ? 25.f : 50.f, Power = bMotor ? 7.f : bBike ? 2.4f : bBus ? 2.6f : 5.6f, Grip = bMotor ? .9f : bBike ? .75f : .95f;
+	const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>();
+	const float Roads = G && G->Weather ? G->Weather->Grip() : 1.f;   // wet or snowy streets hold less, as in the browser game
+	const float Top = bMotor ? 48.f : bBike ? 11.f : bBus ? 25.f : 50.f, Power = bMotor ? 7.f : bBike ? 2.4f : bBus ? 2.6f : 5.6f, Grip = (bMotor ? .9f : bBike ? .75f : .95f) * Roads;
 
 	float A = 0;
 	if (Throttle > .05f) A = Vf < -.5f ? 9.f * Throttle : Power * Throttle * (1.f - FMath::Pow(FMath::Max(0.f, Vf) / Top, 1.6f));

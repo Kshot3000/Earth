@@ -138,7 +138,7 @@ void AEarthWeather::Read(const FString& Text)
 	if (bSnow) Visibility = FMath::Min(Visibility, 5200.f - Heavy * 4000.f);
 	if (bRain) Visibility = FMath::Min(Visibility, 14000.f - Heavy * 8000.f);
 	Visibility = FMath::Max(150.f, Visibility);
-	Rain = bRain ? Heavy : 0; Snow = bSnow ? Heavy : 0;
+	Rain = bRain ? Heavy : 0; Snow = bSnow ? Heavy : 0; Precip = float(Num(TEXT("precipitation"), 0));
 	Cloud = FMath::Max(float(Num(TEXT("cloud_cover"), 30)) / 100.f, bRain || bSnow ? .85f : 0.f);
 	SnowOnGround = FMath::Min(1.f, float(Num(TEXT("snow_depth"), 0)) / .06f + Snow * .35f);
 	WindKmh = Num(TEXT("wind_speed_10m"), 0); WindFrom = Num(TEXT("wind_direction_10m"), 0);
@@ -148,6 +148,19 @@ void AEarthWeather::Read(const FString& Text)
 	bLive = true;
 	SunWait = 0;
 	UE_LOG(LogEarthWeather, Display, TEXT("EARTHLOG weather: %s, %.0f C, cloud %.2f, visibility %.0f m"), *Label, Celsius, Cloud, Visibility);
+}
+
+float AEarthWeather::Grip() const
+{
+	const float Slick = Rain > 0 ? .5f + .5f * Rain : Precip > 0 ? .4f : 0.f;
+	return FMath::Max(.42f, 1.f - .25f * Slick - .45f * SnowOnGround);
+}
+
+float AEarthWeather::Density() const
+{
+	const double Local = Now() + .5 + Offset / 86400.0, Clock = (Local - FMath::FloorToDouble(Local)) * 24.0;
+	const float ByHour = Clock < 5 ? .18f : Clock < 7 ? .5f : Clock > 21 ? .45f : 1.f;
+	return ByHour * (Rain > 0 || Snow > 0 ? .65f : 1.f);
 }
 
 FString AEarthWeather::Line() const
