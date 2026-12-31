@@ -288,9 +288,9 @@ void AEarthStreets::Tick(float Seconds)
 			if (R.bWalk && R.Length() > 10 && D < 210) WalkPool.Add(I);
 		}
 	}
-	// Fewer about in bad weather. Everything may appear nearby at the start, later only out of sight.
+	// Fewer about at night and in bad weather, as in the browser game. Everything may appear nearby at the start, later only out of sight.
 	const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>();
-	const float Mood = G && G->Weather && (G->Weather->Rain > 0 || G->Weather->Snow > 0) ? .65f : 1.f;
+	const float Mood = G && G->Weather ? G->Weather->Density() : 1.f;
 	const bool bStart = Clock < 4;
 	for (int32 K = 0; K < 3 && Cars.Num() < FMath::Min<float>(MaxCars, CarPool.Num() / 3.f) * Mood; ++K) AddCar(Me, bStart ? 25 : 130);
 	for (int32 K = 0; K < 2 && People.Num() < MaxPeople * Mood && WalkPool.Num(); ++K) AddWalker(Me, bStart ? 8 : 60);
@@ -445,6 +445,7 @@ void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)
 	const float MyZ = Pawn->GetActorLocation().Z;
 	const AEarthGameMode* G = GetWorld()->GetAuthGameMode<AEarthGameMode>();
 	const bool bDark = G && G->Weather && G->Weather->Night > .35f;
+	const float Grip = G && G->Weather ? G->Weather->Grip() : 1.f;   // traffic slows and brakes gentler on slick streets, as in the browser game
 	// Cars and bikes that the player got out of. They stay where they are until the player is far away.
 	TArray<AEarthVehicle*> Left;
 	for (TActorIterator<AEarthVehicle> It(GetWorld()); It; ++It) if (!It->bTraffic && *It != Pawn && !It->GetController())
@@ -458,7 +459,7 @@ void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)
 		const FStreet& R = Streets[C.Street];
 		const double Rest = C.Along.Last() - C.S;
 		const FVector2D F = WayOf(C.Yaw);
-		float Top = R.Kmh > 0 ? R.Kmh / 3.6f : R.Width > 9 ? 13.5f : 10.5f, Gap = 60, Ahead = Top;
+		float Top = (R.Kmh > 0 ? R.Kmh / 3.6f : R.Width > 9 ? 13.5f : 10.5f) * (.8f + .2f * Grip), Gap = 60, Ahead = Top;
 		if (C.S < C.Turn) Top = FMath::Min(Top, 5.5f);
 
 		bool bCrossed = false, bRoomBehind = true;
@@ -525,7 +526,7 @@ void AEarthStreets::MoveCars(float Dt, const FVector2D& Me)
 		}
 		const float Room = 1.8f + C.V * 1.15f + C.V * (C.V - Ahead) / 6;
 		const float A = 2.3f * (1 - FMath::Pow(C.V / Top, 4.f) - FMath::Square(FMath::Max(0.f, Room) / FMath::Max(.3f, Gap)));
-		C.V = Gap < .5f ? 0.f : FMath::Max(0.f, C.V + FMath::Max(-7.f, A) * Dt);
+		C.V = Gap < .5f ? 0.f : FMath::Max(0.f, C.V + FMath::Max(-7.f * Grip, A) * Dt);
 		if (C.Aside > 0) C.V = FMath::Min(C.V, 3.f);
 		if (C.Reverse > 0) { C.V = 0; C.Reverse -= 1.6f * Dt; C.S = FMath::Max(0.f, C.S - 1.6f * Dt); }
 		C.Shift = FMath::FInterpConstantTo(C.Shift, C.Goal, Dt, .2f + C.V * .45f);
