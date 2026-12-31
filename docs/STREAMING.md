@@ -1,6 +1,6 @@
 # Plan: a map that loads as you move
 
-Steps 1 and 2 are done and tested. Steps 3 and 4 are written: the export takes all 80 tiles and makes a light mesh of each for the far view. All of Kenosha is about 80 tiles of 1.8 km, and Racine comes after that.
+Steps 1 and 2 are done and tested. Steps 3 and 4 are written: the export takes all 88 tiles and makes a light mesh of each for the far view. All of Kenosha is 88 tiles of 1.8 km, and Racine comes after that.
 
 ## What changes
 
@@ -19,7 +19,7 @@ The plane flies at up to about 90 m/s, so it crosses a tile in 20 seconds. Each 
 
 ## Size
 
-| | 9 tiles now | 80 tiles, all of Kenosha |
+| | 9 tiles now | 88 tiles, all of Kenosha |
 | --- | --- | --- |
 | Ground pictures at 8192 | about 0.4 GB | about 3.5 GB |
 | Ground pictures at 4096 | about 0.1 GB | about 0.9 GB |
@@ -32,7 +32,7 @@ These are estimates from the texture format, not measurements. Decided: 8192 for
 | --- | --- | --- |
 | 1 | The same 9 tiles as separate actors | Same pictures, no slower than now |
 | 2 | Background loading and unloading, still 9 tiles | No frame over 50 ms on a drive and a flight across all tiles |
-| 3 | All 80 tiles baked | Drive from the harbor to I-94 without a stop |
+| 3 | All 88 tiles baked | Drive from the harbor to I-94 without a stop |
 | 4 | The far ring | From the plane the city goes on to the horizon |
 | 5 | Racine | The same with a second city, and memory stays flat. The map data is in `public/data/us/wi/racine` (121 tiles) and joins Kenosha without a gap: `export.mjs --city us/wi/kenosha,us/wi/racine --radius all` makes one map of 209 tiles |
 | 6 | Milwaukee | The same with 485 tiles. Add `,us/wi/milwaukee` to `--city` |
