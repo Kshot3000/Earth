@@ -16,8 +16,9 @@ function scene(name, seconds, sound, shots = []) {
     for (const k in now) { const w = load(k), p = (at[k] = ((at[k] ?? 0) + now[k][1]) % w.length), j = Math.floor(p), f = p - j; loud[k] = (loud[k] ?? now[k][0]) + (now[k][0] - (loud[k] ?? now[k][0])) * 0.0005; x[i] += loud[k] * (w[j] * (1 - f) + w[(j + 1) % w.length] * f); }
   }
   for (const [t, k, a, p] of shots) { const w = load(k), o = Math.floor(t * RATE); for (let i = 0; i * p < w.length - 1 && o + i < n; i++) { const q = i * p, j = Math.floor(q); x[o + i] += a * (w[j] * (1 - q + j) + w[j + 1] * (q - j)); } }
+  let peak = 0; for (let i = 0; i < n; i++) { x[i] *= Math.min(1, i / 4000, (n - i) / 8000); peak = Math.max(peak, Math.abs(x[i])); } const k = peak > 0.98 ? 0.98 / peak : 1; // a loud mix is turned down whole, never clipped flat
   const b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(RATE, 24); b.writeUInt32LE(RATE * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
-  for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(clamp(x[i] * Math.min(1, i / 4000, (n - i) / 8000), -1, 1) * 32767), 44 + i * 2);
+  for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(clamp(x[i] * k, -1, 1) * 32767), 44 + i * 2);
   fs.writeFileSync(path.join(out, name + '.wav'), b);
 }
 const WIND = 15 / 55, steps = (from, to, every, loud) => { const l = []; for (let t = from, k = 0; t < to; t += every, k++) l.push([t, `step_${1 + ((k * 7) % 11) % 4}`, loud, 0.92 + ((k * 5) % 9) * 0.02]); return l; };
