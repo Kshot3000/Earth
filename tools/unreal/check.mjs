@@ -131,7 +131,7 @@ export function checkGlb(buf, tileSizeCm) {
   push(out, pos?.type === 'VEC3' && vec(pos.min, 3) && vec(pos.max, 3), 'glb: terrain position bounds are missing');
   if (vec(pos?.max, 3)) {
     push(out, pos.max[0] > 100 && pos.max[2] > 100 && pos.max[0] <= metres + 2 && pos.max[2] <= metres + 2, `glb: terrain spans x ${pos.max[0]} z ${pos.max[2]}, expected metres across a ${metres.toFixed(0)} m tile`);
-    push(out, pos.max.every((v) => v < 20_000) && pos.min.every((v) => v > -1000), 'glb: terrain positions look like centimetres; the file must stay in metres');
+    push(out, pos.max.every((v) => v < 20_000) && (!vec(pos.min, 3) || pos.min.every((v) => v > -1000)), 'glb: terrain positions look like centimetres; the file must stay in metres');
   }
   push(out, idx?.componentType === 5125, 'glb: terrain indices must be unsigned 32-bit');
   push(out, mat?.name === 'M_Ground', 'glb: terrain material must be M_Ground');
