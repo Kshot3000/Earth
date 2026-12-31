@@ -4,8 +4,9 @@ import { PbfReader } from 'pbf';
 import { Q } from '../geo.js';
 
 export function decodeRing(d, k) {
-  const out = new Array(d.length); let x = 0, y = 0;
-  for (let i = 0; i < d.length; i += 2) { x += d[i]; y += d[i + 1]; out[i] = x * k; out[i + 1] = y * k; }
+  const n = d.length - (d.length % 2); // a trailing half-pair is corrupt data, not a NaN point
+  const out = new Array(n); let x = 0, y = 0;
+  for (let i = 0; i < n; i += 2) { x += d[i]; y += d[i + 1]; out[i] = x * k; out[i + 1] = y * k; }
   return out;
 }
 
@@ -14,14 +15,14 @@ export function fromBaked(t, S) {
   const k = S / Q;
   return {
     buildings: (t.b || []).map(([kind, h, min, d]) => ({ kind, h: h / 10, min: min / 10, ring: decodeRing(d, k) })),
-    roads: (t.r || []).map(([cls, n, oneway, speed, level, d]) => ({ cls, name: n < 0 ? '' : t.n[n], oneway, speed, level, pts: decodeRing(d, k), raw: ends(d) })),
+    roads: (t.r || []).map(([cls, n, oneway, speed, level, d]) => ({ cls, name: n < 0 ? '' : t.n?.[n] ?? '', oneway, speed, level, pts: decodeRing(d, k), raw: ends(d) })),
     areas: (t.a || []).map(([kind, ...rings]) => ({ kind, rings: rings.map((r) => decodeRing(r, k)) })),
     trees: (t.t || []).map((v) => v * k),
     objects: (t.o || []).map(([kind, x, y]) => ({ kind, x: x * k, z: y * k })),
     places: (t.p || []).map(([name, cat, x, y]) => ({ name, cat, x: x * k, z: y * k })),
   };
 }
-function ends(d) { let x = 0, y = 0; for (let i = 0; i < d.length; i += 2) { x += d[i]; y += d[i + 1]; } return [d[0], d[1], x, y]; }
+function ends(d) { let x = 0, y = 0; for (let i = 0; i + 1 < d.length; i += 2) { x += d[i]; y += d[i + 1]; } return [d[0], d[1], x, y]; }
 
 const LANDCOVER = { wood: 'wood', forest: 'wood', grass: 'grass', farmland: 'farm', sand: 'sand', ice: 'ice', wetland: 'wetland', rock: 'rock' };
 const LANDUSE = { residential: 'residential', commercial: 'commercial', retail: 'commercial', industrial: 'industrial', pitch: 'pitch', playground: 'playground', track: 'track', cemetery: 'park', school: 'park', university: 'park', college: 'park', stadium: 'park', quarry: 'dirt', garages: 'commercial' };
@@ -75,7 +76,7 @@ export function fromVectorTile(buffer) {
     t.r.push([l.cls, ni, l.oneway, 0, l.level, deltaPairs(l.pts)]);
   }
   t.n = [...names.keys()];
-  each('poi', (f, p, s) => { const [[q]] = f.loadGeometry(); const n = p['name:latin'] || p.name; if (n && q.x >= 0 && q.y >= 0 && q.x * s < Q && q.y * s < Q) t.p.push([n, String(p.subclass || p.class).replace(/_/g, ' '), Math.round(q.x * s), Math.round(q.y * s)]); });
+  each('poi', (f, p, s) => { const q = f.loadGeometry()[0]?.[0]; const n = p['name:latin'] || p.name; if (n && q && q.x >= 0 && q.y >= 0 && q.x * s < Q && q.y * s < Q) t.p.push([n, String(p.subclass || p.class).replace(/_/g, ' '), Math.round(q.x * s), Math.round(q.y * s)]); });
   t.ocean = ocean;
   return t;
 }
