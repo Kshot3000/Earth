@@ -96,7 +96,7 @@ class Game {
   closePerson(r) { const p = this.player; let b = null, bd = r; for (const q of this.peds.list) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd && !q.scare) { bd = d; b = q; } } return b; }
   use() { if (this.ui.opts) return; this.option()?.go(); }
   sit(type, color, x, z, h) { this.player.enter(type, this.models[type], color, x, z, h); this.audio.start(); this.audio.burst(220, 0.18, 0.3, 'lowpass'); }
-  getOut() { const i = this.player.exit(), t = this.world.tileAt(i.x, i.z); this.audio.burst(220, 0.18, 0.3, 'lowpass'); if (i.type === 'plane') return; t?.parked?.push({ x: i.x, y: i.y, z: i.z, h: i.h, type: i.type, color: i.color }); }
+  getOut() { const i = this.player.exit(), t = this.world.tileAt(i.x, i.z); this.audio.burst(220, 0.18, 0.3, 'lowpass'); if (i.type === 'plane') { const o = vehicleObject(this.models.plane, i.color); o.position.set(i.x, i.y, i.z); o.rotation.y = i.h; this.scene.add(o); this.air.parked.push(o); if (t) (t.planes ||= []).push(o); return; } t?.parked?.push({ x: i.x, y: i.y, z: i.z, h: i.h, type: i.type, color: i.color }); }
   /** Menu shortcuts: bring a vehicle to the player. */
   ride(kind) {
     const p = this.player, w = this.world; if (p.mode !== 'foot') { if (p.mode === 'plane') p.leaveObject(), (p.mode = 'foot'); else this.getOut(); } if (kind === 'foot') { p.place(p.x, p.z, p.h); return; } const col = COLORS[(Math.random() * COLORS.length) | 0];
