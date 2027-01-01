@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { TRAFFIC, COLORS } from './models.js';
 import { look } from './people.js';
 
-const lerp = (a, b, t) => a + (b - a) * t, turnTo = (a, b, m) => { let d = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI; return a + Math.max(-m, Math.min(m, d)); };
+const lerp = (a, b, t) => a + (b - a) * t, turnTo = (a, b, m) => { const d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return a + Math.max(-m, Math.min(m, d)); };
 export const signalState = (id, axis, t) => { const c = (t + id * 7.3 + (axis ? 22 : 0)) % 44; return c < 17.5 ? 0 : c < 21 ? 1 : 2; }; // 0 green 1 amber 2 red
 
 export class Network {
@@ -47,7 +47,7 @@ export class Traffic {
       const end = c.dir > 0 ? 1 : 0, ctl = c.e.ctl[end]; if (ctl === 1) { const p = c.path, n = p.length, st = signalState(c.e.ids[end], Math.abs(p[n - 2] - p[n - 4]) > Math.abs(p[n - 1] - p[n - 3]) ? 1 : 0, this.t); if (st === 2 || (st === 1 && left > c.v * 1.4)) { if (left - 0.4 < gap && left > 0.05) { gap = left - 0.4; vl = 0; } } } else if (ctl === 2 && !c.cleared) { if (left - 0.3 < gap) { gap = left - 0.3; vl = 0; } if (left < 3 && c.v < 0.4) { c.wait += dt; if (c.wait > 1.1 && !this.cars.some((o) => o !== c && o.v > 2 && Math.hypot(o.x - c.x - fx * 9, o.z - c.z - fz * 9) < 8)) c.cleared = true; } }
       const s0 = 1.8 + c.v * 1.15 + (c.v * (c.v - vl)) / 6, a = 2.3 * (1 - (c.v / vmax) ** 4 - (Math.max(0, s0) / Math.max(0.3, gap)) ** 2); c.v = Math.max(0, c.v + Math.max(-7 * grip, a) * dt); if (gap < 0.5) c.v = 0; c.s += c.v * dt; c.roll += (c.v * dt) / 0.34;
       if (c.s >= L && !this.next(c)) { c.s = L; c.v = 0; c.dead = Math.hypot(c.x - pos.x, c.z - pos.z) > 60 || (c.wait += dt) > 6; }
-      const p = along(c, c.s), h = Math.atan2(p[2], p[3]); const nh = turnTo(c.h, h, dt * (1.2 + c.v * 0.4)); c.steer = lerp(c.steer, Math.max(-0.5, Math.min(0.5, (((h - c.h + 9.42) % 6.283) - 3.14159) * 1.6)), dt * 6); c.h = nh; c.x = p[0] + (c.px || 0); c.z = p[1] + (c.pz || 0); if (c.px) { c.px *= 0.97; c.pz *= 0.97; if (Math.abs(c.px) + Math.abs(c.pz) < 0.02) c.px = c.pz = 0; }
+      const p = along(c, c.s), h = Math.atan2(p[2], p[3]); const nh = turnTo(c.h, h, dt * (1.2 + c.v * 0.4)); c.steer = lerp(c.steer, Math.max(-0.5, Math.min(0.5, Math.atan2(Math.sin(h - c.h), Math.cos(h - c.h)) * 1.6)), dt * 6); c.h = nh; c.x = p[0] + (c.px || 0); c.z = p[1] + (c.pz || 0); if (c.px) { c.px *= 0.97; c.pz *= 0.97; if (Math.abs(c.px) + Math.abs(c.pz) < 0.02) c.px = c.pz = 0; }
       const y0 = this.world.floor(c.x - fx * 1.4, c.z - fz * 1.4, c.y), y1 = this.world.floor(c.x + fx * 1.4, c.z + fz * 1.4, c.y); c.y = lerp(c.y, (y0 + y1) / 2, Math.min(1, dt * 12)); c.pitch = Math.atan2(y0 - y1, 2.8);
     }
   }
