@@ -14,8 +14,11 @@ export class Fixed {
     for (const [k, m] of Object.entries(fixed)) { if (m.kind !== 'building') continue; const max = m.landmark ? 4 : 160, add = (key, turn) => { this.sets[key] = { max, landmark: m.landmark, list: m.parts.map(({ name, geo, mat }) => { const o = new THREE.InstancedMesh(turn(geo), mat, max); o.count = 0; o.frustumCulled = false; o.castShadow = o.receiveShadow = true; scene.add(o); if (PAINTS[name] && !m.landmark) { o.userData.tint = PAINTS[name]; o.setColorAt(0, TINTS[0]); } return o; }) }; }; add(k, (g) => g); if (/_l_/.test(k)) add(k + '~', mirrored); }
   }
   update(p, tiles) {
-    if (!this.dirty && Math.hypot(p.x - this.at.x, p.z - this.at.z) < 15) return; this.dirty = false; this.at = { x: p.x, z: p.z }; const n = {};
-    for (const t of tiles) { if (!t.ready) continue; for (const m of t.models) { const key = m.mirror ? m.name + '~' : m.name, s = this.sets[key], i = n[key] || 0; if (!s || i >= s.max) continue; const x = m.x + t.x, z = m.z + t.z; if (!s.landmark && Math.hypot(x - p.x, z - p.z) > MODEL_REACH + 32) continue; n[key] = i + 1; this.M.compose(this.v.set(x, m.y, z), this.q.setFromAxisAngle(UP, m.h), this.s.set(...m.s)); for (const o of s.list) { o.setMatrixAt(i, this.M); if (o.userData.tint) o.setColorAt(i, o.userData.tint[(m.seed >>> 8) % o.userData.tint.length]); } } }
+    if (!this.dirty && Math.hypot(p.x - this.at.x, p.z - this.at.z) < 15) return; this.dirty = false; this.at = { x: p.x, z: p.z }; const n = {}, cand = [];
+    // nearest first, so a full set keeps the buildings beside the player
+    for (const t of tiles) { if (!t.ready) continue; for (const m of t.models) { const key = m.mirror ? m.name + '~' : m.name, s = this.sets[key]; if (!s) continue; const x = m.x + t.x, z = m.z + t.z, d = Math.hypot(x - p.x, z - p.z); if (!s.landmark && d > MODEL_REACH + 32) continue; cand.push([d, key, m, x, z]); } }
+    cand.sort((a, b) => a[0] - b[0]);
+    for (const [, key, m, x, z] of cand) { const s = this.sets[key], i = n[key] || 0; if (i >= s.max) continue; n[key] = i + 1; this.M.compose(this.v.set(x, m.y, z), this.q.setFromAxisAngle(UP, m.h), this.s.set(...m.s)); for (const o of s.list) { o.setMatrixAt(i, this.M); if (o.userData.tint) o.setColorAt(i, o.userData.tint[(m.seed >>> 8) % o.userData.tint.length]); } }
     for (const [k, s] of Object.entries(this.sets)) for (const o of s.list) { o.count = n[k] || 0; o.visible = o.count > 0; o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; }
   }
 }
