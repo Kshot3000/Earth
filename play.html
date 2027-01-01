@@ -39,11 +39,11 @@
     <section>
       <h2>Get around</h2>
       <div class="grid" id="rides"></div>
-      <h2>Weather and time</h2>
-      <div class="row"><select id="wxSel" aria-label="Weather"><option value="live">Live weather</option><option value="clear">Clear</option><option value="cloudy">Cloudy</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="fog">Fog</option></select>
+      <h2 id="wxHeading">Weather and time</h2>
+      <div class="row" role="group" aria-labelledby="wxHeading"><select id="wxSel" aria-label="Weather"><option value="live">Live weather</option><option value="clear">Clear</option><option value="cloudy">Cloudy</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="fog">Fog</option></select>
       <select id="timeSel" aria-label="Time of day"><option value="live">Live time</option><option value="7">Early morning</option><option value="12">Noon</option><option value="16">Late afternoon</option><option value="19">Evening</option><option value="23">Night</option></select></div>
-      <h2>Settings</h2>
-      <div class="row"><select id="qSel" aria-label="Graphics"><option value="0">Graphics: light</option><option value="1">Graphics: standard</option><option value="2">Graphics: high</option></select><button id="sndBtn">Sound on</button><button id="unitBtn">Miles</button></div>
+      <h2 id="settingsHeading">Settings</h2>
+      <div class="row" role="group" aria-labelledby="settingsHeading"><select id="qSel" aria-label="Graphics"><option value="0">Graphics: light</option><option value="1">Graphics: standard</option><option value="2">Graphics: high</option></select><button id="sndBtn">Sound on</button><button id="unitBtn">Miles</button></div>
     </section>
     <section>
       <h2>Controls</h2>
