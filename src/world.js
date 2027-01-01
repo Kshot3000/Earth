@@ -1,7 +1,7 @@
 // Streams map tiles around the player and answers questions about them:
 // how high is the ground, what is solid, which street is this.
 import * as THREE from 'three';
-import { Frame, Z, FAR_Z, isDry } from './geo.js';
+import { Frame, Z, FAR_Z, isDry, wrapTileX } from './geo.js';
 import { N, sampler } from './worker/dem.js';
 import { groundMaterial, buildingMaterial, waterMaterial, bankMaterial } from './render/materials.js';
 import { U } from './render/shared.js';
@@ -34,7 +34,7 @@ export class World {
   /** Midwest houses and shops only suit the north-eastern United States and its neighbours. */
   modelSizes(z, x, y) { if (!this.sizes || z !== Z) return null; const [lon, lat] = this.frame.toLonLat((x + 0.5 - this.frame.ox) * this.frame.S, (y + 0.5 - this.frame.oy) * this.frame.S); return lon > -98 && lon < -71 && lat > 37.5 && lat < 47.5 ? this.sizes : null; }
   city(tx, ty) { return this.cities.find((c) => tx >= c.tiles[0] && ty >= c.tiles[1] && tx <= c.tiles[2] && ty <= c.tiles[3]); }
-  ask(z, x, y, S, city) { return new Promise((res) => { const id = ++this.seq, w = this.workers.reduce((a, b) => (b.busy < a.busy ? b : a)); w.busy++; this.pending.set(id, res); w.postMessage({ id, z, x, y, S, baked: city && new URL(`data/${city.id}`, document.baseURI).href, waterLevel: city?.waterLevel, lat: this.frame.lat, dry: isDry(this.frame.lon, this.frame.lat), models: this.modelSizes(z, x, y) }); }); }
+  ask(z, x, y, S, city) { return new Promise((res) => { const id = ++this.seq, w = this.workers.reduce((a, b) => (b.busy < a.busy ? b : a)); w.busy++; this.pending.set(id, res); w.postMessage({ id, z, x: wrapTileX(x, z), y, S, baked: city && new URL(`data/${city.id}`, document.baseURI).href, waterLevel: city?.waterLevel, lat: this.frame.lat, dry: isDry(this.frame.lon, this.frame.lat), models: this.modelSizes(z, x, y) }); }); }
 
   /** Once the player is moving about, new map pieces take turns, one step per frame, so none of them holds up the picture. */
   turn() {
@@ -106,6 +106,7 @@ export class World {
   /** `list` holds [x, z, radius, heading, r, g, b, beam] rows for this frame's lights. */
   updateLights(pos, n) { this.poolMesh.geometry.instanceCount = n; this.poolBuf.needsUpdate = true; this.shoot(this.lightScene, this.lightCam, pos.x, pos.z, this.lightRT); U.uLightR.value.set(pos.x - 210, pos.z - 210, 420); }
   async photo(tx, ty, z, dz, done) {
+    tx = wrapTileX(tx, z);
     const n = 2 ** dz, c = document.createElement('canvas'); c.width = c.height = 256 * n; const g = c.getContext('2d'); let ok = 0;
     await Promise.all(Array.from({ length: n * n }, async (_, i) => { try { const r = await fetch(`${PHOTO}/${z + dz}/${ty * n + ((i / n) | 0)}/${tx * n + (i % n)}`); if (!r.ok) return; const b = await createImageBitmap(await r.blob()); g.drawImage(b, (i % n) * 256, ((i / n) | 0) * 256); ok++; } catch { /* the drawn ground stays */ } }));
     if (ok < n * n) return; const image = await createImageBitmap(c); await this.turn(); const t = new THREE.Texture(image); t.needsUpdate = true; t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; done(t);
