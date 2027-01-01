@@ -70,8 +70,8 @@ export class Crowd {
   }
   begin(cam) { this.cam = cam; for (const s of this.all) s.n = 0; }
   add(x, y, z, heading, L, phase, stride, action = 0, lean = 0) {
-    const woman = /^w/.test(L.kind || ''), coat = COAT.test(L.kind || ''), kind = this.sets[coat && (stride > 1 || action > 1) ? (woman ? 'woman' : 'man') : L.kind || 'man'], s = Math.hypot(x - this.cam.x, y - this.cam.y, z - this.cam.z) > FAR ? kind.far : kind.near, i = s.n; if (i >= this.max) return; s.n++;
-    this.M.compose(this.v.set(x, y, z), this.q.setFromAxisAngle(UP, heading), this.s.setScalar(L.h * (woman ? 0.95 : 1))); s.mesh.setMatrixAt(i, this.M); s.a.iPose.setXYZW(i, phase, coat ? Math.min(stride, 0.6) : stride, action, lean);
+    const woman = /^w/.test(L.kind || ''), coat = COAT.test(L.kind || ''), plain = coat && (stride > 1 || action > 1), kind = this.sets[plain ? (woman ? 'woman' : 'man') : L.kind || 'man'], s = Math.hypot(x - this.cam.x, y - this.cam.y, z - this.cam.z) > FAR ? kind.far : kind.near, i = s.n; if (i >= this.max) return; s.n++;
+    this.M.compose(this.v.set(x, y, z), this.q.setFromAxisAngle(UP, heading), this.s.setScalar(L.h * (woman ? 0.95 : 1))); s.mesh.setMatrixAt(i, this.M); s.a.iPose.setXYZW(i, phase, coat && !plain ? Math.min(stride, 0.6) : stride, action, lean);
     for (const [k, c] of [['iSkin', L.skin], ['iHair', L.hair], ['iTop', L.top], ['iLeg', L.leg]]) { this.c.set(c); s.a[k].setXYZ(i, this.c.r, this.c.g, this.c.b); }
   }
   end() { for (const { mesh, a, n } of this.all) { mesh.count = n; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true; for (const k of Object.values(a)) k.needsUpdate = true; } }
