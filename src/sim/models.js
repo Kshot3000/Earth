@@ -111,9 +111,18 @@ export async function loadModels(base) {
 }
 
 /** One vehicle the player can sit in, with its own steering wheels. */
+// One paint material per colour, shared by every vehicle wearing it: the palette is a
+// handful of colours, nothing changes a vehicle's paint after it is built, and a fresh
+// clone per car entry / parked plane / air-traffic spawn was never disposed on removal.
+const PAINTS = new Map();
+function paintMaterial(color) {
+  let m = PAINTS.get(color);
+  if (!m) { m = MAT.paint.clone(); m.onBeforeCompile = MAT.paint.onBeforeCompile; m.customProgramCacheKey = MAT.paint.customProgramCacheKey; m.color.set(color); PAINTS.set(color, m); }
+  return m;
+}
 export function vehicleObject(model, color) {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body); g.userData = { wheels: [], spin: [], body };
-  for (const [k, geo] of Object.entries(model.parts)) { if (!geo) continue; let m = model.mats?.[k] || MAT[k]; if (k === 'paint') { m = MAT.paint.clone(); m.onBeforeCompile = MAT.paint.onBeforeCompile; m.customProgramCacheKey = MAT.paint.customProgramCacheKey; m.color.set(color); } const o = new THREE.Mesh(geo, m); o.castShadow = k !== 'window'; o.receiveShadow = true; body.add(o); }
+  for (const [k, geo] of Object.entries(model.parts)) { if (!geo) continue; let m = model.mats?.[k] || MAT[k]; if (k === 'paint') m = paintMaterial(color); const o = new THREE.Mesh(geo, m); o.castShadow = k !== 'window'; o.receiveShadow = true; body.add(o); }
   if (model.seat && model.parts.window) { const o = new THREE.Mesh(DRIVER, DRIVER_MAT); o.position.set(...model.seat); body.add(o); }
   model.wheels.forEach((w, i) => { const s = new THREE.Group(), r = new THREE.Group(); s.position.set(w.x, w.y, w.z); s.add(r); for (const k of ['tire', 'rim']) if (model.wheel[k]) { const o = new THREE.Mesh(model.wheel[k], MAT[k]); if (w.x < 0) o.rotation.y = Math.PI; o.castShadow = true; r.add(o); } g.add(s); g.userData.wheels.push({ steer: s, roll: r, front: model.wheels.length === 2 ? i === 0 : i < 2 }); });
   for (const s of model.spin || []) { const o = new THREE.Mesh(s.geo, MAT.trim); o.position.copy(s.c); body.add(o); g.userData.spin.push(o); } return g;
