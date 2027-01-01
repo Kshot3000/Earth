@@ -22,14 +22,14 @@
 <div id="hud" hidden>
   <header>
     <div class="blade" id="street">&nbsp;</div>
-    <div id="wx"><b id="wxT"></b><span id="wxL"></span><time id="clock"></time></div>
+    <div id="wx" role="group" aria-label="Weather and time"><b id="wxT"></b><span id="wxL"></span><time id="clock"></time></div>
   </header>
   <div id="job" hidden><span id="jobText"></span><b id="jobDist"></b><button id="jobX" aria-label="Give up this errand">×</button></div>
   <div id="notes" aria-live="polite"></div>
   <div id="prompt" hidden><kbd id="promptKey">E</kbd><span id="promptText"></span></div>
   <canvas id="mini" width="360" height="360" aria-label="Map"></canvas>
   <div id="good"><b id="goodN">0</b><span>Goodwill</span></div>
-  <div id="dash" hidden><b id="speed">0</b><span id="unit">mph</span><i id="extra"></i></div>
+  <div id="dash" hidden role="group" aria-label="Speed"><b id="speed">0</b><span id="unit">mph</span><i id="extra"></i></div>
   <div id="marker" hidden><span></span></div>
   <div id="touch" hidden><div id="stick"><i></i></div><button id="tE">Use</button><button id="tJ">Jump</button><button id="tM">Menu</button></div>
 </div>
