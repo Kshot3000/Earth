@@ -88,8 +88,11 @@ export class Grass {
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; scene.add(this.mesh); this.keys = new Array(81).fill('');
   }
   update(pos) {
-    const C = this.C, ci = Math.floor(pos.x / C), cj = Math.floor(pos.z / C), h = this.N >> 1; let budget = 14, dirty = false;
-    for (let j = cj - h; j <= cj + h && budget; j++) for (let i = ci - h; i <= ci + h && budget; i++) { const s = (((j % 9) + 9) % 9) * 9 + (((i % 9) + 9) % 9), k = `${i},${j},${this.world.version}`; if (this.keys[s] === k) continue; this.keys[s] = k; budget--; dirty = true; const r = rng(i * 7919 + j * 104729); for (let n = 0, o = s * this.per * 4; n < this.per; n++, o += 4) { const x = (i + r()) * C, z = (j + r()) * C; this.data[o] = x; this.data[o + 1] = this.world.height(x, z); this.data[o + 2] = z; this.data[o + 3] = r(); } }
+    const C = this.C, ci = Math.floor(pos.x / C), cj = Math.floor(pos.z / C), h = this.N >> 1, stale = [];
+    for (let j = cj - h; j <= cj + h; j++) for (let i = ci - h; i <= ci + h; i++) { const s = (((j % 9) + 9) % 9) * 9 + (((i % 9) + 9) % 9), k = `${i},${j},${this.world.version}`; if (this.keys[s] !== k) stale.push([(i - ci) ** 2 + (j - cj) ** 2, i, j, s, k]); }
+    stale.sort((a, b) => a[0] - b[0]); // nearest first, so the grass at the player's feet is back before the far edge
+    let dirty = false;
+    for (const [, i, j, s, k] of stale.slice(0, 14)) { this.keys[s] = k; dirty = true; const r = rng(i * 7919 + j * 104729); for (let n = 0, o = s * this.per * 4; n < this.per; n++, o += 4) { const x = (i + r()) * C, z = (j + r()) * C; this.data[o] = x; this.data[o + 1] = this.world.height(x, z); this.data[o + 2] = z; this.data[o + 3] = r(); } }
     if (dirty) this.attr.needsUpdate = true;
   }
 }
