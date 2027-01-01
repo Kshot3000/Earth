@@ -46,12 +46,13 @@ export class Sky {
     u.uZen.value.fromArray(z); u.uHor.value.fromArray(h); u.uSunC.value.fromArray(sc).multiplyScalar(Math.min(1, si + 0.15)); u.uSun.value.copy(dirOf(sun.az, sun.el)); u.uMoon.value.copy(dirOf(moon.az, moon.el)); u.uPhase.value = moon.phase; u.uCloud.value = cl; u.uDark.value = over;
     const l = h[0] * 0.3 + h[1] * 0.5 + h[2] * 0.2, warm = sc.map((q) => q * (0.25 + Math.min(1, si / 3))); u.uCloudC.value.fromArray(warm.map((q, i) => q * 0.85 * Math.min(1, l * 2.2) + h[i] * 0.45)); u.uShade.value.fromArray(h.map((q, i) => q * 0.42 + z[i] * 0.22));
     const day = si > 0.05; U.uNight.value = Math.max(0, Math.min(1, (3 - deg) / 7)); u.uGlow.value = U.uNight.value * (0.5 + cl);
-    const lightDir = day ? u.uSun.value : u.uMoon.value; this.dir.copy(lightDir); if (this.dir.y < 0.06) { this.dir.y = 0.06; this.dir.normalize(); }
-    this.sun.color.fromArray(day ? sc : [0.55, 0.66, 1]); this.sun.intensity = day ? 1.3 * si * (1 - over * 0.93) * (1 - cl * 0.15) : Math.max(0, moon.el > 0 ? 0.16 * (1 - Math.abs(moon.phase - 0.5) * 1.8) * (1 - over * 0.8) : 0);
+    const k = Math.max(0, Math.min(1, si / 0.35)); // moonlight hands over to sunlight through twilight: no step in direction, colour or strength at dawn and dusk
+    this.dir.copy(u.uMoon.value).lerp(u.uSun.value, k); if (this.dir.lengthSq() < 1e-6) this.dir.copy(u.uSun.value); if (this.dir.y < 0.06) this.dir.y = 0.06; this.dir.normalize();
+    this.sun.color.fromArray([0.55, 0.66, 1].map((q, i) => q + (sc[i] - q) * k)); this.sun.intensity = 1.3 * si * (1 - over * 0.93) * (1 - cl * 0.15) + (1 - k) * Math.max(0, moon.el > 0 ? 0.16 * (1 - Math.abs(moon.phase - 0.5) * 1.8) * (1 - over * 0.8) : 0);
     this.scene.fog.color.setRGB(h[0], h[1], h[2]).addScalar(0).multiplyScalar(0.96); this.scene.fog.density = 1.9 / Math.max(120, Math.min(26000, wx.visibility)); this.ambient = amb; this.deg = deg;
     u.uDisc.value = 0; u.uFlat.value = 0.72; const rt = this.pmrem.fromScene(this.envScene, 0, 0.01, 10); this.env?.dispose(); this.env = rt; this.scene.environment = rt.texture; u.uDisc.value = 1; u.uFlat.value = 0;
     this.scene.environmentIntensity = day || deg > -9 ? 1.02 : 1.5;
     // eyes adapt: a dim night is still readable
-    this.exposure = deg > 10 ? 0.92 : deg > -3 ? 0.92 + ((10 - deg) / 13) * 0.35 : 1.27 + Math.min(1, (-3 - deg) / 12) * 0.75; this.exposure *= 1 + over * (day ? 0.35 : 0);
+    this.exposure = deg > 10 ? 0.92 : deg > -3 ? 0.92 + ((10 - deg) / 13) * 0.35 : 1.27 + Math.min(1, (-3 - deg) / 12) * 0.75; this.exposure *= 1 + over * 0.35 * k;
   }
 }
