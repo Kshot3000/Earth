@@ -12,6 +12,8 @@ export class Network {
   remove(t) { for (const o of t.net || []) { o.gone = true; this.edges.delete(o); for (const k of [o.a, o.b]) { const l = this.nodes.get(k)?.filter((q) => q.e !== o); if (l?.length) this.nodes.set(k, l); else this.nodes.delete(k); } } }
 }
 const carRoad = (e) => /^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living)/.test(e.cls);
+/** Is any part of this edge within r of pos? A long road can pass the player while its first point is far away. */
+const nearEdge = (e, pos, r) => { const p = e.p; for (let i = 2; i < p.length; i += 2) { const dx = p[i] - p[i - 2], dz = p[i + 1] - p[i - 1], l = dx * dx + dz * dz, u = l ? Math.max(0, Math.min(1, ((pos.x - p[i - 2]) * dx + (pos.z - p[i - 1]) * dz) / l)) : 0; if (Math.hypot(pos.x - p[i - 2] - dx * u, pos.z - p[i - 1] - dz * u) < r) return true; } return p.length < 4 && Math.hypot(p[0] - pos.x, p[1] - pos.z) < r; };
 export function laneOffsets(e) { const w = e.w; if (/_link/.test(e.cls)) return [0]; if (e.cls === 'motorway') return [-1.6, 1.8]; if (e.one) return [-w / 4, w / 4]; if (w > 12) return [w / 8 + 0.1, (w * 3) / 8 - 0.1]; return [Math.min(1.75, w / 4)]; }
 /** Offset polyline for travel along an edge, trimmed clear of the junctions. */
 export function lanePath(e, dir, off) {
@@ -37,7 +39,7 @@ export class Traffic {
     Object.assign(c, { e: o.e, dir, path, acc: sum(path), s: 0, seg: 1, wait: 0, cleared: false, turn: o.dot < 0.8 ? D * 2.4 : 0 }); return true;
   }
   update(dt, pos, others, density, grip) {
-    this.t += dt; if (!(this.scan > 0)) { this.scan = 1.5; this.pool = [...this.net.edges].filter((e) => carRoad(e) && Math.hypot(e.p[0] - pos.x, e.p[1] - pos.z) < 420).flatMap((e) => (e.w > 9 ? [e, e, e] : [e])); } this.scan -= dt;
+    this.t += dt; if (!(this.scan > 0)) { this.scan = 1.5; this.pool = [...this.net.edges].filter((e) => carRoad(e) && nearEdge(e, pos, 420)).flatMap((e) => (e.w > 9 ? [e, e, e] : [e])); } this.scan -= dt;
     const want = Math.min(this.max, (this.pool?.length || 0) / 3) * density; for (let k = 0; k < 3 && this.cars.length < want; k++) this.spawn(pos, this.warm ? 130 : 25, 380); if (this.t > 4) this.warm = true;
     this.cars = this.cars.filter((c) => !c.dead && !c.e.gone && Math.hypot(c.x - pos.x, c.z - pos.z) < 440);
     for (const c of this.cars) {
@@ -61,7 +63,7 @@ export class Pedestrians {
   target(p) { const e = p.e, n = e.p.length, off = p.side * (e.w / 2 + 2.65); let s = p.s; for (let i = 2; i < n; i += 2) { const dx = e.p[i] - e.p[i - 2], dz = e.p[i + 1] - e.p[i - 1], l = Math.hypot(dx, dz) || 1e-6; if (s <= l || i === n - 2) { const u = Math.min(1, s / l); return [e.p[i - 2] + dx * u - (dz / l) * off, e.p[i - 1] + dz * u + (dx / l) * off]; } s -= l; } return [e.p[0], e.p[1]]; }
   spawn(pos, min) { const e = this.pool?.[(Math.random() * this.pool.length) | 0]; if (!e || e.gone) return; const p = { e, dir: Math.random() < 0.5 ? 1 : -1, side: Math.random() < 0.5 ? 1 : -1, s: Math.random() * e.len, v: 1.15 + Math.random() * 0.5, look: look(Math.random), phase: Math.random() * 6, h: 0, stride: 1, wave: 0, id: Math.random(), jog: Math.random() < 0.07 }; if (p.jog) p.v = 2.9; const [x, z] = this.target(p), d = Math.hypot(x - pos.x, z - pos.z); if (d < min || d > 150 || this.world.blocked(x, z, 0)) return; p.x = x; p.z = z; p.y = this.world.floor(x, z); this.list.push(p); }
   update(dt, pos, density, threats) {
-    if (!(this.scan > 0)) { this.scan = 1.3; this.pool = [...this.net.edges].filter((e) => e.walk && e.len > 10 && Math.hypot(e.p[0] - pos.x, e.p[1] - pos.z) < 210); } this.scan -= dt; this.age = (this.age || 0) + dt;
+    if (!(this.scan > 0)) { this.scan = 1.3; this.pool = [...this.net.edges].filter((e) => e.walk && e.len > 10 && nearEdge(e, pos, 210)); } this.scan -= dt; this.age = (this.age || 0) + dt;
     for (let k = 0; k < 2 && this.list.length < this.max * density; k++) this.spawn(pos, this.age > 4 ? 55 : 6); this.list = this.list.filter((p) => !p.e.gone && !p.gone && Math.hypot(p.x - pos.x, p.z - pos.z) < 190);
     for (const p of this.list) {
       let vx = 0, vz = 0, stride = 0; p.wave = Math.max(0, p.wave - dt); p.scare = Math.max(0, (p.scare || 0) - dt);
