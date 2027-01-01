@@ -103,9 +103,10 @@ export async function loadModels(base) {
   const USED = new Set([...Object.keys(FITS), ...Object.keys(DELIVERED)]); // the rest of the manifest is not downloaded
   try {
     const list = (await (await fetch(new URL('models/manifest.json', base))).json()).models, L = new GLTFLoader();
+    const load = (f) => Promise.race([L.loadAsync(new URL(`models/${f}`, base).href), new Promise((_, rej) => setTimeout(() => rej(new Error(`model ${f} timed out`)), 15000))]); // a hung .glb must not stall loading; the fallbacks below take over
     await Promise.all(list.map(async (m) => {
-      if (m.kind === 'person') { try { const [near, far] = await Promise.all([m.file, m.lod || m.file].map(async (f) => personGeometry((await L.loadAsync(new URL(`models/${f}`, base).href)).scene))); M.people[m.name] = { near, far }; } catch (e) { console.warn('model', m.name, e); } return; }
-      const k = alias[m.name] || m.name; if (!(k in M)) { if (/building|street/.test(m.kind) && (USED.has(m.name) || LANDMARK.test(m.name))) try { M.fixed[m.name] = fixedModel((await L.loadAsync(new URL(`models/${m.file}`, base).href)).scene, m); } catch (e) { console.warn('model', m.name, e); } return; } try { const g = fromGLB((await L.loadAsync(new URL(`models/${m.file}`, base).href)).scene); if (!g.parts.paint) return; if (m.lod) { const l = fromGLB((await L.loadAsync(new URL(`models/${m.lod}`, base).href)).scene); g.lod = l; } if (SEAT[k]) g.seat = SEAT[k]; M[k] = g; } catch (e) { console.warn('model', m.name, e); } }));
+      if (m.kind === 'person') { try { const [near, far] = await Promise.all([m.file, m.lod || m.file].map(async (f) => personGeometry((await load(f)).scene))); M.people[m.name] = { near, far }; } catch (e) { console.warn('model', m.name, e); } return; }
+      const k = alias[m.name] || m.name; if (!(k in M)) { if (/building|street/.test(m.kind) && (USED.has(m.name) || LANDMARK.test(m.name))) try { M.fixed[m.name] = fixedModel((await load(m.file)).scene, m); } catch (e) { console.warn('model', m.name, e); } return; } try { const g = fromGLB((await load(m.file)).scene); if (!g.parts.paint) return; if (m.lod) { const l = fromGLB((await load(m.lod)).scene); g.lod = l; } if (SEAT[k]) g.seat = SEAT[k]; M[k] = g; } catch (e) { console.warn('model', m.name, e); } }));
   } catch (e) { console.warn('models', e); }
   return M;
 }
