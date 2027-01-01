@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { vehicleObject } from './models.js';
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, wrap = (d) => Math.atan2(Math.sin(d), Math.cos(d)); // shortest signed turn, for headings that accumulate past a few turns
 export class Player {
   constructor(scene, world, models, camera) {
     Object.assign(this, { scene, world, models, camera, mode: 'foot', x: 0, y: 0, z: 0, h: 0, v: 0, vy: 0, yaw: 0, pitch: -0.12, phase: 0, stride: 0, first: false, dist: 4.2, veh: null, steer: 0, vx: 0, vz: 0, throttle: 0, roll: 0, tilt: 0, swim: false, idle: 0 });
@@ -17,7 +17,7 @@ export class Player {
   update(dt, k, grip, obstacles) { if (this.mode === 'foot') this.walk(dt, k); else if (this.mode === 'plane') this.fly(dt, k); else this.drive(dt, k, grip, obstacles); this.follow(dt, k); }
   walk(dt, k) {
     const m = Math.hypot(k.x, k.y), run = k.run && m > 0.1, wl = this.world.waterAt(this.x, this.z), floor = this.world.floor(this.x, this.z, this.y), wet = wl != null && floor < wl - 1.1 && this.y < wl + 0.5; this.swim = wet; const want = m > 0.05 ? Math.min(1, m) * (wet ? 1.6 : run ? 6.2 : 1.9) : 0;
-    this.v = lerp(this.v, want, Math.min(1, dt * 8)); if (m > 0.05) { const a = this.yaw + Math.atan2(-k.x, k.y); let d = ((a - this.h + Math.PI * 5) % (Math.PI * 2)) - Math.PI; this.h += clamp(d, -dt * 11, dt * 11); }
+    this.v = lerp(this.v, want, Math.min(1, dt * 8)); if (m > 0.05) { const a = this.yaw + Math.atan2(-k.x, k.y); const d = wrap(a - this.h); this.h += clamp(d, -dt * 11, dt * 11); }
     const c = this.world.collide(this.x + Math.sin(this.h) * this.v * dt, this.z + Math.cos(this.h) * this.v * dt, 0.32, this.y); this.x = c.x; this.z = c.z;
     if (wet) { this.vy = 0; this.y = lerp(this.y, wl - 1.38 + Math.sin(performance.now() / 700) * 0.05, Math.min(1, dt * 5)); } else { const g = this.world.floor(this.x, this.z, this.y); if (this.y > g + 0.02 || this.vy > 0) { this.vy -= 14 * dt; this.y += this.vy * dt; if (this.y <= g) { this.y = g; this.vy = 0; } } else { this.y = this.y < g ? lerp(this.y, g, Math.min(1, dt * 16)) : g; if (k.jump) { this.vy = 4.7; k.jump = false; } } }
     const st = this.v < 0.15 ? 0 : this.v < 2.4 ? this.v / 1.9 : 1 + Math.min(1, (this.v - 2) / 4); this.stride = lerp(this.stride, st, Math.min(1, dt * 9)); const old = Math.sin(this.phase); this.phase += dt * (this.v > 3 ? 11 : this.v * 4.3); if (st && old * Math.sin(this.phase) < 0) this.onStep?.(this.v);
@@ -45,7 +45,7 @@ export class Player {
   reset(msg) { this.y = this.world.height(this.x, this.z) + 160; this.v = 48; this.tilt = 0.05; this.roll = 0; this.throttle = 0.75; this.snap = true; this.onNote?.(msg); }
   follow(dt, k) {
     if (k.lx || k.ly) { this.yaw -= k.lx * 0.0024; this.pitch = clamp(this.pitch - k.ly * 0.0021, -1.35, 0.75); this.idle = 0; k.lx = k.ly = 0; } else this.idle += dt; const c = this.camera, foot = this.mode === 'foot';
-    if (!foot && this.idle > 1.6 && Math.abs(this.v) > 1.5) { const d = ((this.h - this.yaw + Math.PI * 5) % (Math.PI * 2)) - Math.PI; this.yaw += d * Math.min(1, dt * 2.6); this.pitch = lerp(this.pitch, this.mode === 'plane' ? this.tilt * 0.6 - 0.1 : -0.13, dt * 1.6); }
+    if (!foot && this.idle > 1.6 && Math.abs(this.v) > 1.5) { const d = wrap(this.h - this.yaw); this.yaw += d * Math.min(1, dt * 2.6); this.pitch = lerp(this.pitch, this.mode === 'plane' ? this.tilt * 0.6 - 0.1 : -0.13, dt * 1.6); }
     const fx = Math.sin(this.yaw) * Math.cos(this.pitch), fy = Math.sin(this.pitch), fz = Math.cos(this.yaw) * Math.cos(this.pitch), H = foot ? 1.55 : this.mode === 'plane' ? 2.6 : this.type === 'bus' ? 3 : 1.5;
     if (this.first) { let ex = this.x, ey = this.y + (foot ? 1.64 : this.mode === 'plane' ? 2.05 : this.mode === 'bike' ? 1.62 : this.type === 'bus' ? 2.1 : 1.3), ez = this.z; if (!foot) { const f = this.mode === 'plane' ? 0.7 : this.type === 'bus' ? 4.6 : 0.3, s = this.mode === 'car' ? 0.36 : 0; ex += Math.sin(this.h) * f + Math.cos(this.h) * s; ez += Math.cos(this.h) * f - Math.sin(this.h) * s; } c.position.set(ex, ey, ez); c.up.set(0, 1, 0); c.lookAt(ex + fx, ey + fy, ez + fz); if (this.mode === 'plane') c.rotateZ(-this.roll * 0.8); this.snap = false; return; }
     const tx = this.x + (foot ? -Math.cos(this.yaw) * 0.32 : 0), ty = this.y + H, tz = this.z + (foot ? Math.sin(this.yaw) * 0.32 : 0); if (this.snap) { this.aim.set(tx, ty, tz); this.snap = false; } const f = Math.min(1, dt * (foot ? 16 : 22)); this.aim.set(lerp(this.aim.x, tx, foot ? f : 1), lerp(this.aim.y, ty, f), lerp(this.aim.z, tz, foot ? f : 1));
