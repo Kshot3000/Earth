@@ -12,7 +12,7 @@ function demTile(z, x, y) {
       for (let tries = 0; tries < 2; tries++) try {
         const r = await fetch(`${BASE}/${z}/${((x % n) + n) % n}/${y}.png`); if (!r.ok) continue;
         const bmp = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-        const c = new OffscreenCanvas(256, 256), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0);
+        const c = new OffscreenCanvas(256, 256), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); bmp.close();
         const d = g.getImageData(0, 0, 256, 256).data, out = new Float32Array(65536);
         for (let i = 0; i < 65536; i++) out[i] = d[i * 4] * 256 + d[i * 4 + 1] + d[i * 4 + 2] / 256 - 32768;
         return out;
