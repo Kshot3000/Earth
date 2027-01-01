@@ -15,6 +15,9 @@ export function tileToLonLat(x, y, z = Z) {
 }
 export const tileMetres = (lat, z = Z) => (CIRC * Math.cos(lat * RAD)) / 2 ** z;
 
+/** Tile x folded into [0, 2^z), so a tile just across the antimeridian (local x = 2^z or -1) is requested as the tile that exists there. */
+export const wrapTileX = (x, z = Z) => { const n = 2 ** z; return ((x % n) + n) % n; };
+
 /** Local flat frame around one point: x east, z south, in metres. */
 export class Frame {
   constructor(lon, lat) {
