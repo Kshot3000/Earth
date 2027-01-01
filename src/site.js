@@ -27,6 +27,7 @@ const map = new maplibregl.Map({
     ] },
 });
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), 'top-right');
+map.getCanvas().setAttribute('aria-label', 'Globe. Arrow keys move, plus and minus zoom, Enter chooses the centre.');
 if (wide()) map.setPadding({ left: Math.min(520, innerWidth * 0.34), top: 0, right: 0, bottom: 0 });
 map.on('error', (e) => console.warn('map', e.error?.message));
 
@@ -39,6 +40,8 @@ const spin = (t) => { if (!drift) return; if (last && !document.hidden) { const 
 
 function choose(lon, lat, name, info) { drift = false; pin.setLngLat([lon, lat]).addTo(map); $('chosen').hidden = false; $('chosenName').textContent = name || `${Math.abs(lat).toFixed(3)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(3)}° ${lon < 0 ? 'W' : 'E'}`; $('chosenInfo').textContent = info; $('go').href = playUrl(lon, lat, name); }
 map.on('click', (e) => { const { lng, lat } = e.lngLat.wrap(); let best = null, bd = Infinity; if (map.getZoom() > 5) for (const f of map.querySourceFeatures('ofm', { sourceLayer: 'place', filter: ['in', ['get', 'class'], ['literal', ['city', 'town', 'village', 'suburb', 'hamlet']]] })) { const [x, y] = f.geometry.coordinates, d = Math.hypot((x - lng) * Math.cos((lat * Math.PI) / 180), y - lat); if (d < bd) { bd = d; best = f.properties; } } const name = best && bd < 0.12 ? best['name:en'] || best['name:latin'] || best.name : ''; choose(lng, lat, name, map.getZoom() < 9 ? 'Zoom in to choose the exact street, or go now.' : 'You will start on the street nearest the pin.'); });
+// Keyboard: MapLibre moves the globe with arrows and +/-, Enter drops the pin at the centre
+$('globe').addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.target.closest('a, button')) return; const c = map.getCenter().wrap(); choose(c.lng, c.lat, '', map.getZoom() < 9 ? 'Zoom in to choose the exact street, or go now.' : 'You will start on the street nearest the pin.'); $('go').focus(); });
 $('clear').onclick = () => { $('chosen').hidden = true; pin.remove(); };
 
 // Search
