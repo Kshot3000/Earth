@@ -6,7 +6,7 @@ export const LAYERS = ['asphalt', 'concrete', 'grass', 'brick', 'shingle', 'plas
 
 /** Loads every layer into two array textures. Returns the bark picture, which the trees draw into their own atlas. */
 export async function loadTextures(base, px, aniso) {
-  const load = async (f) => createImageBitmap(await (await fetch(new URL(`tex/${f}.webp`, base))).blob());
+  const load = async (f) => createImageBitmap(await (await fetch(new URL(`tex/${f}.webp`, base), { signal: AbortSignal.timeout(15000) })).blob());
   const [col, nor] = await Promise.all(['c', 'n'].map((k) => Promise.all(LAYERS.map((l) => load(`${l}_${k}`)))));
   const cv = document.createElement('canvas'); cv.width = cv.height = px; const g = cv.getContext('2d', { willReadFrequently: true });
   for (const [list, u] of [[col, U.uTexA], [nor, U.uTexB]]) {

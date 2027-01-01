@@ -31,7 +31,7 @@ const TIPS = ['Earth cars are shared. Walk up to any parked car and press E.', '
 
 class Game {
   async start() {
-    $('loadTip').textContent = TIPS[(Math.random() * TIPS.length) | 0]; const { cities } = await (await fetch(new URL('data/index.json', base))).json(); this.cities = cities;
+    $('loadTip').textContent = TIPS[(Math.random() * TIPS.length) | 0]; const { cities } = await (await fetch(new URL('data/index.json', base), { signal: AbortSignal.timeout(15000) })).json(); this.cities = cities;
     const home = cities[0]; let lon = parseFloat(params.get('lon')), lat = parseFloat(params.get('lat')); if (!Number.isFinite(lon) || !Number.isFinite(lat)) [lon, lat] = home.spawn; lat = Math.max(-84, Math.min(84, lat)); this.spawn = [lon, lat];
     const [tx, ty] = lonLatToTile(lon, lat).map(Math.floor), city = cities.find((c) => tx >= c.tiles[0] && ty >= c.tiles[1] && tx <= c.tiles[2] && ty <= c.tiles[3]); this.placeName = params.get('name') || city?.name || `${Math.abs(lat).toFixed(3)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(3)}° ${lon < 0 ? 'W' : 'E'}`; $('loadPlace').textContent = this.placeName; document.title = `Earth: ${this.placeName}`;
     const store = JSON.parse(localStorage.getItem('earth-settings') || '{}'), coarse = matchMedia('(pointer:coarse)').matches; this.quality = params.has('q') ? +params.get('q') : store.q ?? (coarse ? 0 : 1); this.metric = store.metric ?? !/^en-(US|GB)|^my/.test(navigator.language); this.settings = store; this.wxMode = params.get('weather') || 'live'; this.timeMode = params.get('time') || 'live';
