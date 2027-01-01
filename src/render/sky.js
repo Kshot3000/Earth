@@ -47,7 +47,7 @@ export class Sky {
     const l = h[0] * 0.3 + h[1] * 0.5 + h[2] * 0.2, warm = sc.map((q) => q * (0.25 + Math.min(1, si / 3))); u.uCloudC.value.fromArray(warm.map((q, i) => q * 0.85 * Math.min(1, l * 2.2) + h[i] * 0.45)); u.uShade.value.fromArray(h.map((q, i) => q * 0.42 + z[i] * 0.22));
     const day = si > 0.05; U.uNight.value = Math.max(0, Math.min(1, (3 - deg) / 7)); u.uGlow.value = U.uNight.value * (0.5 + cl);
     const lightDir = day ? u.uSun.value : u.uMoon.value; this.dir.copy(lightDir); if (this.dir.y < 0.06) { this.dir.y = 0.06; this.dir.normalize(); }
-    this.sun.color.fromArray(day ? sc : [0.55, 0.66, 1]); this.sun.intensity = day ? 1.3 * si * (1 - over * 0.93) * (1 - cl * 0.15) : Math.max(0, moon.el > 0 ? 0.16 * (1 - Math.abs(moon.phase - 0.5) * 1.8) * (1 - over * 0.8) : 0);
+    this.sun.color.fromArray(day ? sc : [0.55, 0.66, 1]); this.sun.intensity = day ? 1.3 * si * (1 - over * 0.93) * (1 - cl * 0.15) : 0.16 * Math.max(0, Math.min(1, moon.el / 0.1)) * (1 - Math.abs(moon.phase - 0.5) * 1.8) * (1 - over * 0.8); // moonlight fades in as the moon climbs, full by about 6 degrees up
     this.scene.fog.color.setRGB(h[0], h[1], h[2]).addScalar(0).multiplyScalar(0.96); this.scene.fog.density = 1.9 / Math.max(120, Math.min(26000, wx.visibility)); this.ambient = amb; this.deg = deg;
     u.uDisc.value = 0; u.uFlat.value = 0.72; const rt = this.pmrem.fromScene(this.envScene, 0, 0.01, 10); this.env?.dispose(); this.env = rt; this.scene.environment = rt.texture; u.uDisc.value = 1; u.uFlat.value = 0;
     this.scene.environmentIntensity = day || deg > -9 ? 1.02 : 1.5;
