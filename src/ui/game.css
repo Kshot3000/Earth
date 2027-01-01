@@ -24,3 +24,4 @@ button:hover,.btn:hover,select:hover{background:rgba(255,255,255,.2)}:focus-visi
 .touch #mini{bottom:auto;top:7.6rem;width:104px}.touch #good{left:1.2rem;bottom:auto;top:12.6rem}.touch #good b{font-size:1.3rem}.touch #dash{bottom:1.2rem;right:7.4rem}.touch #dash b{font-size:2.6rem}.touch #prompt kbd{display:none}.touch #prompt{padding-left:.95rem;bottom:32%}
 @media(max-width:720px){.cols{grid-template-columns:1fr;gap:.6rem}.blade{font-size:1.05rem}#wx b{font-size:1.3rem}#wx span{font-size:.88rem}#job{font-size:.92rem;top:3.9rem}}
 @media(prefers-reduced-motion:reduce){#notes div{animation:none}#load{transition:none}}
+@media print{html,body{overflow:visible;background:#fff}#hud,#touch,#load,#talk{display:none}}
