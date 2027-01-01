@@ -82,7 +82,7 @@ export class World {
   async loadFar(k) {
     const [tx, ty] = k.split('/').map(Number), f = this.frame, S = f.S * 4, [x, z] = f.tileOrigin(tx * 4, ty * 4), t = { k, x, z, S, group: new THREE.Group(), ready: false }; this.far.set(k, t);
     const city = this.cities.find((c) => tx >= c.tiles[0] >> 2 && ty >= c.tiles[1] >> 2 && tx <= c.tiles[2] >> 2 && ty <= c.tiles[3] >> 2);
-    const { out } = await this.ask(FAR_Z, tx, ty, S, city); if (this.far.get(k) !== t || !out) return; await this.turn(); if (this.far.get(k) !== t) return;
+    const { out, error } = await this.ask(FAR_Z, tx, ty, S, city); if (this.far.get(k) !== t) return; if (error) { console.warn('far tile', k, error); this.status.missing++; } if (!out) { this.far.delete(k); return; } await this.turn(); if (this.far.get(k) !== t) return;
     this.flatten(t, out, 512); t.ground = groundMaterial(t.tex.texture, S, true); const p = out.terrain.pos; for (let i = 1; i < p.length; i += 3) p[i] -= 1.5;
     t.group.position.set(x, 0, z); const g = new THREE.Mesh(geo({ position: [p, 3], normal: [out.terrain.nor, 4, true] }, out.terrain.idx), t.ground); t.group.add(g); this.addWater(t, out.water, -0.6); this.scene.add(t.group); t.ready = true;
     const [lon, lat] = f.toLonLat(x + S / 2, z + S / 2); if (inUS(lon, lat)) this.photo(tx, ty, FAR_Z, 2, (tex) => { if (this.far.get(k) !== t) return tex.dispose(); t.photo = tex; t.ground.userData.img.value = tex; t.ground.userData.has.value = 1; });
