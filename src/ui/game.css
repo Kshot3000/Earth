@@ -1,10 +1,10 @@
 @import '@fontsource-variable/overpass';
-:root{--green:#00603f;--ink:#0f1518;--paper:#f3f5f2;--sodium:#ffb24a;--glass:rgba(15,21,24,.72);font-family:'Overpass Variable',Overpass,system-ui,sans-serif;color:var(--paper);line-height:1.4}
+:root{color-scheme:dark;--green:#00603f;--ink:#0f1518;--paper:#f3f5f2;--sodium:#ffb24a;--glass:rgba(15,21,24,.72);font-family:'Overpass Variable',Overpass,system-ui,sans-serif;color:var(--paper);line-height:1.4}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);overscroll-behavior:none}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 button,select,.btn{font:inherit;font-weight:600;color:inherit;background:rgba(255,255,255,.1);border:0;border-radius:6px;padding:.6em .9em .5em;cursor:pointer;text-decoration:none;display:inline-block}
-button:hover,.btn:hover,select:hover{background:rgba(255,255,255,.2)}:focus-visible{outline:3px solid var(--sodium);outline-offset:2px}select option{color:#111}
+button:hover,.btn:hover,select:hover{background:rgba(255,255,255,.2)}:focus-visible{outline:3px solid var(--sodium);outline-offset:2px}select option{color:var(--paper);background:var(--ink)}
 .blade{display:inline-block;background:var(--green);color:#fff;font-weight:700;font-size:1.35rem;line-height:1;padding:.55em .8em .42em;border-radius:5px;box-shadow:inset 0 0 0 2px var(--green),inset 0 0 0 4px #fff;max-width:min(80vw,30rem);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #load{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:clamp(1.5rem,6vw,5rem);background:var(--ink);z-index:5;transition:opacity .8s}#load.done{opacity:0;pointer-events:none}
 #load .blade{font-size:clamp(1.6rem,6vw,3.4rem);max-width:90vw}#load p{margin:1.1rem 0 .6rem;font-size:1.1rem}#load .tip{opacity:.7;max-width:52ch;min-height:3em}.bar{width:min(26rem,80vw);height:4px;background:rgba(255,255,255,.16)}.bar i{display:block;height:100%;width:0;background:var(--sodium);transition:width .4s}
