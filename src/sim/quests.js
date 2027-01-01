@@ -13,7 +13,7 @@ export class Quests {
   add(n, why) { this.goodwill = Math.max(0, this.goodwill + n); this.g.ui.goodwill(this.goodwill, n, why); this.save(); }
   places(min, max) { const { x, z } = this.g.player, out = []; for (const t of this.g.world.tiles.values()) for (const p of t.places || []) { const d = Math.hypot(p.x + t.x - x, p.z + t.z - z); if (d >= min && d <= max && GOOD.test(p.cat)) out.push({ name: p.name, cat: p.cat, x: p.x + t.x, z: p.z + t.z, d }); } return out; }
   /** The kerb nearest to a place, so a car can reach it. */
-  kerb(p) { const s = this.g.world.nearestStreet(p.x, p.z, 150, (e) => !/motorway/.test(e.cls)); return s ? { x: s.x, z: s.z } : p; }
+  kerb(p) { const s = this.g.world.nearestStreet(p.x, p.z, 150, (e) => !/motorway|footway|track|rail|tram/.test(e.cls)); return s ? { x: s.x, z: s.z } : p; }
 
   talk(p) {
     const g = this.g, wx = g.weather, name = (p.name ||= pick(NAMES)), near = this.places(40, 900).sort((a, b) => a.d - b.d); p.talk = true; p.wave = 1.6; const st = g.world.nearestStreet(p.x, p.z), hour = g.localHour(), where = st?.e.name || 'here', T = wx.temp;
