@@ -21,7 +21,10 @@ export class Mesh {
     this.face([P(-1, t, 1), P(1, t, 1), P(1, t, -1), P(-1, t, -1)], info, c); if (bottom) this.face([P(-1, y, -1), P(1, y, -1), P(1, y, 1), P(-1, y, 1)], info, c);
   }
   tube(cx, y, cz, r0, r1, h, info, c, m = 12) {
-    const o = this.n; for (let k = 0; k <= m; k++) { const a = (k / m) * 6.28319, s = Math.sin(a), q = Math.cos(a); this.v(cx + q * r0, y, cz + s * r0, q, 0, s, (k / m) * 6.283 * r0, 0, info, c); this.v(cx + q * r1, y + h, cz + s * r1, q, 0, s, (k / m) * 6.283 * r0, h, info, c); if (k) { const b = o + k * 2; this.tri(b - 2, b - 1, b); this.tri(b, b - 1, b + 1); } }
+    // a tapered wall leans, so its normal tilts: up for a cone narrowing
+    // to the top (a roof), down for one flaring out (an underside)
+    const ny = h ? (r0 - r1) / h : 0, nl = Math.hypot(1, ny);
+    const o = this.n; for (let k = 0; k <= m; k++) { const a = (k / m) * 6.28319, s = Math.sin(a), q = Math.cos(a); this.v(cx + q * r0, y, cz + s * r0, q / nl, ny / nl, s / nl, (k / m) * 6.283 * r0, 0, info, c); this.v(cx + q * r1, y + h, cz + s * r1, q / nl, ny / nl, s / nl, (k / m) * 6.283 * r0, h, info, c); if (k) { const b = o + k * 2; this.tri(b - 2, b - 1, b); this.tri(b, b - 1, b + 1); } }
   }
   done() { return { pos: new Float32Array(this.pos), nor: new Int8Array(this.nor), uv: new Float32Array(this.uv), info: new Float32Array(this.info), col: new Uint8Array(this.col), idx: new Uint32Array(this.idx) }; }
 }
