@@ -134,8 +134,9 @@ export class World {
   }
   blocked(x, z, y) { const t = this.tileAt(x, z); if (!t) return false; const lx = x - t.x, lz = z - t.z; return (t.solid.get(Math.floor(lx / 24) * 1000 + Math.floor(lz / 24)) || []).some((s) => !s.wheels && y < s.top && inRing(lx, lz, s.ring)); }
   nearestStreet(x, z, reach = 60, test = (e) => e.name && !/service|alley/.test(e.cls)) {
-    let best = null, bd = reach; const t = this.tileAt(x, z); if (!t) return null; const lx = x - t.x, lz = z - t.z;
-    for (const e of t.edges) { if (!test(e)) continue; if (!e.box) e.box = ringBox(e.pts); const b = e.box; if (lx < b[0] - bd || lz < b[1] - bd || lx > b[2] + bd || lz > b[3] + bd) continue; const p = e.pts; for (let i = 2; i < p.length; i += 2) { const dx = p[i] - p[i - 2], dz = p[i + 1] - p[i - 1], u = Math.max(0, Math.min(1, ((lx - p[i - 2]) * dx + (lz - p[i - 1]) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(lx - p[i - 2] - dx * u, lz - p[i - 1] - dz * u); if (d < bd) { const l = Math.hypot(dx, dz) || 1; bd = d; best = { e, d, x: p[i - 2] + dx * u + t.x, z: p[i - 1] + dz * u + t.z, dx: dx / l, dz: dz / l }; } } }
+    let best = null, bd = reach;
+    for (const t of this.tiles.values()) { if (!t.ready || x < t.x - bd || z < t.z - bd || x > t.x + t.S + bd || z > t.z + t.S + bd) continue; const lx = x - t.x, lz = z - t.z;
+    for (const e of t.edges) { if (!test(e)) continue; if (!e.box) e.box = ringBox(e.pts); const b = e.box; if (lx < b[0] - bd || lz < b[1] - bd || lx > b[2] + bd || lz > b[3] + bd) continue; const p = e.pts; for (let i = 2; i < p.length; i += 2) { const dx = p[i] - p[i - 2], dz = p[i + 1] - p[i - 1], u = Math.max(0, Math.min(1, ((lx - p[i - 2]) * dx + (lz - p[i - 1]) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(lx - p[i - 2] - dx * u, lz - p[i - 1] - dz * u); if (d < bd) { const l = Math.hypot(dx, dz) || 1; bd = d; best = { e, d, x: p[i - 2] + dx * u + t.x, z: p[i - 1] + dz * u + t.z, dx: dx / l, dz: dz / l }; } } } }
     return best;
   }
 }
