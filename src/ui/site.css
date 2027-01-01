@@ -1,5 +1,5 @@
 @import '@fontsource-variable/overpass';
-:root{--green:#00603f;--ink:#0b1013;--paper:#f3f5f2;--sodium:#ffb24a;font-family:'Overpass Variable',Overpass,system-ui,sans-serif;color:var(--paper);background:var(--ink);line-height:1.5;font-size:1.0625rem}
+:root{color-scheme:dark;--green:#00603f;--ink:#0b1013;--paper:#f3f5f2;--sodium:#ffb24a;font-family:'Overpass Variable',Overpass,system-ui,sans-serif;color:var(--paper);background:var(--ink);line-height:1.5;font-size:1.0625rem}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}a{color:inherit;text-underline-offset:.2em}:focus-visible{outline:3px solid var(--sodium);outline-offset:3px}
 .pick{position:relative;height:min(100dvh,72rem);min-height:36rem;overflow:hidden}#globe{position:absolute;inset:0;background:var(--ink)}
 .intro{position:absolute;left:clamp(1.2rem,5vw,5rem);top:50%;transform:translateY(-50%);width:min(25rem,86vw);pointer-events:none}.intro>*{pointer-events:auto}.intro h1,.intro>p{pointer-events:none}
