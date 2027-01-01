@@ -88,7 +88,7 @@ export function drawRoads(paint, roads, nodes, urban) {
     const big = n.roads.filter((e) => !/alley|driveway|service/.test(e.r.cls));
     n.half = big.length > 2 || (n.roads.length > 2 && big.length) ? Math.max(...big.map((e) => e.r.width)) / 2 : 0; n.deg = big.length;
   }
-  const setback = (r, e) => { const n = r.ends[e]; if (n.deg < 3) return 0; let w = 0; for (const o of n.roads) if (o.r !== r && !/alley|driveway|service/.test(o.r.cls)) { const me = n.roads.find((q) => q.r === r); if (Math.abs(me.dx * o.dx + me.dz * o.dz) < 0.85) w = Math.max(w, o.r.width / 2); } return w; };
+  const setback = (r, e) => { const n = r.ends[e]; if (n.deg < 3) return 0; let w = 0; for (const o of n.roads) if (o.r !== r && !/alley|driveway|service/.test(o.r.cls)) { const me = n.roads.find((q) => q.r === r && q.end === e); if (Math.abs(me.dx * o.dx + me.dz * o.dz) < 0.85) w = Math.max(w, o.r.width / 2); } return w; };
   for (const r of cars) { r.back = [setback(r, 0), setback(r, 1)]; r.walk = (typeof urban === 'function' ? urban(r) : urban) && r.level === 0 && /^(primary|secondary|tertiary|residential|unclassified|living_street)$/.test(r.cls); }
   for (const r of foot) {
     if (r.cls === 'rail' || r.cls === 'tram') continue;
