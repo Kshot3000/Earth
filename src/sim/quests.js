@@ -29,7 +29,7 @@ export class Quests {
   begin(j) { this.job = j; j.start = performance.now(); this.g.ui.job(this.text()); this.g.audio.blip(); }
   text() { const j = this.job; if (!j) return null; return j.kind === 'ride' ? (j.picked ? `Drive ${j.name} to ${j.to.name}` : `Pick up ${j.name}`) : `Take the parcel to ${j.to.name}`; }
   target() { const j = this.job; if (!j) return this.g.waypoint; return j.picked ? j.to : j.ped; }
-  cancel() { if (!this.job) return; if (this.job.ped) this.job.ped.talk = false; this.job = null; this.g.ui.job(null); }
+  cancel() { if (!this.job) return; if (this.job.ped) this.job.ped.talk = this.job.ped.waits = false; this.job = null; this.g.ui.job(null); }
   update(dt) {
     const g = this.g, p = g.player, j = this.job;
     if (j) { if (j.ped?.gone) return this.cancel(); const t = this.target(), d = Math.hypot(t.x - p.x, t.z - p.z), slow = Math.abs(p.v) < 1.5; if (!j.picked) { if (p.mode === 'car' && d < 8 && slow) { j.picked = true; j.ped.gone = true; j.ped = null; g.ui.job(this.text()); g.ui.note(`${j.name} is in. Next stop, ${j.to.name}.`); g.audio.blip(); } } else if (d < 13 && slow && (j.kind !== 'ride' || p.mode === 'car')) { const care = j.bumps ? 0 : 5; this.job = null; g.ui.job(null); g.audio.chime(); this.add(j.pay + care, j.kind === 'ride' ? (care ? `${j.name} says that was a lovely, smooth ride` : `${j.name} made it, a little shaken`) : `Parcel delivered to ${j.to.name}`); } }
