@@ -22,9 +22,13 @@ export class Frame {
     [this.ox, this.oy] = lonLatToTile(lon, lat);
     this.S = tileMetres(lat);
   }
-  toWorld(lon, lat) { const [x, y] = lonLatToTile(lon, lat); return [(x - this.ox) * this.S, (y - this.oy) * this.S]; }
+  // Tile-x difference the short way round, so a frame beside the antimeridian
+  // still places points and tiles just across it a few streets away, not a
+  // whole world (2 ** Z tiles) in the wrong direction.
+  dx(x) { const n = 2 ** Z; return (((x - this.ox + n / 2) % n) + n) % n - n / 2; }
+  toWorld(lon, lat) { const [x, y] = lonLatToTile(lon, lat); return [this.dx(x) * this.S, (y - this.oy) * this.S]; }
   toLonLat(x, z) { return tileToLonLat(this.ox + x / this.S, this.oy + z / this.S); }
-  tileOrigin(tx, ty) { return [(tx - this.ox) * this.S, (ty - this.oy) * this.S]; }
+  tileOrigin(tx, ty) { return [this.dx(tx) * this.S, (ty - this.oy) * this.S]; }
 }
 
 /** Sun azimuth (from north, clockwise) and elevation, radians. Good to about 0.1 degrees. */
